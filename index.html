@@ -135,6 +135,15 @@
     .msg.ok { background: #dcfce7; color: #166534; }
     .msg.err { background: #fee2e2; color: #991b1b; }
 
+    /* Filter Bar */
+    .filter-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+    }
+    .filter-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--ink); }
+    .filter-group input[type="date"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; background: #fff; }
+    .utr-pill { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 2px 7px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
+
     /* Address Book Cards */
     .addr-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .addr-card { border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
@@ -158,15 +167,16 @@
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .tab-btn { background: #e2e8f0; color: var(--ink); }
     .tab-btn.active { background: var(--nav-dark); color: #fff; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
     .field, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
+    .field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     textarea { min-height: 76px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 
     .folder-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .folder-card { border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; overflow: hidden; }
-    .folder-header { width: 100%; background: #fff; color: var(--ink); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 0; text-align: left; }
+    .folder-header { width: 100%; background: #fff; color: var(--ink); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 0; text-align: left; flex-wrap: wrap; }
     .folder-body { padding: 12px; background: #fff; overflow-x: auto; }
     .folder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
     .mini-stat { border: 1px solid var(--border); border-radius: 8px; padding: 9px; background: #f8fafc; }
@@ -408,6 +418,9 @@
 
     <section id="view-seller-reg" class="card hidden">
       <div id="reg-pending-box" class="pending-box hidden"><strong data-i18n="reg_pending">वेरिफ़िकेशन प्रक्रिया में (24 से 48 घंटे)</strong></div>
+      <div id="reg-rejected-box" class="warn-bar hidden">
+        <div><strong>सेलर आवेदन अस्वीकृत (Rejected):</strong> आपका आवेदन अस्वीकृत कर दिया गया है। आप केवल कस्टमर की तरह शॉपिंग कर सकते हैं।</div>
+      </div>
       <div id="reg-form-box">
         <h3 data-i18n="seller_reg">सेलर रजिस्ट्रेशन</h3>
         <div class="form-grid">
@@ -451,7 +464,28 @@
         <div id="seller-recent-orders" style="margin-top:12px;"></div>
       </div>
       <div id="stab-inventory" class="hidden"><div id="seller-inventory-area"></div></div>
-      <div id="stab-payouts" class="hidden"><div id="seller-payouts-area"></div></div>
+      <div id="stab-payouts" class="hidden">
+        <div class="filter-toolbar">
+          <div class="filter-group">
+            <span>अवधि:</span>
+            <select id="seller-payout-days" class="field" style="width:auto; padding:6px 10px;" onchange="toggleDateRangeInputs('seller'); renderSellerPayoutsSection();">
+              <option value="ALL">सभी दिन (All)</option>
+              <option value="7" selected>पिछले 7 दिन</option>
+              <option value="15">पिछले 15 दिन</option>
+              <option value="30">पिछले 30 दिन</option>
+              <option value="CUSTOM">तारीख के हिसाब से (Date Wise)</option>
+            </select>
+          </div>
+          <div id="seller-date-range-wrap" class="filter-group hidden">
+            <span>से:</span>
+            <input id="seller-date-from" type="date" onchange="renderSellerPayoutsSection()" />
+            <span>तक:</span>
+            <input id="seller-date-to" type="date" onchange="renderSellerPayoutsSection()" />
+          </div>
+        </div>
+        <div id="seller-payout-kpis" class="kpis"></div>
+        <div id="seller-payouts-area"></div>
+      </div>
       <div id="stab-orders" class="hidden">
         <div class="card" style="background:#f8fafc;">
           <strong data-i18n="quick_serial_title">प्रोडक्ट का नाम डालकर सीरियल नंबर दर्ज करें</strong>
@@ -462,6 +496,7 @@
           </div>
           <div id="quick-serial-msg" class="msg hidden"></div>
         </div>
+        <div id="seller-delivery-boys-strip" class="card" style="background:#f8fafc; margin-bottom:10px;"></div>
         <div id="seller-serial-orders"></div>
         <div id="seller-invoice-box" class="card hidden" style="margin-top:12px;"></div>
       </div>
@@ -489,9 +524,15 @@
     </section>
 
     <section id="view-admin" class="card hidden">
-      <h3 data-i18n="admin_ctrl">एडमिन कंट्रोल पैनल</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;" data-i18n="admin_ctrl">एडमिन कंट्रोल पैनल</h3>
+        <button class="btn-muted" type="button" onclick="loadAdmin()">↻ Refresh</button>
+      </div>
+
+      <h4 style="margin-top:16px;">1. सेलर रजिस्ट्रेशन, अप्रूवल / रिजेक्ट व Enable/Disable</h4>
       <div id="admin-approvals-area">...</div>
-      <h3 style="margin-top:20px;" data-i18n="add_db">डिलीवरी बॉय जोड़ें</h3>
+
+      <h4 style="margin-top:20px;" data-i18n="add_db">2. डिलीवरी बॉय मैनेजमेंट (Add / Enable / Disable / Delete)</h4>
       <div class="form-grid">
         <input id="db-name" class="field" placeholder="नाम *" />
         <input id="db-email" class="field" type="email" placeholder="ईमेल *" />
@@ -500,24 +541,67 @@
       </div>
       <button id="add-delivery-boy-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="add_db_btn">डिलीवरी बॉय जोड़ें</button>
       <div id="admin-delivery-boys-area" style="margin-top:12px;"></div>
-      <h3 style="margin-top:20px;" data-i18n="assign_db">डिलीवरी बॉय असाइन व पेमेंट मिलान</h3>
+
+      <h4 style="margin-top:20px;" data-i18n="assign_db">3. ऑर्डर्स, डिलीवरी बॉय असाइनमेंट व पेमेंट मिलान</h4>
       <div id="admin-order-assign-area">...</div>
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:20px;">
-        <h3 style="margin:0;" data-i18n="seller_folders">दुकानदार फ़ोल्डर्स</h3>
-        <select id="ledger-days-filter" class="field" style="width:auto; padding:7px 10px;">
-          <option value="ALL" selected>All / सभी दिन</option>
-          <option value="7">7 Days</option><option value="14">14 Days</option><option value="30">30 Days</option>
-        </select>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px;">
+        <h4 style="margin:0;" data-i18n="seller_folders">4. सेलर सेल, 1.5% कमीशन व पेआउट फ़ोल्डर्स</h4>
+        <div class="filter-toolbar" style="margin:0;">
+          <select id="admin-seller-filter" class="field" style="width:auto; padding:6px 10px;" onchange="renderAdminLedgerAndFolders()">
+            <option value="ALL">All Sellers / सभी सेलर</option>
+          </select>
+          <select id="ledger-days-filter" class="field" style="width:auto; padding:6px 10px;" onchange="toggleDateRangeInputs('admin'); renderAdminLedgerAndFolders();">
+            <option value="ALL">All / सभी दिन</option>
+            <option value="7" selected>Last 7 Days</option>
+            <option value="15">Last 15 Days</option>
+            <option value="30">Last 30 Days</option>
+            <option value="CUSTOM">Date Wise (तारीख से तारीख)</option>
+          </select>
+          <div id="admin-date-range-wrap" class="filter-group hidden">
+            <span>From:</span>
+            <input id="admin-date-from" type="date" onchange="renderAdminLedgerAndFolders()" />
+            <span>To:</span>
+            <input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
+          </div>
+        </div>
       </div>
       <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
       <div id="admin-seller-folders" class="folder-list"></div>
-      <h4 style="margin-top:20px;">Payout Record</h4>
+
+      <h4 style="margin-top:22px;">5. सेलर-वाइज़ लाइव इन्वेंटरी व स्टॉक रिपोर्ट</h4>
+      <div id="admin-stock-matrix-area"></div>
+
+      <h4 style="margin-top:22px;">6. Payout Record (1.5% Commission Auto-Calc + Period + UTR)</h4>
       <div class="form-grid">
-        <input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" />
-        <input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" />
-        <input id="pay-commission" class="field" type="number" step="0.01" placeholder="1.5% Commission" />
-        <input id="pay-amount" class="field" type="number" step="0.01" placeholder="Amount *" />
-        <input id="pay-utr" class="field" placeholder="Reference / Payout ID *" />
+        <div>
+          <label class="field-label">दुकान का नाम *</label>
+          <input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label">किस तारीख से (Period From) *</label>
+          <input id="pay-period-from" class="field" type="date" />
+        </div>
+        <div>
+          <label class="field-label">किस तारीख तक (Period To) *</label>
+          <input id="pay-period-to" class="field" type="date" />
+        </div>
+        <div>
+          <label class="field-label">कुल सेल (Gross Sales)</label>
+          <input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" oninput="autoCalcPayoutRow()" />
+        </div>
+        <div>
+          <label class="field-label">1.5% कमीशन</label>
+          <input id="pay-commission" class="field" type="number" step="0.01" placeholder="1.5% Commission" readonly />
+        </div>
+        <div>
+          <label class="field-label">दिया गया रुपया (Net Payout ₹) *</label>
+          <input id="pay-amount" class="field" type="number" step="0.01" placeholder="Net Payable Amount *" />
+        </div>
+        <div>
+          <label class="field-label">UTR नंबर *</label>
+          <input id="pay-utr" class="field" placeholder="UTR नंबर *" />
+        </div>
       </div>
       <button id="record-payout-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="save_utr">Payout सेव करें</button>
       <div id="admin-msg" class="msg hidden"></div>
@@ -532,7 +616,6 @@
   </nav>
 
   <footer class="site-footer">
-    
     <div>Payments via <strong>Razorpay</strong> • App by <strong>NEW RK ELECTRONICS HILAULI</strong></div>
   </footer>
 
@@ -668,12 +751,12 @@
         serial: "सीरियल नंबर", qty: "क्वांटिटी", amount: "अमाउंट", tracking_id: "ट्रैकिंग ID", grand_total: "कुल अमाउंट", print_pdf: "PDF / प्रिंट करें",
         delivery_boy_info: "डिलीवरी बॉय विवरण", add_to_cart: "कार्ट में डालें", buy_now: "अभी खरीदें", out_of_stock: "स्टॉक खत्म",
         added_to_cart: "कार्ट में जुड़ गया", remove: "हटाएँ", empty_cart: "आपका कार्ट अभी खाली है।", no_products: "अभी कोई प्रोडक्ट नहीं है।",
-        ph_name: "कस्टमर का नाम *", ph_phone: "मोबाइल नंबर *", ph_alt_phone: "अल्टरनेट मोबाइल नंबर *",
+        ph_name: "कस्टमर का नाम *", ph_phone: "मोबाइल नंबर *", ph_alt_phone: "अल्टरनेट मोबाइल *",
         ph_district: "जिला (उदा. उन्नाव, लखनऊ) *", ph_pincode: "एरिया पिन कोड *", ph_address: "पूरा पता (मकान/गली/गाँव/चौराहा) *",
         ph_email: "ईमेल डालें", ph_otp: "6-अंक का OTP", ph_prod_name: "प्रोडक्ट का नाम...", ph_serial: "सीरियल नंबर",
         ph_model: "मॉडल नंबर *", ph_spec_val: "साइज / मात्रा", ph_price: "कीमत (₹) *", ph_stock: "स्टॉक *", ph_desc: "विवरण...",
         ph_db_name: "नाम *", ph_db_email: "ईमेल *", ph_db_phone: "मोबाइल *", ph_db_zone: "एरिया / रूट",
-        ph_shop: "दुकान का नाम *", ph_gross: "कुल बिक्री", ph_comm: "1.5% कमीशन", ph_amt: "राशि *", ph_utr_pay: "Reference / Payout ID *"
+        ph_shop: "दुकान का नाम *", ph_gross: "कुल बिक्री", ph_comm: "1.5% कमीशन", ph_amt: "राशि *", ph_utr_pay: "UTR नंबर *"
       },
       en: {
         search: "Search product, model or size...", my_orders: "My Orders", seller_reg: "Seller Registration",
@@ -711,7 +794,7 @@
         ph_email: "Enter email", ph_otp: "6-digit OTP", ph_prod_name: "Product name...", ph_serial: "Serial number",
         ph_model: "Model number *", ph_spec_val: "Size / Spec", ph_price: "Price (₹) *", ph_stock: "Stock *", ph_desc: "Description...",
         ph_db_name: "Name *", ph_db_email: "Email *", ph_db_phone: "Phone *", ph_db_zone: "Area / Zone",
-        ph_shop: "Shop Name *", ph_gross: "Gross Sales", ph_comm: "1.5% Commission", ph_amt: "Amount *", ph_utr_pay: "Reference / Payout ID *"
+        ph_shop: "Shop Name *", ph_gross: "Gross Sales", ph_comm: "1.5% Commission", ph_amt: "Amount *", ph_utr_pay: "UTR Number *"
       }
     };
 
@@ -723,11 +806,12 @@
 
     let currentUser = null, currentRole = "customer", sellerProfile = null, deliveryProfile = null;
     let allProducts = [], allOrders = [], allSellers = [], deliveryBoys = [], ledgerRows = [], activeCat = "ALL";
+    let sellerPayoutRows = [];
     let openFolderId = null, selectedPhotoFile = null, cart = JSON.parse(localStorage.getItem("hb_cart") || "[]");
     let pendingAuthAction = null, authBusy = false;
-    let lastInvoiceState = { invoiceBoxOrderId: null, sellerBoxOrderId: null };
     let editingAddressId = null;
 
+    const PAYOUT_META_STORAGE_KEY = "hb_payout_meta_v1";
     const escapeAttr = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const escapeHtml = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const fmtMoney = (n) => { const num = Number(n || 0); return num.toLocaleString("en-IN", { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); };
@@ -742,6 +826,56 @@
     function computeCartTotal() {
       return cart.reduce((s, x) => s + Math.max(0, Number(x.price || 0)) * Math.max(1, Number(x.qty || 1)), 0);
     }
+
+    function loadPayoutMetaMap() {
+      try { return JSON.parse(localStorage.getItem(PAYOUT_META_STORAGE_KEY) || "{}") || {}; } catch { return {}; }
+    }
+    function savePayoutMeta(key, meta) {
+      const map = loadPayoutMetaMap();
+      map[key] = meta;
+      try { localStorage.setItem(PAYOUT_META_STORAGE_KEY, JSON.stringify(map)); } catch {}
+    }
+    function getPayoutPeriodAndUtr(r) {
+      const map = loadPayoutMetaMap();
+      const key = r.id ? String(r.id) : `${r.seller_id || ""}_${r.paid_at || ""}_${r.utr_number || ""}`;
+      const localMeta = map[key] || {};
+      return {
+        periodFrom: r.period_from || localMeta.periodFrom || "",
+        periodTo: r.period_to || localMeta.periodTo || "",
+        utr: r.utr_number || localMeta.utr || "-"
+      };
+    }
+
+    function filterOrdersByMode(orders, mode, fromStr, toStr) {
+      if (mode === "ALL") return orders;
+      if (mode === "CUSTOM") {
+        const fromTs = fromStr ? new Date(fromStr + "T00:00:00").getTime() : null;
+        const toTs = toStr ? new Date(toStr + "T23:59:59").getTime() : null;
+        return orders.filter((o) => {
+          const ts = new Date(o.created_at || o.paid_at || 0).getTime();
+          if (!Number.isFinite(ts)) return false;
+          if (fromTs && ts < fromTs) return false;
+          if (toTs && ts > toTs) return false;
+          return true;
+        });
+      }
+      const days = Number(mode || 7);
+      const cutoff = Date.now() - days * 86400000;
+      return orders.filter((o) => {
+        const ts = new Date(o.created_at || o.paid_at || 0).getTime();
+        return Number.isFinite(ts) && ts >= cutoff;
+      });
+    }
+
+    window.toggleDateRangeInputs = (scope) => {
+      if (scope === "admin") {
+        const mode = $("ledger-days-filter")?.value;
+        $("admin-date-range-wrap")?.classList.toggle("hidden", mode !== "CUSTOM");
+      } else {
+        const mode = $("seller-payout-days")?.value;
+        $("seller-date-range-wrap")?.classList.toggle("hidden", mode !== "CUSTOM");
+      }
+    };
 
     function applyTranslations() {
       document.documentElement.lang = currentLang;
@@ -789,19 +923,14 @@
       } catch { return []; }
     }
 
-    /* Per-Email Address Book (Always saved per logged-in email) */
+    /* Per-Email Address Book */
     function addrBookKey() {
       const email = (currentUser?.email || "").trim().toLowerCase();
       return email ? "hb_addrbook_email_" + email : "hb_addrbook_guest";
     }
-
     function loadAddressBook() {
       let book = { selectedId: null, addresses: [] };
-      try {
-        const raw = JSON.parse(localStorage.getItem(addrBookKey()) || "null");
-        if (raw && Array.isArray(raw.addresses)) book = raw;
-      } catch {}
-      // Migrate legacy single address if present for this email
+      try { const raw = JSON.parse(localStorage.getItem(addrBookKey()) || "null"); if (raw && Array.isArray(raw.addresses)) book = raw; } catch {}
       if (!book.addresses.length && currentUser?.id) {
         try {
           const legacy = JSON.parse(localStorage.getItem("hb_addr_" + currentUser.id) || "null");
@@ -814,155 +943,46 @@
       }
       return book;
     }
-
-    function saveAddressBook(book) {
-      localStorage.setItem(addrBookKey(), JSON.stringify(book));
-    }
-
-    function getActiveAddress() {
-      const book = loadAddressBook();
-      if (!book.addresses.length) return null;
-      return book.addresses.find((a) => a.id === book.selectedId) || book.addresses[0];
-    }
-
-    const getAddressPayload = () => ({
-      name: $("c-name").value.trim(),
-      phone: $("c-phone").value.trim(),
-      alt_phone: $("c-alt-phone").value.trim(),
-      district: $("c-district").value.trim(),
-      pincode: $("c-pincode").value.trim(),
-      address: $("c-address").value.trim()
-    });
+    function saveAddressBook(book) { localStorage.setItem(addrBookKey(), JSON.stringify(book)); }
+    function getActiveAddress() { const book = loadAddressBook(); return book.addresses.length ? (book.addresses.find((a) => a.id === book.selectedId) || book.addresses[0]) : null; }
+    const getAddressPayload = () => ({ name: $("c-name").value.trim(), phone: $("c-phone").value.trim(), alt_phone: $("c-alt-phone").value.trim(), district: $("c-district").value.trim(), pincode: $("c-pincode").value.trim(), address: $("c-address").value.trim() });
     const hasCompleteAddress = (a) => Boolean(a && a.name && a.phone && a.alt_phone && a.district && a.pincode && a.address);
     const formatAddressHtml = (a) => `<strong>${escapeHtml(a.name)}</strong> • ${escapeHtml(a.phone)} / ${escapeHtml(a.alt_phone)}<br/>${escapeHtml(a.address)}, ${t("district")}: <strong>${escapeHtml(a.district)}</strong> — ${t("pincode")}: <strong>${escapeHtml(a.pincode)}</strong>`;
 
     function renderAddressBookUI(showForm = false) {
-      const book = loadAddressBook();
-      const active = getActiveAddress();
-      const emailText = currentUser?.email ? (currentLang === "en" ? `Saved for: ${currentUser.email}` : `ईमेल से जुड़ा पता: ${currentUser.email}`) : (currentLang === "en" ? "Login with email to sync across sessions" : "ईमेल से लॉगिन करें ताकि आपका पता हमेशा सेव रहे");
-      $("addr-email-note").textContent = emailText;
-
-      if (active) {
-        $("payment-address-summary").innerHTML = formatAddressHtml(active);
-      }
-
+      const book = loadAddressBook(), active = getActiveAddress();
+      $("addr-email-note").textContent = currentUser?.email ? (currentLang === "en" ? `Saved for: ${currentUser.email}` : `ईमेल से जुड़ा पता: ${currentUser.email}`) : (currentLang === "en" ? "Login with email to sync across sessions" : "ईमेल से लॉगिन करें ताकि आपका पता हमेशा सेव रहे");
+      if (active) $("payment-address-summary").innerHTML = formatAddressHtml(active);
       if (!book.addresses.length) {
         $("address-book-list").innerHTML = `<div class="warn-bar"><span>${currentLang === "en" ? "No saved address yet. Add one below." : "अभी कोई पता सेव नहीं है। नीचे नया पता जोड़ें।"}</span></div>`;
         showForm = true;
       } else {
         $("address-book-list").innerHTML = book.addresses.map((a, idx) => {
           const isSel = active && active.id === a.id;
-          return `<div class="addr-card ${isSel ? "selected" : ""}">
-            <div style="font-size:13px; line-height:1.5;">
-              <div style="display:flex; justify-content:space-between; gap:6px; margin-bottom:4px;">
-                <span class="badge" style="background:${isSel ? "#fef08a" : "#e2e8f0"}; color:#0f172a;">${isSel ? (currentLang === "en" ? "Selected" : "चुना गया") : `${currentLang === "en" ? "Address" : "पता"} #${idx + 1}`}</span>
-              </div>
-              ${formatAddressHtml(a)}
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${!isSel ? `<button class="btn-ok" type="button" onclick="selectSavedAddress('${escapeAttr(a.id)}')">${currentLang === "en" ? "Deliver Here" : "यहाँ मँगाएँ"}</button>` : ""}
-              <button class="btn-muted" type="button" onclick="startEditAddress('${escapeAttr(a.id)}')">${currentLang === "en" ? "Edit" : "एडिट करें"}</button>
-              ${book.addresses.length > 1 ? `<button class="btn-danger" type="button" onclick="deleteSavedAddress('${escapeAttr(a.id)}')">${t("remove")}</button>` : ""}
-            </div>
-          </div>`;
+          return `<div class="addr-card ${isSel ? "selected" : ""}"><div style="font-size:13px;line-height:1.5;"><span class="badge" style="background:${isSel ? "#fef08a" : "#e2e8f0"};color:#0f1111;">${isSel ? (currentLang === "en" ? "Selected" : "चुना गया") : `${currentLang === "en" ? "Address" : "पता"} #${idx + 1}`}</span><br/>${formatAddressHtml(a)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${!isSel ? `<button class="btn-ok" type="button" onclick="selectSavedAddress('${escapeAttr(a.id)}')">${currentLang === "en" ? "Deliver Here" : "यहाँ मँगाएँ"}</button>` : ""}<button class="btn-muted" type="button" onclick="startEditAddress('${escapeAttr(a.id)}')">${currentLang === "en" ? "Edit" : "एडिट करें"}</button>${book.addresses.length > 1 ? `<button class="btn-danger" type="button" onclick="deleteSavedAddress('${escapeAttr(a.id)}')">${t("remove")}</button>` : ""}</div></div>`;
         }).join("");
       }
-
       $("address-form-card").classList.toggle("hidden", !showForm);
     }
-
-    window.selectSavedAddress = (id) => {
-      const book = loadAddressBook();
-      if (!book.addresses.some((a) => a.id === id)) return;
-      book.selectedId = id;
-      saveAddressBook(book);
-      renderAddressBookUI(false);
-    };
-
-    window.startEditAddress = (id) => {
-      const book = loadAddressBook();
-      const target = book.addresses.find((a) => a.id === id);
-      if (!target) return;
-      editingAddressId = id;
-      $("addr-form-heading").textContent = currentLang === "en" ? "Edit Saved Address" : "सेव किए गए पते में बदलाव करें";
-      $("c-name").value = target.name || "";
-      $("c-phone").value = target.phone || "";
-      $("c-alt-phone").value = target.alt_phone || "";
-      $("c-district").value = target.district || "";
-      $("c-pincode").value = target.pincode || "";
-      $("c-address").value = target.address || "";
-      $("addr-saved-msg").textContent = "";
-      renderAddressBookUI(true);
-    };
-
-    window.deleteSavedAddress = (id) => {
-      const book = loadAddressBook();
-      book.addresses = book.addresses.filter((a) => a.id !== id);
-      if (book.selectedId === id) book.selectedId = book.addresses[0]?.id || null;
-      saveAddressBook(book);
-      renderAddressBookUI(false);
-    };
-
-    $("add-new-address-btn").onclick = () => {
-      editingAddressId = null;
-      $("addr-form-heading").textContent = currentLang === "en" ? "Add New Delivery Address" : "नया डिलीवरी पता जोड़ें";
-      ["c-name", "c-phone", "c-alt-phone", "c-district", "c-pincode", "c-address"].forEach((id) => { $(id).value = ""; });
-      $("addr-saved-msg").textContent = "";
-      renderAddressBookUI(true);
-    };
-
-    $("cancel-edit-address-btn").onclick = () => {
-      editingAddressId = null;
-      $("addr-saved-msg").textContent = "";
-      renderAddressBookUI(false);
-    };
-
+    window.selectSavedAddress = (id) => { const b = loadAddressBook(); if (b.addresses.some((a) => a.id === id)) { b.selectedId = id; saveAddressBook(b); renderAddressBookUI(false); } };
+    window.startEditAddress = (id) => { const b = loadAddressBook(), target = b.addresses.find((a) => a.id === id); if (!target) return; editingAddressId = id; $("addr-form-heading").textContent = currentLang === "en" ? "Edit Saved Address" : "सेव किए गए पते में बदलाव करें"; $("c-name").value = target.name || ""; $("c-phone").value = target.phone || ""; $("c-alt-phone").value = target.alt_phone || ""; $("c-district").value = target.district || ""; $("c-pincode").value = target.pincode || ""; $("c-address").value = target.address || ""; $("addr-saved-msg").textContent = ""; renderAddressBookUI(true); };
+    window.deleteSavedAddress = (id) => { const b = loadAddressBook(); b.addresses = b.addresses.filter((a) => a.id !== id); if (b.selectedId === id) b.selectedId = b.addresses[0]?.id || null; saveAddressBook(b); renderAddressBookUI(false); };
+    $("add-new-address-btn").onclick = () => { editingAddressId = null; $("addr-form-heading").textContent = currentLang === "en" ? "Add New Delivery Address" : "नया डिलीवरी पता जोड़ें"; ["c-name", "c-phone", "c-alt-phone", "c-district", "c-pincode", "c-address"].forEach((id) => { $(id).value = ""; }); $("addr-saved-msg").textContent = ""; renderAddressBookUI(true); };
+    $("cancel-edit-address-btn").onclick = () => { editingAddressId = null; $("addr-saved-msg").textContent = ""; renderAddressBookUI(false); };
     $("save-address-btn").onclick = () => {
       const payload = getAddressPayload();
-      if (!hasCompleteAddress(payload)) {
-        alert(currentLang === "en" ? "Please fill all address fields including district & pincode." : "कृपया नाम, मोबाइल, अल्टरनेट नंबर, जिला, पिन कोड और पूरा पता भरें।");
-        return;
-      }
-      const book = loadAddressBook();
-      if (editingAddressId) {
-        book.addresses = book.addresses.map((a) => a.id === editingAddressId ? { ...payload, id: editingAddressId } : a);
-        book.selectedId = editingAddressId;
-      } else {
-        const newId = "addr_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-        book.addresses.push({ ...payload, id: newId });
-        book.selectedId = newId;
-      }
-      saveAddressBook(book);
-      editingAddressId = null;
-      $("addr-saved-msg").textContent = currentLang === "en" ? "Address saved permanently for your email." : "पता आपके ईमेल के लिए हमेशा के लिए सेव हो गया।";
-      renderAddressBookUI(false);
+      if (!hasCompleteAddress(payload)) return alert(currentLang === "en" ? "Please fill all address fields." : "कृपया सभी पते के विवरण भरें।");
+      const b = loadAddressBook();
+      if (editingAddressId) { b.addresses = b.addresses.map((a) => a.id === editingAddressId ? { ...payload, id: editingAddressId } : a); b.selectedId = editingAddressId; }
+      else { const id = "addr_" + Date.now() + "_" + Math.floor(Math.random() * 1000); b.addresses.push({ ...payload, id }); b.selectedId = id; }
+      saveAddressBook(b); editingAddressId = null; $("addr-saved-msg").textContent = currentLang === "en" ? "Address saved." : "पता सेव हो गया।"; renderAddressBookUI(false);
     };
-
     $("payment-edit-addr-btn").onclick = () => { showView("cart"); renderAddressBookUI(false); };
     $("back-to-cart-addr-btn").onclick = () => showView("cart");
-    $("proceed-to-payment-btn").onclick = () => {
-      if (!currentUser) { pendingAuthAction = () => openPaymentView(); $("login-modal").classList.remove("hidden"); return; }
-      openPaymentView();
-    };
+    $("proceed-to-payment-btn").onclick = () => { if (!currentUser) { pendingAuthAction = () => openPaymentView(); $("login-modal").classList.remove("hidden"); return; } openPaymentView(); };
+    function openPaymentView() { if (!cart.length) return alert("कार्ट खाली है।"); const active = getActiveAddress(); if (!hasCompleteAddress(active)) { showView("cart"); renderAddressBookUI(true); return; } renderPaymentView(); showView("payment"); }
 
-    function openPaymentView() {
-      if (!cart.length) return alert(currentLang === "en" ? "Cart is empty." : "कार्ट खाली है।");
-      const active = getActiveAddress();
-      if (!hasCompleteAddress(active)) {
-        alert(currentLang === "en" ? "Please save a delivery address first." : "पहले डिलीवरी पता सेव करें।");
-        showView("cart");
-        renderAddressBookUI(true);
-        return;
-      }
-      renderPaymentView();
-      showView("payment");
-    }
-
-    function syncCartBadge() {
-      const cnt = cart.reduce((s, x) => s + Number(x.qty || 0), 0);
-      $("cart-count").textContent = cnt;
-      if ($("bnav-cart-count")) $("bnav-cart-count").textContent = cnt;
-    }
+    function syncCartBadge() { const cnt = cart.reduce((s, x) => s + Number(x.qty || 0), 0); $("cart-count").textContent = cnt; if ($("bnav-cart-count")) $("bnav-cart-count").textContent = cnt; }
     function saveCart() { localStorage.setItem("hb_cart", JSON.stringify(cart)); syncCartBadge(); }
 
     async function redirectToRoleHome() {
@@ -970,23 +990,10 @@
       if (isAdminUser()) return showView("admin");
       if (isSellerUser()) return showView("seller");
       if (isDeliveryUser()) return showView("delivery");
-      activeCat = "ALL"; $("search-input").value = "";
-      syncCategoryActiveUI("ALL");
-      showView("store");
+      activeCat = "ALL"; $("search-input").value = ""; syncCategoryActiveUI("ALL"); showView("store");
     }
-
-    function syncCategoryActiveUI(cat) {
-      document.querySelectorAll(".cat-chip").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat));
-      document.querySelectorAll(".quick-cat-card").forEach((c) => c.classList.toggle("active", c.dataset.qcat === cat));
-    }
-
-    window.selectCategory = (cat) => {
-      activeCat = cat;
-      syncCategoryActiveUI(cat);
-      showView("store");
-      renderProducts();
-    };
-
+    function syncCategoryActiveUI(cat) { document.querySelectorAll(".cat-chip").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat)); document.querySelectorAll(".quick-cat-card").forEach((c) => c.classList.toggle("active", c.dataset.qcat === cat)); }
+    window.selectCategory = (cat) => { activeCat = cat; syncCategoryActiveUI(cat); showView("store"); renderProducts(); };
     function syncProductDatalist() { $("product-name-list").innerHTML = [...new Set(allProducts.map((p) => (p.title || "").trim()).filter(Boolean))].map((n) => `<option value="${escapeAttr(n)}"></option>`).join(""); }
     function syncSellerDatalist() { $("seller-name-list").innerHTML = ledgerRows.map((r) => `<option value="${escapeAttr(r.shop_name)}"></option>`).join(""); }
 
@@ -1007,11 +1014,7 @@
       if (name === "delivery" && isDeliveryUser()) renderDeliveryDashboard();
       if (name === "admin" && isAdminUser()) loadAdmin();
     }
-
-    window.goBottomNav = (v) => {
-      if (v === "orders" && !currentUser) { pendingAuthAction = () => showView("orders"); $("login-modal").classList.remove("hidden"); return; }
-      showView(v);
-    };
+    window.goBottomNav = (v) => { if (v === "orders" && !currentUser) { pendingAuthAction = () => showView("orders"); $("login-modal").classList.remove("hidden"); return; } showView(v); };
     window.openDrawerFromBottom = () => setPolicyDrawer(true);
 
     async function loadContext(user) {
@@ -1029,27 +1032,15 @@
     async function syncNavAndBanner() {
       const loggedIn = Boolean(currentUser), emailText = currentUser?.email || currentUser?.id || "", staff = isStaffUser();
       $("brand-sub").textContent = isAdminUser() ? "Admin Control" : isSellerUser() ? "Seller Portal" : isDeliveryUser() ? "Delivery Boy" : "Explore Plus";
-      $("search-wrap").classList.toggle("hidden", staff);
-      $("sub-cat-nav").classList.toggle("hidden", staff);
-      $("nav-cart").classList.toggle("hidden", staff);
-      $("open-login").classList.toggle("hidden", loggedIn);
-      $("logout-btn").classList.toggle("hidden", !loggedIn);
-      $("user-email-badge").classList.toggle("hidden", !loggedIn);
-      $("user-email-badge").textContent = loggedIn ? emailText : "";
-      $("nav-orders").classList.toggle("hidden", !loggedIn || staff);
-      $("nav-seller-reg").classList.toggle("hidden", !loggedIn || staff);
-      $("nav-seller").classList.toggle("hidden", !isSellerUser());
-      $("nav-delivery").classList.toggle("hidden", !isDeliveryUser());
-      $("nav-admin").classList.toggle("hidden", !isAdminUser());
-
-      // Drawer account controls
+      $("search-wrap").classList.toggle("hidden", staff); $("sub-cat-nav").classList.toggle("hidden", staff); $("nav-cart").classList.toggle("hidden", staff);
+      $("open-login").classList.toggle("hidden", loggedIn); $("logout-btn").classList.toggle("hidden", !loggedIn);
+      $("user-email-badge").classList.toggle("hidden", !loggedIn); $("user-email-badge").textContent = loggedIn ? emailText : "";
+      $("nav-orders").classList.toggle("hidden", !loggedIn || staff); $("nav-seller-reg").classList.toggle("hidden", !loggedIn || staff);
+      $("nav-seller").classList.toggle("hidden", !isSellerUser()); $("nav-delivery").classList.toggle("hidden", !isDeliveryUser()); $("nav-admin").classList.toggle("hidden", !isAdminUser());
       $("drawer-user-email").textContent = loggedIn ? emailText : "Guest";
-      $("drawer-login-btn").classList.toggle("hidden", loggedIn);
-      $("drawer-logout-btn").classList.toggle("hidden", !loggedIn);
-      $("drawer-orders-btn").classList.toggle("hidden", !loggedIn || staff);
-      $("drawer-seller-reg-btn").classList.toggle("hidden", !loggedIn || staff);
+      $("drawer-login-btn").classList.toggle("hidden", loggedIn); $("drawer-logout-btn").classList.toggle("hidden", !loggedIn);
+      $("drawer-orders-btn").classList.toggle("hidden", !loggedIn || staff); $("drawer-seller-reg-btn").classList.toggle("hidden", !loggedIn || staff);
       $("drawer-banner-btn").classList.toggle("hidden", !(isSellerUser() || isAdminUser()));
-
       if (isSellerUser() && sellerProfile && sellerProfile.status === "approved" && !sellerProfile.congrats_seen) $("congrats-banner").classList.remove("hidden"); else $("congrats-banner").classList.add("hidden");
       if (isAdminUser()) { try { const { count } = await sb.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "pending"); $("pending-badge").textContent = count || 0; $("pending-badge").classList.toggle("hidden", !(count > 0)); } catch {} }
     }
@@ -1059,8 +1050,7 @@
 
     function renderProducts() {
       if (isStaffUser()) return;
-      const qVal = $("search-input").value.trim().toLowerCase();
-      const showTest = $("show-test-toggle")?.checked;
+      const qVal = $("search-input").value.trim().toLowerCase(), showTest = $("show-test-toggle")?.checked;
       const rows = allProducts.filter((p) => {
         const titleLower = (p.title || "").toLowerCase();
         if (!showTest && (titleLower === "test" || Number(p.price) <= 1)) return false;
@@ -1069,32 +1059,9 @@
         return catOk && qOk;
       });
       $("product-grid").innerHTML = !rows.length ? `<div class="card">${t("no_products")}</div>` : rows.map((p) => {
-        const out = Number(p.stock ?? 1) <= 0;
-        const price = Number(p.price || 0);
-        const mrp = Number(p.mrp || 0);
-        const hasDisc = mrp > price && price > 0;
-        const discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
+        const out = Number(p.stock ?? 1) <= 0, price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0, discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const specClean = (p.spec_value ? `${escapeHtml(p.spec_value)} ${escapeHtml(p.spec_unit || "")}` : "").replace(/\b(ah)\s+\1\b/i, "Ah");
-        return `<div class="prod">
-          <div>
-            <div class="prod-img-wrap">
-              ${hasDisc ? `<span class="disc-pill">${discPct}% OFF</span>` : ""}
-              <img src="${p.image_url || "https://via.placeholder.com/300x160?text=Hilauli+Bazaar"}" alt="${escapeAttr(p.title)}" />
-            </div>
-            <div class="prod-cat">${escapeHtml(p.category || "Store")}</div>
-            <div class="prod-title">${escapeHtml(p.title)}</div>
-            <div class="prod-rating">★ 4.5 <span style="color:var(--muted); font-weight:500;">(Trusted)</span></div>
-            <div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div>
-            <div class="prod-price-row">
-              <span class="prod-price">₹${fmtMoney(price)}</span>
-              ${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}
-            </div>
-          </div>
-          <div class="prod-actions">
-            <button type="button" ${out ? "disabled" : ""} onclick="addToCart('${p.id}')">${out ? t("out_of_stock") : t("add_to_cart")}</button>
-            <button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${p.id}')">${t("buy_now")}</button>
-          </div>
-        </div>`;
+        return `<div class="prod"><div><div class="prod-img-wrap">${hasDisc ? `<span class="disc-pill">${discPct}% OFF</span>` : ""}<img src="${p.image_url || "https://via.placeholder.com/300x160?text=Hilauli+Bazaar"}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title">${escapeHtml(p.title)}</div><div class="prod-rating">★ 4.5 <span style="color:var(--muted);font-weight:500;">(Trusted)</span></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${p.id}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${p.id}')">${t("buy_now")}</button></div></div>`;
       }).join("");
     }
 
@@ -1107,67 +1074,36 @@
     function renderCart() {
       syncCartBadge(); const empty = !cart.length;
       $("cart-checkout-panel").classList.toggle("hidden", empty); $("cart-auth-warning").classList.toggle("hidden", empty || Boolean(currentUser));
-      if (empty) { $("cart-items").innerHTML = `<div style="text-align:center; padding:24px; border:1px dashed #cbd5e1; border-radius:10px;"><p style="margin:0 0 12px; color:var(--muted);">${t("empty_cart")}</p><button id="continue-shopping-btn" class="btn-amz-orange" type="button">${t("continue_shopping")}</button></div>`; $("continue-shopping-btn").onclick = redirectToRoleHome; return; }
+      if (empty) { $("cart-items").innerHTML = `<div style="text-align:center;padding:24px;border:1px dashed #cbd5e1;border-radius:10px;"><p style="margin:0 0 12px;color:var(--muted);">${t("empty_cart")}</p><button id="continue-shopping-btn" class="btn-amz-orange" type="button">${t("continue_shopping")}</button></div>`; $("continue-shopping-btn").onclick = redirectToRoleHome; return; }
       $("cart-items").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>${t("qty")}</th><th>${t("amount")}</th><th></th></tr></thead><tbody>` + cart.map((x, i) => `<tr><td>${escapeHtml(x.title)}</td><td><div class="qty-box"><button class="qty-btn" type="button" onclick="changeQty(${i}, -1)">−</button><span class="qty-val">${x.qty}</span><button class="qty-btn" type="button" onclick="changeQty(${i}, 1)">+</button></div></td><td>₹${fmtMoney(Number(x.price || 0) * Number(x.qty || 1))}</td><td><button class="btn-danger" type="button" onclick="removeCart(${i})">${t("remove")}</button></td></tr>`).join("") + `</tbody></table>`;
       renderAddressBookUI(false);
     }
-
-    function renderPaymentView() {
-      const active = getActiveAddress();
-      if (hasCompleteAddress(active)) $("payment-address-summary").innerHTML = formatAddressHtml(active);
-      const total = computeCartTotal();
-      $("pay-total").textContent = fmtMoney(total);
-      $("payment-items-summary").innerHTML = cart.map((x) => `<div>• ${escapeHtml(x.title)} × ${x.qty} = <strong>₹${fmtMoney(Number(x.price || 0) * Number(x.qty || 1))}</strong></div>`).join("");
-    }
-
+    function renderPaymentView() { const active = getActiveAddress(); if (hasCompleteAddress(active)) $("payment-address-summary").innerHTML = formatAddressHtml(active); const total = computeCartTotal(); $("pay-total").textContent = fmtMoney(total); $("payment-items-summary").innerHTML = cart.map((x) => `<div>• ${escapeHtml(x.title)} × ${x.qty} = <strong>₹${fmtMoney(Number(x.price || 0) * Number(x.qty || 1))}</strong></div>`).join(""); }
     $("cart-login-now-btn").onclick = () => $("login-modal").classList.remove("hidden");
     async function triggerEmailNotification(payload) { try { await sb.functions.invoke("send-order-otp", { body: payload }); } catch {} }
 
     async function createOrderRecord({ paymentRef }) {
-      const addr = getActiveAddress();
-      const total = computeCartTotal();
-      const sellers = await safeSelect("seller_profiles");
-      const validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
-      const fullAddressText = `${addr.address}, ${addr.district}`;
-      const deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => {
-        const prod = allProducts.find((p) => p.id === x.id);
-        const rawSid = x.seller_id || prod?.seller_id || null;
-        const safeSid = rawSid && validSellerIds.has(rawSid) ? rawSid : null;
-        return { ...x, seller_id: safeSid, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef };
-      });
-      const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null;
-      const sellerObj = sellers.find((s) => s.user_id === orderSellerId);
+      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
+      const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
+      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
+      const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null, sellerObj = sellers.find((s) => s.user_id === orderSellerId);
       const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
-      const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
-      const deliveryOtp = genDeliveryOtp();
-
-      const { error } = await sb.from("orders").insert({
-        order_code: inv, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
-        seller_id: orderSellerId, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null,
-        customer_name: addr.name, customer_phone: addr.phone, customer_alt_phone: addr.alt_phone, customer_pincode: addr.pincode,
-        customer_address: fullAddressText, items: enrichedItems, total, amount: total, invoice_number: inv,
-        tracking_id: null, delivery_otp: deliveryOtp, seller_confirmed: false, delivery_confirmed_by_admin: false,
-        delivery_approval_status: "none", stock_deducted: false, payment_status: "razorpay_paid", customer_utr: paymentRef, status: "paid_pending_webhook"
-      });
+      const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89), deliveryOtp = genDeliveryOtp();
+      const { error } = await sb.from("orders").insert({ order_code: inv, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "), seller_id: orderSellerId, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null, customer_name: addr.name, customer_phone: addr.phone, customer_alt_phone: addr.alt_phone, customer_pincode: addr.pincode, customer_address: fullAddressText, items: enrichedItems, total, amount: total, invoice_number: inv, tracking_id: null, delivery_otp: deliveryOtp, seller_confirmed: false, delivery_confirmed_by_admin: false, delivery_approval_status: "none", stock_deducted: false, payment_status: "razorpay_paid", customer_utr: paymentRef, status: "paid_pending_webhook" });
       if (error) return { error };
-
       await Promise.all([
         triggerEmailNotification({ type: "order_placed_seller", invoice: inv, utr: paymentRef, total, seller_email: sellerObj?.email || null, customer_email: currentUser.email, items: enrichedItems }),
         triggerEmailNotification({ type: "payment_received_admin", invoice: inv, utr: paymentRef, total, admin_email: ADMIN_NOTIFY_EMAIL, customer_email: currentUser.email }),
         triggerEmailNotification({ type: "order_otp_customer", invoice: inv, delivery_otp: deliveryOtp, customer_email: currentUser.email, total })
       ]);
-      cart = []; saveCart();
-      return { inv, deliveryOtp };
+      cart = []; saveCart(); return { inv, deliveryOtp };
     }
 
     $("pay-razorpay-btn").onclick = () => {
       const m = $("payment-msg");
       if (!currentUser) { pendingAuthAction = () => $("pay-razorpay-btn").click(); $("login-modal").classList.remove("hidden"); return; }
-      const addr = getActiveAddress();
-      if (!hasCompleteAddress(addr)) { alert(currentLang === "en" ? "Save address first." : "पहले डिलीवरी पता सेव करें।"); showView("cart"); renderAddressBookUI(true); return; }
-      const total = computeCartTotal();
-      if (!cart.length || total <= 0) return alert(currentLang === "en" ? "Cart is empty." : "कार्ट खाली है।");
+      const addr = getActiveAddress(); if (!hasCompleteAddress(addr)) { showView("cart"); renderAddressBookUI(true); return; }
+      const total = computeCartTotal(); if (!cart.length || total <= 0) return alert("कार्ट खाली है।");
       if (typeof window.Razorpay !== "function") { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay SDK लोड नहीं हुआ।"; return; }
       const refOrderId = "HB_RZP_" + Date.now();
       const rzp = new window.Razorpay({
@@ -1175,14 +1111,13 @@
         notes: { order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
         prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
         handler: async function (response) {
-          const payId = response.razorpay_payment_id || refOrderId;
-          const res = await createOrderRecord({ paymentRef: payId });
+          const payId = response.razorpay_payment_id || refOrderId, res = await createOrderRecord({ paymentRef: payId });
           m.classList.remove("hidden");
           if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
           m.className = "msg ok"; m.textContent = `Razorpay Payment Success (${payId})! Invoice: ${res.inv} | OTP: ${res.deliveryOtp}`;
           await loadProducts(); showView("orders");
         },
-        modal: { ondismiss: function () { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = currentLang === "en" ? "Payment window closed." : "पेमेंट विंडो बंद कर दी गई।"; } }
+        modal: { ondismiss: function () { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "पेमेंट विंडो बंद कर दी गई।"; } }
       });
       rzp.on("payment.failed", function (resp) { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again"); });
       rzp.open();
@@ -1198,7 +1133,7 @@
       $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : `<table><thead><tr><th>${t("inv_no")}</th><th>Razorpay ID</th><th>Status</th><th>${t("tracking_id")}</th><th>${t("delivery_boy_info")}</th><th>OTP</th><th>${t("amount")}</th><th>Bill</th></tr></thead><tbody>` + allOrders.map((o) => {
         const meta = extractOrderMeta(o), hasTrk = Boolean(o.tracking_id && ["shipped", "out_for_delivery", "delivered"].includes(o.status));
         const dbInfo = o.assigned_delivery_email ? `${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)} (${escapeHtml(o.assigned_delivery_phone || "-")})` : "-";
-        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><strong>${escapeHtml(meta.utr)}</strong></td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td>${hasTrk ? escapeHtml(o.tracking_id) : "-"}</td><td>${dbInfo}</td><td><span class="badge">${escapeHtml(o.delivery_otp || "-")}</span></td><td>₹${fmtMoney(o.total)}</td><td><button type="button" onclick="openInvoice('${o.id}','invoice-box', false)">${t("print_pdf")}</button></td></tr>`;
+        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><strong>${escapeHtml(meta.utr)}</strong></td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td>${hasTrk ? escapeHtml(o.tracking_id) : "-"}</td><td>${dbInfo}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp || "-")}</span>` : `<span class="badge">Seller Confirm Pending</span>`}</td><td>₹${fmtMoney(o.total)}</td><td><button type="button" onclick="openInvoice('${o.id}','invoice-box', false)">${t("print_pdf")}</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
 
@@ -1210,28 +1145,16 @@
       const sellerBlock = `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("seller_details")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}<br/>${t("gst")}: ${escapeHtml(sellerInfo.gst_number)}</div><div class="invoice-box-card"><strong>${t("if_return")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("address")}: ${escapeHtml(sellerInfo.address)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}</div></div>`;
       const meta = extractOrderMeta(o);
       const dbBlock = o.assigned_delivery_email ? `<br/>${t("delivery_boy_info")}: <strong>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</strong> (${escapeHtml(o.assigned_delivery_phone || "-")})` : "";
-      const customerBlock = sellerOnly
-        ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`
-        : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${escapeHtml(o.delivery_otp || "-")}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
-      return `<div class="invoice-sheet"><div class="invoice-top"><div><div class="invoice-brand-mark">${t("inv_brand")}</div><div style="font-size:12.5px; color:var(--muted);">${invNo} • ${invDate}</div></div><div class="no-print"><button type="button" onclick="printInvoiceBox('${targetId}')">${t("print_pdf")}</button></div></div>${sellerBlock}${customerBlock}<table><thead><tr><th>${t("product")}</th><th>${t("model")}</th><th>${t("serial")}</th><th>${t("qty")}</th><th>${t("amount")}</th></tr></thead><tbody>${itemsHtml || `<tr><td colspan="5">-</td></tr>`}</tbody></table><div class="invoice-footer-track"><div><strong>${t("tracking_id")}:</strong> ${trackingText}</div><div><strong>${t("grand_total")}: ₹${fmtMoney(sumTotal)}</strong></div></div></div>`;
+      const customerBlock = sellerOnly ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>` : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${escapeHtml(o.delivery_otp || "-")}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
+      return `<div class="invoice-sheet"><div class="invoice-top"><div><div class="invoice-brand-mark">${t("inv_brand")}</div><div style="font-size:12.5px;color:var(--muted);">${invNo} • ${invDate}</div></div><div class="no-print"><button type="button" onclick="printInvoiceBox('${targetId}')">${t("print_pdf")}</button></div></div>${sellerBlock}${customerBlock}<table><thead><tr><th>${t("product")}</th><th>${t("model")}</th><th>${t("serial")}</th><th>${t("qty")}</th><th>${t("amount")}</th></tr></thead><tbody>${itemsHtml || `<tr><td colspan="5">-</td></tr>`}</tbody></table><div class="invoice-footer-track"><div><strong>${t("tracking_id")}:</strong> ${trackingText}</div><div><strong>${t("grand_total")}: ₹${fmtMoney(sumTotal)}</strong></div></div></div>`;
     }
-
-    window.printInvoiceBox = (boxId) => {
-      const box = $(boxId); if (!box || !box.innerHTML.trim()) return;
-      const sheet = box.querySelector(".invoice-sheet"); const clone = sheet ? sheet.cloneNode(true) : box.cloneNode(true);
-      clone.querySelectorAll(".no-print").forEach((el) => el.remove());
-      const w = window.open("", "_blank", "width=820,height=900");
-      if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}</style></head><body>${clone.outerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`); w.document.close(); return; }
-      window.print();
-    };
+    window.printInvoiceBox = (boxId) => { const box = $(boxId); if (!box || !box.innerHTML.trim()) return; const sheet = box.querySelector(".invoice-sheet"), clone = sheet ? sheet.cloneNode(true) : box.cloneNode(true); clone.querySelectorAll(".no-print").forEach((el) => el.remove()); const w = window.open("", "_blank", "width=820,height=900"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}</style></head><body>${clone.outerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`); w.document.close(); return; } window.print(); };
     window.openInvoice = (orderId, targetId, sellerOnly = false) => { const o = allOrders.find((x) => x.id === orderId); if (!o) return; const box = $(targetId); box.classList.remove("hidden"); box.innerHTML = buildInvoiceHtml(o, sellerOnly, targetId); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
 
-    // Seller, Delivery, Admin, Auth handlers (same Supabase contracts)
+    // Delivery
     async function renderDeliveryDashboard() {
-      const myEmail = (currentUser?.email || "").trim().toLowerCase();
-      const orders = await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
-      const mine = orders.filter((o) => (o.assigned_delivery_email || "").trim().toLowerCase() === myEmail);
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const myEmail = (currentUser?.email || "").trim().toLowerCase(), orders = await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
+      const mine = orders.filter((o) => (o.assigned_delivery_email || "").trim().toLowerCase() === myEmail), todayStr = new Date().toISOString().slice(0, 10);
       $("del-today-count").textContent = mine.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).length;
       $("del-pending-count").textContent = mine.filter((o) => o.status !== "delivered").length;
       $("del-done-count").textContent = mine.filter((o) => o.status === "delivered").length;
@@ -1243,36 +1166,239 @@
     $("refresh-delivery-btn").onclick = () => renderDeliveryDashboard();
     window.verifyDeliveryOtp = async (orderId) => { const entered = ($("del-otp-" + orderId)?.value || "").trim(), orders = await safeSelect("orders", (q) => q.eq("id", orderId)), o = orders[0], msg = $("delivery-msg"); msg.classList.remove("hidden"); if (!o || entered !== String(o.delivery_otp || "").trim()) { msg.className = "msg err"; msg.textContent = "Invalid OTP"; return; } const { error } = await sb.from("orders").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", orderId); msg.className = "msg " + (error ? "err" : "ok"); msg.textContent = error ? error.message : "Delivered!"; if (!error) await renderDeliveryDashboard(); };
 
-    function renderSellerRegView() { const isPending = sellerProfile && sellerProfile.status === "pending"; $("reg-pending-box").classList.toggle("hidden", !isPending); $("reg-form-box").classList.toggle("hidden", isPending); $("k-email").value = currentUser.email || ""; }
-    $("submit-reg-btn").onclick = async () => { const payload = { user_id: currentUser.id, owner_name: $("k-owner").value.trim(), shop_name: $("k-shop").value.trim(), address: $("k-address").value.trim(), phone: $("k-phone").value.trim(), email: $("k-email").value.trim() || currentUser.email, gst_number: $("k-gst").value.trim(), account_holder: $("k-holder").value.trim(), account_number: $("k-acc").value.trim(), ifsc_code: $("k-ifsc").value.trim().toUpperCase(), status: "pending", verified: false, congrats_seen: false }; const { error } = await sb.from("seller_profiles").upsert(payload); const m = $("reg-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "Submitted!"; };
-    $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | GST: ${sellerProfile?.gst_number || "-"}`; };
+    // Seller Reg & Dashboard
+    function renderSellerRegView() {
+      const status = sellerProfile?.status || "none";
+      $("reg-pending-box").classList.toggle("hidden", status !== "pending");
+      $("reg-rejected-box").classList.toggle("hidden", status !== "rejected");
+      $("reg-form-box").classList.toggle("hidden", status === "pending");
+      $("k-email").value = currentUser.email || "";
+    }
+    $("submit-reg-btn").onclick = async () => {
+      const payload = { user_id: currentUser.id, owner_name: $("k-owner").value.trim(), shop_name: $("k-shop").value.trim(), address: $("k-address").value.trim(), phone: $("k-phone").value.trim(), email: $("k-email").value.trim() || currentUser.email, gst_number: $("k-gst").value.trim(), account_holder: $("k-holder").value.trim(), account_number: $("k-acc").value.trim(), ifsc_code: $("k-ifsc").value.trim().toUpperCase(), status: "pending", verified: false, disabled: false, congrats_seen: false };
+      const { error } = await sb.from("seller_profiles").upsert(payload);
+      const m = $("reg-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "रजिस्ट्रेशन सबमिट हो गया!";
+      if (!error) { sellerProfile = payload; renderSellerRegView(); }
+    };
+    $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
     const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
 
+    window.renderSellerPayoutsSection = () => {
+      const mode = $("seller-payout-days")?.value || "7";
+      const fromStr = $("seller-date-from")?.value || "";
+      const toStr = $("seller-date-to")?.value || "";
+      const myOrdersAll = allOrders.filter((o) => (o.items || []).some(isItemForSeller));
+      const filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const commission = +(gross * COMMISSION_RATE).toFixed(2);
+      const netPayable = +(gross - commission).toFixed(2);
+      const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
+      const filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr);
+      const paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
+      const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
+
+      $("seller-payout-kpis").innerHTML = `
+        <div class="kpi"><small>कुल सेल (चयनित अवधि)</small><strong>₹${fmtMoney(gross)}</strong></div>
+        <div class="kpi"><small>1.5% कमीशन कटौती</small><strong>-₹${fmtMoney(commission)}</strong></div>
+        <div class="kpi"><small>आपका नेट पेआउट</small><strong>₹${fmtMoney(netPayable)}</strong></div>
+        <div class="kpi"><small>एडमिन के पास बकाया जमा</small><strong style="color:var(--ok);">₹${fmtMoney(pendingWithAdmin)}</strong></div>
+      `;
+
+      const rowsToShow = mode === "ALL" ? sellerPayoutRows : filteredPayouts;
+      $("seller-payouts-area").innerHTML = !rowsToShow.length
+        ? `<div class="warn-bar">इस अवधि में एडमिन द्वारा कोई पेआउट रिकॉर्ड नहीं मिला। (कुल प्राप्त पेमेंट: ₹${fmtMoney(totalPaidAllTime)})</div>`
+        : `<table><thead><tr><th>अवधि (From – To)</th><th>Gross Sale</th><th>1.5% Comm</th><th>आया हुआ रुपया</th><th>UTR नंबर</th><th>Paid Date</th></tr></thead><tbody>` + rowsToShow.map((r) => {
+          const meta = getPayoutPeriodAndUtr(r);
+          const periodLabel = (meta.periodFrom || meta.periodTo) ? `${escapeHtml(meta.periodFrom || "-")} से ${escapeHtml(meta.periodTo || "-")}` : "-";
+          return `<tr>
+            <td><strong>${periodLabel}</strong></td>
+            <td>₹${fmtMoney(r.gross_sales)}</td>
+            <td>₹${fmtMoney(r.commission_amount)}</td>
+            <td style="color:var(--ok);"><strong>₹${fmtMoney(r.payout_amount)}</strong></td>
+            <td><span class="utr-pill">${escapeHtml(meta.utr)}</span></td>
+            <td>${escapeHtml((r.paid_at || "").slice(0, 10))}</td>
+          </tr>`;
+        }).join("") + `</tbody></table>`;
+    };
+
     async function renderSellerDashboard() {
-      const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
-      allOrders = orders; allSellers = sellers; deliveryBoys = dBoys;
+      const [orders, payoutRows, sellers, dBoys] = await Promise.all([
+        safeSelect("orders", (q) => q.order("created_at", { ascending: false })),
+        safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })),
+        safeSelect("seller_profiles"),
+        safeSelect("delivery_boys", (q) => q.eq("active", true))
+      ]);
+      allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
       const myOrders = allOrders.filter((o) => (o.items || []).some(isItemForSeller));
       const mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
-      $("kpi-total-sales").textContent = "₹" + fmtMoney(myOrders.reduce((s, o) => s + Number(o.total || 0), 0));
+      const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0);
+      const paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
+      $("kpi-total-sales").textContent = "₹" + fmtMoney(gross);
+      $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
       $("kpi-remaining-qty").textContent = mineProds.reduce((s, p) => s + Number(p.stock || 0), 0);
-      $("kpi-received-payout").textContent = "₹" + fmtMoney(payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0));
-      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Stock</th><th></th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${p.stock}</td><td><input id="stk-${p.id}" type="number" value="${p.stock}" style="width:70px;" /> <button type="button" onclick="updateStock('${p.id}')">Save</button></td></tr>`).join("") + `</tbody></table>`;
-      $("seller-payouts-area").innerHTML = `<table><thead><tr><th>Date</th><th>Payout</th><th>Ref</th></tr></thead><tbody>` + payoutRows.map((r) => `<tr><td>${escapeHtml((r.paid_at || "").slice(0,10))}</td><td>₹${fmtMoney(r.payout_amount)}</td><td>${escapeHtml(r.utr_number || "-")}</td></tr>`).join("") + `</tbody></table>`;
+      $("kpi-received-payout").textContent = "₹" + fmtMoney(paid);
+
+      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Model</th><th>Stock</th><th>Update</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td><strong>${p.stock}</strong></td><td><input id="stk-${p.id}" type="number" value="${p.stock}" style="width:72px;" /> <button type="button" onclick="updateStock('${p.id}')">Save</button></td></tr>`).join("") + `</tbody></table>`;
+      renderSellerPayoutsSection();
       $("stab-products").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Price</th><th>Stock</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>₹${fmtMoney(p.price)}</td><td>${p.stock}</td></tr>`).join("") + `</tbody></table>`;
+      $("seller-delivery-boys-strip").innerHTML = `<strong>उपलब्ध डिलीवरी बॉय (Admin Verified):</strong> ` + (deliveryBoys.length ? deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)} • ${escapeHtml(d.phone || "-")} (${escapeHtml(d.zone || "Hilauli")})</span>`).join(" ") : `<span style="color:var(--muted);">अभी कोई एक्टिव डिलीवरी बॉय नहीं है।</span>`);
+      const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
+      $("seller-serial-orders").innerHTML = !myOrders.length ? `<div class="warn-bar">अभी कोई सेलर ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>${t("inv_no")}</th><th>Amount</th><th>Delivery Boy</th><th>Confirm & OTP</th><th>Bill</th></tr></thead><tbody>` + myOrders.map((o) => `<tr><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>₹${fmtMoney(o.total)}</td><td><select id="sdb-${o.id}" style="min-width:180px;">${dbOptions}</select> <button type="button" onclick="sellerAssignDeliveryBoy('${o.id}')">Assign</button>${o.assigned_delivery_email ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)} (${escapeHtml(o.assigned_delivery_phone || "-")})</div>` : ""}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">Confirmed • OTP: ${escapeHtml(o.delivery_otp || "-")}</span>` : `<button class="btn-ok" type="button" onclick="sellerConfirmDispatch('${o.id}')">Confirm Delivery & Release OTP</button>`}</td><td><button type="button" onclick="openInvoice('${o.id}','seller-invoice-box', true)">${t("print_pdf")}</button></td></tr>`).join("") + `</tbody></table>`;
+      myOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
     }
+
+    window.sellerAssignDeliveryBoy = async (orderId) => { const email = ($("sdb-" + orderId)?.value || "").trim(), db = deliveryBoys.find((d) => (d.email || "").toLowerCase() === email.toLowerCase()); await sb.from("orders").update({ assigned_delivery_email: db ? db.email : null, assigned_delivery_name: db ? db.name : null, assigned_delivery_phone: db ? db.phone : null, status: db ? "out_for_delivery" : "confirmed" }).eq("id", orderId); await renderSellerDashboard(); };
+    window.sellerConfirmDispatch = async (orderId) => { const o = allOrders.find((x) => x.id === orderId), otp = o?.delivery_otp || genDeliveryOtp(); await sb.from("orders").update({ seller_confirmed: true, delivery_otp: otp, status: o?.assigned_delivery_email ? "out_for_delivery" : "confirmed" }).eq("id", orderId); await triggerEmailNotification({ type: "order_otp_customer", invoice: o?.invoice_number || orderId, delivery_otp: otp, customer_email: o?.customer_email || null, total: o?.total || 0 }); await renderSellerDashboard(); };
     window.updateStock = async (id) => { const stock = Number($("stk-" + id).value); await sb.from("products").update({ stock }).eq("id", id); await loadProducts(); await renderSellerDashboard(); };
     $("open-camera-btn").onclick = () => $("p-camera").click();
     function handlePhotoPicked(file) { if (!file) return; selectedPhotoFile = file; const img = $("photo-preview"); img.src = URL.createObjectURL(file); img.classList.remove("hidden"); }
     $("p-photo").onchange = (e) => handlePhotoPicked(e.target.files?.[0]); $("p-camera").onchange = (e) => handlePhotoPicked(e.target.files?.[0]);
     $("add-product-btn").onclick = async () => { const title = $("p-title").value.trim(), price = Number($("p-price").value); if (!title || isNaN(price)) return; let imageUrl = null; const file = selectedPhotoFile || $("p-photo").files[0] || $("p-camera").files[0]; if (file) { const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`; const up = await sb.storage.from("product-images").upload(path, file); if (!up.error) imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl; } const { error } = await sb.from("products").insert({ seller_id: currentUser.id, title, category: $("p-category").value.trim() || "Appliances", model_number: $("p-model").value.trim() || null, spec_value: $("p-spec-val").value.trim() || null, spec_unit: $("p-spec-unit").value.trim() || "pcs", description: $("p-desc").value.trim() || null, price, mrp: Math.round(price * 1.15), stock: Number($("p-stock").value || 0), image_url: imageUrl }); const m = $("add-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "Published!"; if (!error) await loadProducts(); };
 
-    async function loadAdmin() {
-      const [sellers, orders, payouts, dBoys] = await Promise.all([safeSelect("seller_profiles"), safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts"), safeSelect("delivery_boys")]);
-      allSellers = sellers; allOrders = orders; deliveryBoys = dBoys;
-      $("admin-order-assign-area").innerHTML = `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 20).map((o) => `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || "-")}</td><td>₹${fmtMoney(o.total)}</td><td>${getOrderStageLabel(o)}</td></tr>`).join("") + `</tbody></table>`;
-      ledgerRows = sellers.map((s) => ({ seller_id: s.user_id, shop_name: s.shop_name || s.owner_name, gst_number: s.gst_number || "-", account_number: s.account_number || "-", gross_sales: 0, commission_amount: 0, pending_payout: 0 }));
+    // Admin
+    let allPayoutsAdmin = [];
+    window.autoCalcPayoutRow = () => {
+      const gross = Number($("pay-gross").value || 0);
+      const comm = +(gross * COMMISSION_RATE).toFixed(2);
+      const net = +(gross - comm).toFixed(2);
+      $("pay-commission").value = comm ? String(comm) : "";
+      if (gross > 0) $("pay-amount").value = String(net);
+    };
+
+    function renderAdminApprovals() {
+      $("admin-approvals-area").innerHTML = !allSellers.length ? `<div class="warn-bar">कोई सेलर आवेदन नहीं है।</div>` : `<table><thead><tr><th>Shop / Owner</th><th>Email / Phone</th><th>GST</th><th>Status</th><th>Actions</th></tr></thead><tbody>` + allSellers.map((s) => {
+        const st = s.status || "pending", isDisabled = Boolean(s.disabled);
+        return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td>${escapeHtml(s.gst_number || "-")}</td><td><span class="badge" style="background:${st === "approved" && !isDisabled ? "#dcfce7" : st === "rejected" ? "#fee2e2" : "#fef3c7"};color:#0f1111;">${isDisabled ? "DISABLED" : st.toUpperCase()}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-ok" type="button" onclick="setSellerStatus('${s.user_id}','approved',false)">Approve</button><button class="btn-danger" type="button" onclick="setSellerStatus('${s.user_id}','rejected',true)">Reject (Customer Only)</button>${st === "approved" ? `<button class="btn-muted" type="button" onclick="toggleSellerDisabled('${s.user_id}',${!isDisabled})">${isDisabled ? "Enable Seller" : "Disable Seller"}</button>` : ""}</td></tr>`;
+      }).join("") + `</tbody></table>`;
+    }
+    window.setSellerStatus = async (userId, status, rejectRoleDowngrade) => { await sb.from("seller_profiles").update({ status, verified: status === "approved", disabled: false }).eq("user_id", userId); try { await sb.from("profiles").update({ role: rejectRoleDowngrade ? "customer" : "seller" }).eq("id", userId); } catch {} await loadAdmin(); };
+    window.toggleSellerDisabled = async (userId, disabled) => { await sb.from("seller_profiles").update({ disabled, verified: !disabled }).eq("user_id", userId); try { await sb.from("profiles").update({ role: disabled ? "customer" : "seller" }).eq("id", userId); } catch {} await loadAdmin(); };
+
+    function renderAdminDeliveryBoys() {
+      $("admin-delivery-boys-area").innerHTML = !deliveryBoys.length ? `<div class="warn-bar">अभी कोई डिलीवरी बॉय नहीं जोड़ा गया है।</div>` : `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Zone</th><th>State</th><th>Actions</th></tr></thead><tbody>` + deliveryBoys.map((d) => {
+        const active = d.active !== false;
+        return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted" type="button" onclick="toggleDeliveryBoy('${d.id}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger" type="button" onclick="deleteDeliveryBoy('${d.id}')">Delete</button></td></tr>`;
+      }).join("") + `</tbody></table>`;
+    }
+    $("add-delivery-boy-btn").onclick = async () => { const name = $("db-name").value.trim(), email = $("db-email").value.trim(), phone = $("db-phone").value.trim(), zone = $("db-zone").value.trim(); if (!name || !email) return alert("नाम और ईमेल ज़रूरी है।"); const { error } = await sb.from("delivery_boys").insert({ name, email, phone, zone, active: true }); const m = $("admin-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "डिलीवरी बॉय जुड़ गया है!"; if (!error) { $("db-name").value = ""; $("db-email").value = ""; $("db-phone").value = ""; $("db-zone").value = ""; await loadAdmin(); } };
+    window.toggleDeliveryBoy = async (id, active) => { await sb.from("delivery_boys").update({ active }).eq("id", id); await loadAdmin(); };
+    window.deleteDeliveryBoy = async (id) => { if (!confirm("क्या आप इस डिलीवरी बॉय को हटाना चाहते हैं?")) return; await sb.from("delivery_boys").delete().eq("id", id); await loadAdmin(); };
+
+    window.renderAdminLedgerAndFolders = () => {
+      const daysVal = $("ledger-days-filter")?.value || "ALL";
+      const fromStr = $("admin-date-from")?.value || "";
+      const toStr = $("admin-date-to")?.value || "";
+      const sellerFilter = $("admin-seller-filter")?.value || "ALL";
+      const filteredOrders = filterOrdersByMode(allOrders, daysVal, fromStr, toStr);
+      const filteredPayouts = filterOrdersByMode(allPayoutsAdmin, daysVal, fromStr, toStr);
+
+      const sellerSelect = $("admin-seller-filter");
+      if (sellerSelect) {
+        const prev = sellerSelect.value;
+        sellerSelect.innerHTML = `<option value="ALL">All Sellers / सभी सेलर</option>` + allSellers.map((s) => `<option value="${escapeAttr(s.user_id)}">${escapeHtml(s.shop_name || s.owner_name || s.email)}</option>`).join("");
+        if (prev && [...sellerSelect.options].some((o) => o.value === prev)) sellerSelect.value = prev;
+      }
+
+      ledgerRows = allSellers
+        .filter((s) => sellerFilter === "ALL" || s.user_id === sellerFilter)
+        .map((s) => {
+          const sOrders = filteredOrders.filter((o) => o.seller_id === s.user_id || (o.items || []).some((it) => it.seller_id === s.user_id));
+          const gross = sOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+          const commission = +(gross * COMMISSION_RATE).toFixed(2);
+          const netPayout = +(gross - commission).toFixed(2);
+          const sellerPays = (daysVal === "ALL" ? allPayoutsAdmin : filteredPayouts).filter((p) => p.seller_id === s.user_id);
+          const paidOut = sellerPays.reduce((sum, p) => sum + Number(p.payout_amount || 0), 0);
+          const pendingPayout = Math.max(0, +(netPayout - paidOut).toFixed(2));
+          return { seller_id: s.user_id, shop_name: s.shop_name || s.owner_name || s.email, gst_number: s.gst_number || "-", account_number: s.account_number || "-", gross_sales: gross, commission_amount: commission, net_payout: netPayout, paid_out: paidOut, pending_payout: pendingPayout, payouts: sellerPays };
+        });
       syncSellerDatalist();
-      $("admin-seller-folders").innerHTML = ledgerRows.map((r) => `<div class="folder-card"><div class="folder-header"><strong>${escapeHtml(r.shop_name)}</strong><span>GST: ${escapeHtml(r.gst_number)}</span></div></div>`).join("");
+
+      const sumGross = ledgerRows.reduce((a, r) => a + r.gross_sales, 0);
+      const sumComm = ledgerRows.reduce((a, r) => a + r.commission_amount, 0);
+      const sumNet = ledgerRows.reduce((a, r) => a + r.net_payout, 0);
+      const sumPending = ledgerRows.reduce((a, r) => a + r.pending_payout, 0);
+      const rangeLabel = daysVal === "CUSTOM" ? `${fromStr || "?"}–${toStr || "?"}` : (daysVal === "ALL" ? "All" : daysVal + "d");
+
+      $("admin-ledger-summary").innerHTML = `
+        <div class="kpi"><small>कुल सेल (${escapeHtml(rangeLabel)})</small><strong>₹${fmtMoney(sumGross)}</strong></div>
+        <div class="kpi"><small>1.5% कमीशन</small><strong>₹${fmtMoney(sumComm)}</strong></div>
+        <div class="kpi"><small>Net Seller Payout</small><strong>₹${fmtMoney(sumNet)}</strong></div>
+        <div class="kpi"><small>बकाया पेआउट</small><strong>₹${fmtMoney(sumPending)}</strong></div>
+      `;
+
+      $("admin-seller-folders").innerHTML = !ledgerRows.length ? `<div class="warn-bar">कोई सेलर डेटा नहीं मिला।</div>` : ledgerRows.map((r) => `
+        <div class="folder-card">
+          <button class="folder-header" type="button" onclick="toggleFolder('${escapeAttr(r.seller_id)}')">
+            <div><strong>${escapeHtml(r.shop_name)}</strong> • <span style="font-size:12px;color:var(--muted);">GST: ${escapeHtml(r.gst_number)}</span></div>
+            <div style="font-size:12.5px;">Sale: <strong>₹${fmtMoney(r.gross_sales)}</strong> • 1.5%: <strong>₹${fmtMoney(r.commission_amount)}</strong> • Pending: <strong style="color:var(--ok);">₹${fmtMoney(r.pending_payout)}</strong></div>
+          </button>
+          <div class="folder-body ${openFolderId === r.seller_id ? "" : "hidden"}">
+            <div class="folder-grid">
+              <div class="mini-stat"><small>Gross Sales</small><strong>₹${fmtMoney(r.gross_sales)}</strong></div>
+              <div class="mini-stat"><small>1.5% Commission</small><strong>₹${fmtMoney(r.commission_amount)}</strong></div>
+              <div class="mini-stat"><small>Already Paid</small><strong>₹${fmtMoney(r.paid_out)}</strong></div>
+              <div class="mini-stat"><small>Pending Payout</small><strong>₹${fmtMoney(r.pending_payout)}</strong></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Bank A/C: ${escapeHtml(r.account_number)}</div>
+            ${r.payouts.length ? `<table><thead><tr><th>Period</th><th>Amount</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + r.payouts.map((p) => {
+              const m = getPayoutPeriodAndUtr(p);
+              return `<tr><td>${escapeHtml(m.periodFrom || "-")} से ${escapeHtml(m.periodTo || "-")}</td><td>₹${fmtMoney(p.payout_amount)}</td><td><span class="utr-pill">${escapeHtml(m.utr)}</span></td><td>${escapeHtml((p.paid_at || "").slice(0,10))}</td></tr>`;
+            }).join("") + `</tbody></table>` : ""}
+          </div>
+        </div>
+      `).join("");
+    };
+    window.toggleFolder = (sid) => { openFolderId = openFolderId === sid ? null : sid; renderAdminLedgerAndFolders(); };
+
+    $("record-payout-btn").onclick = async () => {
+      const shopName = $("pay-seller-name").value.trim();
+      const row = ledgerRows.find((r) => (r.shop_name || "").toLowerCase() === shopName.toLowerCase());
+      const periodFrom = $("pay-period-from").value;
+      const periodTo = $("pay-period-to").value;
+      const gross = Number($("pay-gross").value || row?.gross_sales || 0);
+      const comm = Number($("pay-commission").value || (gross * COMMISSION_RATE).toFixed(2));
+      const amt = Number($("pay-amount").value || 0);
+      const utr = $("pay-utr").value.trim();
+      if (!row || !amt || !utr) return alert("सेलर, राशि और UTR नंबर भरें।");
+      if (periodFrom && periodTo && periodFrom > periodTo) return alert("'किस तारीख से' की तारीख 'किस तारीख तक' से बड़ी नहीं हो सकती।");
+
+      const paidAt = new Date().toISOString();
+      const basePayload = { seller_id: row.seller_id, shop_name: row.shop_name, gross_sales: gross, commission_amount: comm, payout_amount: amt, utr_number: utr, paid_at: paidAt };
+      let res = await sb.from("payouts").insert({ ...basePayload, period_from: periodFrom || null, period_to: periodTo || null }).select().maybeSingle();
+      if (res.error) res = await sb.from("payouts").insert(basePayload).select().maybeSingle();
+
+      const m = $("admin-msg"); m.classList.remove("hidden");
+      if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+
+      const savedId = res.data?.id ? String(res.data.id) : `${row.seller_id}_${paidAt}_${utr}`;
+      savePayoutMeta(savedId, { periodFrom, periodTo, utr });
+      m.className = "msg ok";
+      m.textContent = `Payout सेव हो गया! (${periodFrom || "-"} से ${periodTo || "-"}, ₹${fmtMoney(amt)}, UTR: ${utr})`;
+      $("pay-utr").value = "";
+      await loadAdmin();
+    };
+
+    async function loadAdmin() {
+      const [sellers, orders, payouts, dBoys] = await Promise.all([
+        safeSelect("seller_profiles"),
+        safeSelect("orders", (q) => q.order("created_at", { ascending: false })),
+        safeSelect("payouts", (q) => q.order("paid_at", { ascending: false })),
+        safeSelect("delivery_boys")
+      ]);
+      allSellers = sellers; allOrders = orders; allPayoutsAdmin = payouts; deliveryBoys = dBoys;
+      renderAdminApprovals();
+      renderAdminDeliveryBoys();
+      $("admin-order-assign-area").innerHTML = !allOrders.length ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>1.5% Comm</th><th>Seller Confirm</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => {
+        const amt = Number(o.total || 0), comm = +(amt * COMMISSION_RATE).toFixed(2);
+        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || "-")}</td><td>₹${fmtMoney(amt)}</td><td>₹${fmtMoney(comm)}</td><td>${o.seller_confirmed ? "Yes" : "Pending"}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`;
+      }).join("") + `</tbody></table>`;
+      renderAdminLedgerAndFolders();
+      $("admin-stock-matrix-area").innerHTML = !allProducts.length ? `<div class="warn-bar">कोई प्रोडक्ट नहीं है।</div>` : `<table><thead><tr><th>Seller / Shop</th><th>Product</th><th>Model</th><th>Price</th><th>Stock</th></tr></thead><tbody>` + allProducts.map((p) => {
+        const sObj = allSellers.find((s) => s.user_id === p.seller_id);
+        return `<tr><td><strong>${escapeHtml(sObj?.shop_name || sObj?.owner_name || "Store")}</strong></td><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td>₹${fmtMoney(p.price)}</td><td><strong>${p.stock}</strong></td></tr>`;
+      }).join("") + `</tbody></table>`;
     }
 
     $("go-home").onclick = redirectToRoleHome; $("cart-continue-bottom-btn").onclick = redirectToRoleHome;
@@ -1284,7 +1410,7 @@
     $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); $("logout-btn").click(); };
     $("search-input").oninput = renderProducts;
     document.querySelectorAll(".cat-chip").forEach((b) => b.onclick = () => selectCategory(b.dataset.cat));
-    document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const t = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== t)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === t)); });
+    document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const tab = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== tab)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === tab)); });
     $("open-login").onclick = () => { $("auth-msg").classList.add("hidden"); $("login-modal").classList.remove("hidden"); };
     $("close-login").onclick = () => { pendingAuthAction = null; $("login-modal").classList.add("hidden"); };
     $("send-otp").onclick = async () => { const email = $("email").value.trim(), m = $("auth-msg"); m.classList.remove("hidden"); if (!email) { m.className = "msg err"; m.textContent = "Enter email."; return; } const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.href.split("#")[0] } }); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "OTP sent."; if (!error) $("step-otp").classList.remove("hidden"); };
@@ -1294,99 +1420,22 @@
 
     const policyDrawer = $("policy-drawer"), policyBackdrop = $("policy-backdrop");
     function setPolicyDrawer(open) { if (!policyDrawer || !policyBackdrop) return; policyDrawer.classList.toggle("hidden", !open); policyBackdrop.classList.toggle("hidden", !open); }
-    $("open-policy-drawer").onclick = () => setPolicyDrawer(true);
-    $("close-policy-drawer").onclick = () => setPolicyDrawer(false);
-    policyBackdrop.onclick = () => setPolicyDrawer(false);
-
+    $("open-policy-drawer").onclick = () => setPolicyDrawer(true); $("close-policy-drawer").onclick = () => setPolicyDrawer(false); policyBackdrop.onclick = () => setPolicyDrawer(false);
 
     const BANNER_STORAGE_KEY = "hb_slim_banner_v1";
     let pendingBannerDataUrl = null;
-
-    function loadSlimBanner() {
-      let cfg = null;
-      try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {}
-      const el = $("slim-promo-banner");
-      if (!el) return;
-      if (cfg && (cfg.imageUrl || cfg.text)) {
-        el.classList.remove("hidden");
-        if (cfg.imageUrl) {
-          el.innerHTML = `<img src="${cfg.imageUrl}" alt="Promo Banner" />`;
-        } else {
-          el.innerHTML = `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`;
-        }
-      } else {
-        el.classList.add("hidden");
-        el.innerHTML = "";
-      }
-    }
-
-    function renderBannerPreview(cfg) {
-      const box = $("banner-preview-box");
-      if (!box) return;
-      if (cfg && cfg.imageUrl) {
-        box.innerHTML = `<img src="${cfg.imageUrl}" alt="Preview" />`;
-      } else if (cfg && cfg.text) {
-        box.innerHTML = `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`;
-      } else {
-        box.innerHTML = `<span class="slim-promo-text">Slim Banner Preview (~0.5 inch height)</span>`;
-      }
-    }
-
-    $("drawer-banner-btn").onclick = () => {
-      setPolicyDrawer(false);
-      let cfg = {};
-      try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "{}") || {}; } catch {}
-      pendingBannerDataUrl = cfg.imageUrl || null;
-      $("banner-text-input").value = cfg.text || "";
-      $("banner-file-input").value = "";
-      $("banner-msg").classList.add("hidden");
-      renderBannerPreview(cfg);
-      $("banner-modal").classList.remove("hidden");
-    };
+    function loadSlimBanner() { let cfg = null; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {} const el = $("slim-promo-banner"); if (!el) return; if (cfg && (cfg.imageUrl || cfg.text)) { el.classList.remove("hidden"); el.innerHTML = cfg.imageUrl ? `<img src="${cfg.imageUrl}" alt="Promo Banner" />` : `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`; } else { el.classList.add("hidden"); el.innerHTML = ""; } }
+    function renderBannerPreview(cfg) { const box = $("banner-preview-box"); if (!box) return; box.innerHTML = cfg?.imageUrl ? `<img src="${cfg.imageUrl}" alt="Preview" />` : `<span class="slim-promo-text">${escapeHtml(cfg?.text || "Slim Banner Preview (~0.5 inch height)")}</span>`; }
+    $("drawer-banner-btn").onclick = () => { setPolicyDrawer(false); let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "{}") || {}; } catch {} pendingBannerDataUrl = cfg.imageUrl || null; $("banner-text-input").value = cfg.text || ""; $("banner-file-input").value = ""; $("banner-msg").classList.add("hidden"); renderBannerPreview(cfg); $("banner-modal").classList.remove("hidden"); };
     $("close-banner-modal").onclick = () => $("banner-modal").classList.add("hidden");
-    $("banner-text-input").oninput = () => {
-      renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
-    };
-    $("banner-file-input").onchange = (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        pendingBannerDataUrl = String(reader.result || "");
-        renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
-      };
-      reader.readAsDataURL(file);
-    };
-    $("save-banner-btn").onclick = () => {
-      const text = $("banner-text-input").value.trim();
-      const cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() };
-      try {
-        localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg));
-      } catch {
-        cfg.imageUrl = null;
-        localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg));
-      }
-      loadSlimBanner();
-      const m = $("banner-msg");
-      m.classList.remove("hidden"); m.className = "msg ok";
-      m.textContent = "बैनर सेव हो गया है!";
-    };
-    $("clear-banner-btn").onclick = () => {
-      localStorage.removeItem(BANNER_STORAGE_KEY);
-      pendingBannerDataUrl = null;
-      $("banner-text-input").value = "";
-      $("banner-file-input").value = "";
-      renderBannerPreview(null);
-      loadSlimBanner();
-      const m = $("banner-msg");
-      m.classList.remove("hidden"); m.className = "msg ok";
-      m.textContent = "बैनर हटा दिया गया है।";
-    };
+    $("banner-text-input").oninput = () => renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
+    $("banner-file-input").onchange = (e) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { pendingBannerDataUrl = String(reader.result || ""); renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl }); }; reader.readAsDataURL(file); };
+    $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() }; try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } catch { cfg.imageUrl = null; localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर सेव हो गया है!"; };
+    $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; renderBannerPreview(null); loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर हटा दिया गया है।"; };
 
     loadSlimBanner();
     (async () => {
-      applyTranslations();
-      syncCartBadge();
+      applyTranslations(); syncCartBadge();
       try { const { data } = await sb.auth.getSession(); await loadContext(data?.session?.user || null); } catch {}
       await syncNavAndBanner(); await redirectToRoleHome();
       if (!isStaffUser()) renderCart();
