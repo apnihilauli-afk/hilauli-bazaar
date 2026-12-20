@@ -62,13 +62,14 @@
     /* Compact Amazon-style Hero */
     .hero-banner {
       background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 58%, #0369a1 100%);
-      color: #fff; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px;
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      color: #fff; border-radius: 10px; padding: 8px 14px; margin-bottom: 10px;
+      min-height: 44px; max-height: 82px; overflow: hidden;
+      display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; justify-content: space-between;
     }
-    .hero-title { margin: 0 0 4px; font-size: clamp(18px, 2.8vw, 26px); font-weight: 900; line-height: 1.15; }
-    .hero-sub { margin: 0; color: #e2e8f0; font-size: 12.5px; }
-    .hero-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .hero-badge { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; }
+    .hero-title { margin: 0; font-size: clamp(13px, 1.8vw, 17px); font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-sub { margin: 2px 0 0; color: #e2e8f0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-badges { display: flex; flex-wrap: nowrap; gap: 5px; flex-shrink: 0; }
+    .hero-badge { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); border-radius: 6px; padding: 3px 7px; font-size: 10px; font-weight: 700; white-space: nowrap; }
 
     /* Quick Category Tiles (Amazon Home) */
     .quick-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -112,6 +113,17 @@
     .prod-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
     @media (min-width: 480px) { .prod-actions { grid-template-columns: 1fr 1fr; } }
     .prod-actions button { width: 100%; padding: 7px 6px; font-size: 11.5px; }
+
+    .slim-promo-banner {
+      width: 100%; height: 42px; max-height: 46px; border-radius: 8px; overflow: hidden;
+      background: linear-gradient(90deg, #131921 0%, #1e3a8a 55%, #b45309 100%);
+      color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 0 12px; margin-bottom: 10px; font-size: 12.5px; font-weight: 800;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .slim-promo-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slim-promo-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.2px; }
 
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; overflow-x: auto; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e2e8f0; color: #0f172a; }
@@ -250,6 +262,7 @@
     </div>
 
     <section id="view-store">
+      <div id="slim-promo-banner" class="slim-promo-banner hidden"></div>
       <div class="hero-banner">
         <div>
           <h1 class="hero-title" data-i18n="hero_title">इलेक्ट्रॉनिक्स, अप्लायंसेज और रोज़मर्रा के सामान पर बेस्ट डील</h1>
@@ -519,7 +532,7 @@
   </nav>
 
   <footer class="site-footer">
-    <div><strong>Hilauli Bazaar</strong> • Maurawan Road, Hilauli, Unnao, UP 209821 • +91 7755009913</div>
+    
     <div>Payments via <strong>Razorpay</strong> • App by <strong>NEW RK ELECTRONICS HILAULI</strong></div>
   </footer>
 
@@ -550,6 +563,7 @@
           <button id="drawer-login-btn" class="btn-amz" type="button" data-i18n="login">लॉगिन</button>
           <button id="drawer-orders-btn" class="btn-white hidden" type="button" data-i18n="my_orders">मेरे ऑर्डर्स</button>
           <button id="drawer-seller-reg-btn" class="btn-white hidden" type="button" data-i18n="seller_reg">सेलर रजिस्ट्रेशन</button>
+          <button id="drawer-banner-btn" class="btn-ok hidden" type="button">बैनर लगाएं (Banner)</button>
           <button id="drawer-logout-btn" class="btn-danger hidden" type="button" data-i18n="logout">लॉगआउट</button>
         </div>
       </div>
@@ -574,6 +588,26 @@
     </div>
     <div class="policy-drawer-foot">App developed by NEW RK ELECTRONICS HILAULI</div>
   </aside>
+
+  <div id="banner-modal" class="modal-bg hidden">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">बैनर लगाएं (Slim Banner)</h3>
+        <button id="close-banner-modal" class="btn-muted" type="button">बंद करें</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">यह बैनर पतला (~0.5 इंच ऊँचाई) और पूरी चौड़ाई में दिखेगा।</p>
+      <label style="font-size:12px; font-weight:700;">बैनर टेक्स्ट (वैकल्पिक)</label>
+      <input id="banner-text-input" class="field" style="margin:4px 0 10px;" placeholder="उदा. महासेल! सभी LED TV पर 15% तक छूट" />
+      <label style="font-size:12px; font-weight:700;">बैनर फोटो लगाएं (Wide/Slim Image)</label>
+      <input id="banner-file-input" class="field" type="file" accept="image/*" style="margin:4px 0 10px;" />
+      <div id="banner-preview-box" class="slim-promo-banner" style="margin-bottom:10px;">Preview</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="save-banner-btn" class="btn-ok" type="button" style="flex:1;">बैनर सेव करें</button>
+        <button id="clear-banner-btn" class="btn-danger" type="button">बैनर हटाएं</button>
+      </div>
+      <div id="banner-msg" class="msg hidden"></div>
+    </div>
+  </div>
 
   <div id="login-modal" class="modal-bg hidden">
     <div class="modal">
@@ -1014,6 +1048,7 @@
       $("drawer-logout-btn").classList.toggle("hidden", !loggedIn);
       $("drawer-orders-btn").classList.toggle("hidden", !loggedIn || staff);
       $("drawer-seller-reg-btn").classList.toggle("hidden", !loggedIn || staff);
+      $("drawer-banner-btn").classList.toggle("hidden", !(isSellerUser() || isAdminUser()));
 
       if (isSellerUser() && sellerProfile && sellerProfile.status === "approved" && !sellerProfile.congrats_seen) $("congrats-banner").classList.remove("hidden"); else $("congrats-banner").classList.add("hidden");
       if (isAdminUser()) { try { const { count } = await sb.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "pending"); $("pending-badge").textContent = count || 0; $("pending-badge").classList.toggle("hidden", !(count > 0)); } catch {} }
@@ -1263,6 +1298,92 @@
     $("close-policy-drawer").onclick = () => setPolicyDrawer(false);
     policyBackdrop.onclick = () => setPolicyDrawer(false);
 
+
+    const BANNER_STORAGE_KEY = "hb_slim_banner_v1";
+    let pendingBannerDataUrl = null;
+
+    function loadSlimBanner() {
+      let cfg = null;
+      try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {}
+      const el = $("slim-promo-banner");
+      if (!el) return;
+      if (cfg && (cfg.imageUrl || cfg.text)) {
+        el.classList.remove("hidden");
+        if (cfg.imageUrl) {
+          el.innerHTML = `<img src="${cfg.imageUrl}" alt="Promo Banner" />`;
+        } else {
+          el.innerHTML = `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`;
+        }
+      } else {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+      }
+    }
+
+    function renderBannerPreview(cfg) {
+      const box = $("banner-preview-box");
+      if (!box) return;
+      if (cfg && cfg.imageUrl) {
+        box.innerHTML = `<img src="${cfg.imageUrl}" alt="Preview" />`;
+      } else if (cfg && cfg.text) {
+        box.innerHTML = `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`;
+      } else {
+        box.innerHTML = `<span class="slim-promo-text">Slim Banner Preview (~0.5 inch height)</span>`;
+      }
+    }
+
+    $("drawer-banner-btn").onclick = () => {
+      setPolicyDrawer(false);
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "{}") || {}; } catch {}
+      pendingBannerDataUrl = cfg.imageUrl || null;
+      $("banner-text-input").value = cfg.text || "";
+      $("banner-file-input").value = "";
+      $("banner-msg").classList.add("hidden");
+      renderBannerPreview(cfg);
+      $("banner-modal").classList.remove("hidden");
+    };
+    $("close-banner-modal").onclick = () => $("banner-modal").classList.add("hidden");
+    $("banner-text-input").oninput = () => {
+      renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
+    };
+    $("banner-file-input").onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingBannerDataUrl = String(reader.result || "");
+        renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
+      };
+      reader.readAsDataURL(file);
+    };
+    $("save-banner-btn").onclick = () => {
+      const text = $("banner-text-input").value.trim();
+      const cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() };
+      try {
+        localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg));
+      } catch {
+        cfg.imageUrl = null;
+        localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg));
+      }
+      loadSlimBanner();
+      const m = $("banner-msg");
+      m.classList.remove("hidden"); m.className = "msg ok";
+      m.textContent = "बैनर सेव हो गया है!";
+    };
+    $("clear-banner-btn").onclick = () => {
+      localStorage.removeItem(BANNER_STORAGE_KEY);
+      pendingBannerDataUrl = null;
+      $("banner-text-input").value = "";
+      $("banner-file-input").value = "";
+      renderBannerPreview(null);
+      loadSlimBanner();
+      const m = $("banner-msg");
+      m.classList.remove("hidden"); m.className = "msg ok";
+      m.textContent = "बैनर हटा दिया गया है।";
+    };
+
+    loadSlimBanner();
     (async () => {
       applyTranslations();
       syncCartBadge();
