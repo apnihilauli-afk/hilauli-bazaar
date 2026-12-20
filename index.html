@@ -39,6 +39,7 @@
     button:hover { background: var(--brand-dark); }
     button:active { transform: scale(0.98); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
     .btn-amz { background: var(--amazon-yellow); color: var(--ink); border-color: #fcd200; }
     .btn-amz:hover { background: var(--amazon-yellow-hover); }
     .btn-amz-orange { background: var(--amazon-orange); color: var(--ink); border-color: #ff8f00; }
@@ -71,7 +72,7 @@
     .hero-badges { display: flex; flex-wrap: nowrap; gap: 5px; flex-shrink: 0; }
     .hero-badge { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); border-radius: 6px; padding: 3px 7px; font-size: 10px; font-weight: 700; white-space: nowrap; }
 
-    /* Quick Category Tiles (Amazon Home) */
+    /* Quick Category Tiles */
     .quick-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
     .quick-cat-card {
       background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px;
@@ -81,7 +82,7 @@
     .quick-cat-icon { font-size: 20px; }
     .quick-cat-lbl { font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.15; }
 
-    /* Product Grid: 2-col on mobile, 4-5 col on desktop */
+    /* Product Grid */
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     @media (min-width: 768px) {
       .grid { grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; }
@@ -135,7 +136,7 @@
     .msg.ok { background: #dcfce7; color: #166534; }
     .msg.err { background: #fee2e2; color: #991b1b; }
 
-    /* Filter Bar */
+    /* Filter Bar & UTR */
     .filter-toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0;
@@ -143,6 +144,14 @@
     .filter-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--ink); }
     .filter-group input[type="date"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; background: #fff; }
     .utr-pill { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 2px 7px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
+
+    /* Dynamic Category Spec Panel */
+    .spec-panel { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .spec-panel-title { font-size: 12.5px; font-weight: 800; color: var(--brand-dark); margin-bottom: 8px; }
+
+    /* Seller Orders Row Alignment */
+    .order-assign-cell { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .order-assign-cell select { width: 155px; padding: 5px 8px; font-size: 12px; }
 
     /* Address Book Cards */
     .addr-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -172,7 +181,7 @@
     .field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     textarea { min-height: 76px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
 
     .folder-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .folder-card { border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; overflow: hidden; }
@@ -204,12 +213,15 @@
     .site-footer strong { color: #fff; }
 
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 70; }
-    .modal { background: #fff; width: 100%; max-width: 420px; border-radius: 12px; padding: 18px; }
+    .modal { background: #fff; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 18px; }
     .policy-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 80; }
-    .policy-drawer { position: fixed; top: 0; right: 0; width: min(370px, 92vw); height: 100vh; background: #fff; color: var(--ink); z-index: 90; box-shadow: -10px 0 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
+    .policy-drawer { position: fixed; top: 0; right: 0; width: min(390px, 94vw); height: 100vh; background: #fff; color: var(--ink); z-index: 90; box-shadow: -10px 0 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
     .policy-drawer-head { background: var(--nav-dark); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
     .policy-drawer-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
     .policy-contact-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 12px; font-size: 13px; line-height: 1.55; }
+    .drawer-nav-group { display: flex; flex-direction: column; gap: 6px; }
+    .drawer-nav-btn { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; color: var(--ink); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; }
+    .drawer-nav-btn:hover { background: #eff6ff; border-color: #93c5fd; }
     .policy-acc { border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; overflow: hidden; }
     .policy-acc summary { cursor: pointer; padding: 10px 12px; font-weight: 700; font-size: 13px; background: #fff; list-style: none; }
     .policy-acc .p-body { padding: 10px 12px; font-size: 12.5px; color: #334155; border-top: 1px solid var(--border); }
@@ -252,16 +264,7 @@
     </div>
 
     <div id="sub-cat-nav" class="sub-nav">
-      <div class="sub-nav-inner">
-        <button class="cat-chip active" data-cat="ALL" type="button" data-i18n="cat_all">सभी</button>
-        <button class="cat-chip" data-cat="TV" type="button">LED TV</button>
-        <button class="cat-chip" data-cat="Appliances" type="button">Appliances</button>
-        <button class="cat-chip" data-cat="Electrical" type="button">Electrical &amp; Solar</button>
-        <button class="cat-chip" data-cat="Grocery" type="button">Grocery &amp; Daily</button>
-        <label style="margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#cbd5e1; white-space:nowrap; cursor:pointer;">
-          <input id="show-test-toggle" type="checkbox" onchange="renderProducts()" /> Test Items
-        </label>
-      </div>
+      <div id="sub-cat-inner" class="sub-nav-inner"></div>
     </div>
   </header>
 
@@ -285,24 +288,7 @@
         </div>
       </div>
 
-      <div class="quick-cats" aria-label="Quick Categories">
-        <div class="quick-cat-card active" data-qcat="ALL" onclick="selectCategory('ALL')">
-          <span class="quick-cat-icon">🛍️</span><span class="quick-cat-lbl" data-i18n="cat_all">सभी</span>
-        </div>
-        <div class="quick-cat-card" data-qcat="TV" onclick="selectCategory('TV')">
-          <span class="quick-cat-icon">📺</span><span class="quick-cat-lbl">LED TV</span>
-        </div>
-        <div class="quick-cat-card" data-qcat="Appliances" onclick="selectCategory('Appliances')">
-          <span class="quick-cat-icon">❄️</span><span class="quick-cat-lbl">Appliances</span>
-        </div>
-        <div class="quick-cat-card" data-qcat="Electrical" onclick="selectCategory('Electrical')">
-          <span class="quick-cat-icon">☀️</span><span class="quick-cat-lbl">Solar &amp; Wire</span>
-        </div>
-        <div class="quick-cat-card" data-qcat="Grocery" onclick="selectCategory('Grocery')">
-          <span class="quick-cat-icon">🌾</span><span class="quick-cat-lbl">Daily</span>
-        </div>
-      </div>
-
+      <div id="quick-cats" class="quick-cats" aria-label="Quick Categories"></div>
       <div id="product-grid" class="grid"></div>
     </section>
 
@@ -473,6 +459,7 @@
               <option value="7" selected>पिछले 7 दिन</option>
               <option value="15">पिछले 15 दिन</option>
               <option value="30">पिछले 30 दिन</option>
+              <option value="365">1 साल (365 दिन)</option>
               <option value="CUSTOM">तारीख के हिसाब से (Date Wise)</option>
             </select>
           </div>
@@ -503,22 +490,49 @@
       <div id="stab-products" class="hidden"></div>
       <div id="stab-add" class="hidden">
         <div class="form-grid">
-          <input id="p-title" class="field" list="product-name-list" placeholder="प्रोडक्ट का नाम *" autocomplete="off" />
-          <input id="p-category" class="field" list="category-name-list" value="Appliances" />
-          <input id="p-model" class="field" placeholder="मॉडल नंबर *" />
-          <input id="p-spec-val" class="field" placeholder="साइज / मात्रा" />
-          <input id="p-spec-unit" class="field" list="unit-name-list" value="लीटर" />
-          <input id="p-price" class="field" type="number" placeholder="कीमत (₹) *" />
-          <input id="p-stock" class="field" type="number" value="10" placeholder="स्टॉक *" />
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <label class="field-label">प्रोडक्ट का नाम *</label>
+            <input id="p-title" class="field" list="product-name-list" placeholder="प्रोडक्ट का नाम *" autocomplete="off" />
+          </div>
+          <div>
+            <label class="field-label">कैटेगरी (अप्रूव्ड / एक्टिव)</label>
+            <select id="p-category" class="field" onchange="renderDynamicSpecFields()"></select>
+          </div>
+          <div>
+            <label class="field-label">मॉडल / ब्रांड *</label>
+            <input id="p-model" class="field" placeholder="मॉडल नंबर *" />
+          </div>
+          <div>
+            <label class="field-label">साइज / मात्रा</label>
+            <input id="p-spec-val" class="field" placeholder="साइज / मात्रा" />
+          </div>
+          <div>
+            <label class="field-label">यूनिट</label>
+            <input id="p-spec-unit" class="field" list="unit-name-list" value="pcs" />
+          </div>
+          <div>
+            <label class="field-label">कीमत (₹) *</label>
+            <input id="p-price" class="field" type="number" placeholder="कीमत (₹) *" />
+          </div>
+          <div>
+            <label class="field-label">स्टॉक *</label>
+            <input id="p-stock" class="field" type="number" value="10" placeholder="स्टॉक *" />
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
             <input id="p-photo" class="field" type="file" accept="image/*" style="flex:1; min-width:160px;" />
             <input id="p-camera" type="file" accept="image/*" capture="environment" class="hidden" />
             <button id="open-camera-btn" class="btn-muted" type="button" data-i18n="open_cam">कैमरा खोलें</button>
           </div>
         </div>
+
+        <div id="dynamic-spec-panel" class="spec-panel"></div>
+
         <img id="photo-preview" class="hidden" alt="Preview" style="width:120px; height:90px; object-fit:cover; border-radius:6px; margin-top:8px;" />
         <textarea id="p-desc" class="field" style="margin-top:10px;" placeholder="विवरण..."></textarea>
-        <button id="add-product-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="publish_prod">प्रोडक्ट पब्लिश करें</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button id="add-product-btn" class="btn-ok" type="button" data-i18n="publish_prod">प्रोडक्ट पब्लिश करें</button>
+          <button id="open-cat-request-btn" class="btn-amz" type="button" onclick="openCategoryRequestModal()">+ नई कैटेगरी अप्रूवल के लिए भेजें</button>
+        </div>
         <div id="add-msg" class="msg hidden"></div>
       </div>
     </section>
@@ -545,8 +559,8 @@
       <h4 style="margin-top:20px;" data-i18n="assign_db">3. ऑर्डर्स, डिलीवरी बॉय असाइनमेंट व पेमेंट मिलान</h4>
       <div id="admin-order-assign-area">...</div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px;">
-        <h4 style="margin:0;" data-i18n="seller_folders">4. सेलर सेल, 1.5% कमीशन व पेआउट फ़ोल्डर्स</h4>
+      <div id="admin-payout-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px;">
+        <h4 style="margin:0;" data-i18n="seller_folders">4. पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स</h4>
         <div class="filter-toolbar" style="margin:0;">
           <select id="admin-seller-filter" class="field" style="width:auto; padding:6px 10px;" onchange="renderAdminLedgerAndFolders()">
             <option value="ALL">All Sellers / सभी सेलर</option>
@@ -556,6 +570,7 @@
             <option value="7" selected>Last 7 Days</option>
             <option value="15">Last 15 Days</option>
             <option value="30">Last 30 Days</option>
+            <option value="365">1 Year (365 Days)</option>
             <option value="CUSTOM">Date Wise (तारीख से तारीख)</option>
           </select>
           <div id="admin-date-range-wrap" class="filter-group hidden">
@@ -564,15 +579,32 @@
             <span>To:</span>
             <input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
           </div>
+          <button class="btn-white btn-sm" type="button" onclick="exportAdminPayoutsCsv()">⬇ CSV</button>
         </div>
       </div>
       <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
       <div id="admin-seller-folders" class="folder-list"></div>
 
-      <h4 style="margin-top:22px;">5. सेलर-वाइज़ लाइव इन्वेंटरी व स्टॉक रिपोर्ट</h4>
+      <div id="admin-categories-section" style="margin-top:24px;">
+        <h4>5. कैटेगरी मैनेजमेंट (Default + Seller Requests • Delete / Disable / Enable / Approve)</h4>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input id="new-admin-cat-name" class="field" placeholder="नई कैटेगरी का नाम (उदा. AC, Sweets, Apparel)" />
+          <select id="new-admin-cat-type" class="field">
+            <option value="general">General / Default</option>
+            <option value="electronics">Electronics (AC / TV / Solar)</option>
+            <option value="grocery">Grocery (किराना)</option>
+            <option value="apparel">Apparel (कपड़ा)</option>
+            <option value="sweets">Sweets (मिठाई)</option>
+          </select>
+          <button class="btn-ok" type="button" onclick="adminAddCategory()">+ कैटेगरी जोड़ें</button>
+        </div>
+        <div id="admin-categories-area"></div>
+      </div>
+
+      <h4 style="margin-top:22px;">6. सेलर-वाइज़ लाइव इन्वेंटरी व स्टॉक रिपोर्ट</h4>
       <div id="admin-stock-matrix-area"></div>
 
-      <h4 style="margin-top:22px;">6. Payout Record (1.5% Commission Auto-Calc + Period + UTR)</h4>
+      <h4 style="margin-top:22px;">7. Payout Record (1.5% Commission Auto-Calc + Period + UTR)</h4>
       <div class="form-grid">
         <div>
           <label class="field-label">दुकान का नाम *</label>
@@ -620,8 +652,9 @@
   </footer>
 
   <datalist id="product-name-list"></datalist>
-  <datalist id="category-name-list"><option value="TV"><option value="Appliances"><option value="Electrical"><option value="Grocery"></datalist>
-  <datalist id="unit-name-list"><option value="लीटर"><option value="Ah"><option value="इंच"><option value="केजी"><option value="sq. mm"><option value="W"><option value="pcs"></datalist>
+  <datalist id="unit-name-list">
+    <option value="Ton"><option value="kg"><option value="इंच"><option value="लीटर"><option value="Ah"><option value="sq. mm"><option value="W"><option value="pcs"><option value="मीटर"><option value="g"><option value="ml">
+  </datalist>
   <datalist id="seller-name-list"></datalist>
 
   <div id="policy-backdrop" class="policy-backdrop hidden"></div>
@@ -629,7 +662,7 @@
     <div class="policy-drawer-head">
       <div>
         <div style="font-weight:800; font-size:15px;">Hilauli Bazaar</div>
-        <div style="font-size:11.5px; color:#fde047;">Account • Language • Policies</div>
+        <div style="font-size:11.5px; color:#fde047;">Account • Payouts • Categories • Policies</div>
       </div>
       <button id="close-policy-drawer" class="btn-white" type="button">✕</button>
     </div>
@@ -650,6 +683,19 @@
           <button id="drawer-logout-btn" class="btn-danger hidden" type="button" data-i18n="logout">लॉगआउट</button>
         </div>
       </div>
+
+      <div id="drawer-role-links" class="drawer-nav-group hidden">
+        <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()">
+          <span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span>
+        </button>
+        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()">
+          <span>🗂️ कैटेगरी (Delete / Disable / Enable)</span><span class="badge">Admin</span>
+        </button>
+        <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()">
+          <span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span>
+        </button>
+      </div>
+
       <div class="policy-contact-box">
         <div style="font-weight:800; color:var(--brand); margin-bottom:4px;">Contact Us</div>
         <div><strong>Email:</strong> <a href="mailto:apnihilauli@gmail.com">apnihilauli@gmail.com</a></div>
@@ -672,6 +718,31 @@
     <div class="policy-drawer-foot">App developed by NEW RK ELECTRONICS HILAULI</div>
   </aside>
 
+  <!-- Seller Category Approval Request Modal -->
+  <div id="cat-request-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">नई कैटेगरी अप्रूवल के लिए भेजें</h3>
+        <button class="btn-muted" type="button" onclick="$('cat-request-modal').classList.add('hidden')">बंद करें</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">एडमिन के अप्रूव करते ही यह कैटेगरी सभी सेलर्स और स्टोर पर दिखेगी; आप अपना अलग प्रोडक्ट नाम व फ़ोटो रख सकेंगे।</p>
+      <label class="field-label">कैटेगरी का नाम *</label>
+      <input id="req-cat-name" class="field" placeholder="उदा. Air Purifier, Dry Fruits, Kurtis" />
+      <label class="field-label" style="margin-top:8px;">कैटेगरी टाइप</label>
+      <select id="req-cat-type" class="field">
+        <option value="general">General</option>
+        <option value="electronics">Electronics</option>
+        <option value="grocery">Grocery</option>
+        <option value="apparel">Apparel</option>
+        <option value="sweets">Sweets</option>
+      </select>
+      <label class="field-label" style="margin-top:8px;">कैटेगरी फ़ोटो (वैकल्पिक)</label>
+      <input id="req-cat-photo" class="field" type="file" accept="image/*" />
+      <button class="btn-ok" style="width:100%; margin-top:12px;" type="button" onclick="submitCategoryRequest()">अप्रूवल के लिए भेजें</button>
+      <div id="req-cat-msg" class="msg hidden"></div>
+    </div>
+  </div>
+
   <div id="banner-modal" class="modal-bg hidden">
     <div class="modal" style="max-width:460px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -693,7 +764,7 @@
   </div>
 
   <div id="login-modal" class="modal-bg hidden">
-    <div class="modal">
+    <div class="modal" style="max-width:420px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0;" data-i18n="login_otp">लॉगिन (OTP)</h3>
         <button id="close-login" class="btn-muted" type="button" data-i18n="close">बंद करें</button>
@@ -719,6 +790,15 @@
     const ADMIN_NOTIFY_EMAIL = "sawami7755@gmail.com";
     const COMMISSION_RATE = 0.015;
 
+    const DEFAULT_CATEGORIES = [
+      { id: "cat_tv", name: "TV", label: "LED TV", icon: "📺", type: "electronics", status: "approved", enabled: true, isDefault: true, imageUrl: "" },
+      { id: "cat_app", name: "Appliances", label: "Appliances", icon: "❄️", type: "electronics", status: "approved", enabled: true, isDefault: true, imageUrl: "" },
+      { id: "cat_elec", name: "Electrical", label: "Solar & Wire", icon: "☀️", type: "electronics", status: "approved", enabled: true, isDefault: true, imageUrl: "" },
+      { id: "cat_groc", name: "Grocery", label: "Grocery & Daily", icon: "🌾", type: "grocery", status: "approved", enabled: true, isDefault: true, imageUrl: "" },
+      { id: "cat_apparel", name: "Apparel", label: "कपड़ा (Apparel)", icon: "👕", type: "apparel", status: "approved", enabled: true, isDefault: true, imageUrl: "" },
+      { id: "cat_sweets", name: "Sweets", label: "मिठाई (Sweets)", icon: "🍬", type: "sweets", status: "approved", enabled: true, isDefault: true, imageUrl: "" }
+    ];
+
     const I18N = {
       hi: {
         search: "प्रोडक्ट, मॉडल या साइज खोजें...", my_orders: "मेरे ऑर्डर्स", seller_reg: "सेलर रजिस्ट्रेशन",
@@ -742,10 +822,9 @@
         tab_dash: "डैशबोर्ड व सेल", tab_inv: "इन्वेंटरी", tab_pay: "Payouts", tab_orders: "ऑर्डर्स, ट्रैकिंग व सीरियल", tab_prods: "मेरे प्रोडक्ट्स", tab_add: "नई लिस्टिंग",
         total_sales: "कुल सेल (₹)", today_sales: "आज की सेल (₹)", rem_qty: "बची क्वांटिटी", rec_pay: "आया हुआ पेमेंट",
         quick_serial_title: "प्रोडक्ट का नाम डालकर सीरियल नंबर दर्ज करें", save_serial: "सीरियल सेव करें", open_cam: "कैमरा खोलें", publish_prod: "प्रोडक्ट पब्लिश करें",
-        add_db: "डिलीवरी बॉय जोड़ें", add_db_btn: "डिलीवरी बॉय जोड़ें", assign_db: "डिलीवरी बॉय असाइन व पेमेंट मिलान", seller_folders: "दुकानदार फ़ोल्डर्स",
+        add_db: "डिलीवरी बॉय जोड़ें", add_db_btn: "डिलीवरी बॉय जोड़ें", assign_db: "डिलीवरी बॉय असाइन व पेमेंट मिलान", seller_folders: "पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स",
         save_utr: "Payout सेव करें", login_otp: "लॉगिन (OTP)", close: "बंद करें", send_otp: "OTP भेजें", verify_otp: "वेरिफ़ाई करें",
-        inv_brand: "HILAULI BAZAAR", inv_tag_buyer: "TAX / ORDER INVOICE", inv_tag_seller: "ORDER & DISPATCH INVOICE",
-        seller_details: "सेलर विवरण", shop_name: "दुकान का नाम", phone: "मोबाइल नंबर", email: "ईमेल आईडी", gst: "GST नंबर",
+        inv_brand: "HILAULI BAZAAR", seller_details: "सेलर विवरण", shop_name: "दुकान का नाम", phone: "मोबाइल नंबर", email: "ईमेल आईडी", gst: "GST नंबर",
         if_return: "If Return (रिटर्न पता)", address: "पता", buyer_details: "कस्टमर विवरण", name: "नाम", district: "जिला", pincode: "पिन कोड",
         order_pay: "ऑर्डर व पेमेंट", inv_no: "इनवॉइस नं.", date: "दिनांक", otp: "डिलीवरी OTP", product: "प्रोडक्ट", model: "मॉडल",
         serial: "सीरियल नंबर", qty: "क्वांटिटी", amount: "अमाउंट", tracking_id: "ट्रैकिंग ID", grand_total: "कुल अमाउंट", print_pdf: "PDF / प्रिंट करें",
@@ -780,10 +859,9 @@
         tab_dash: "Dashboard & Sales", tab_inv: "Inventory", tab_pay: "Payouts", tab_orders: "Orders, Tracking & Serial", tab_prods: "My Products", tab_add: "Add Listing",
         total_sales: "Total Sales (₹)", today_sales: "Today's Sales (₹)", rem_qty: "Remaining Qty", rec_pay: "Received Payout",
         quick_serial_title: "Enter serial number by product name", save_serial: "Save Serial", open_cam: "Open Camera", publish_prod: "Publish Product",
-        add_db: "Add Delivery Boy", add_db_btn: "Add Delivery Boy", assign_db: "Assign Delivery Boy & Match Payment", seller_folders: "Seller Folders",
+        add_db: "Add Delivery Boy", add_db_btn: "Add Delivery Boy", assign_db: "Assign Delivery Boy & Match Payment", seller_folders: "Payout Details (1-Year / Date-Wise + UTR) & Seller Folders",
         save_utr: "Save Payout", login_otp: "Login (OTP)", close: "Close", send_otp: "Send OTP", verify_otp: "Verify OTP",
-        inv_brand: "HILAULI BAZAAR", inv_tag_buyer: "TAX / ORDER INVOICE", inv_tag_seller: "ORDER & DISPATCH INVOICE",
-        seller_details: "Seller Details", shop_name: "Shop Name", phone: "Phone", email: "Email", gst: "GST Number",
+        inv_brand: "HILAULI BAZAAR", seller_details: "Seller Details", shop_name: "Shop Name", phone: "Phone", email: "Email", gst: "GST Number",
         if_return: "If Return (Return Address)", address: "Address", buyer_details: "Customer Details", name: "Name", district: "District", pincode: "Pincode",
         order_pay: "Order & Payment", inv_no: "Invoice No.", date: "Date", otp: "Delivery OTP", product: "Product", model: "Model",
         serial: "Serial No.", qty: "Qty", amount: "Amount", tracking_id: "Tracking ID", grand_total: "Grand Total", print_pdf: "Print / Save PDF",
@@ -806,12 +884,12 @@
 
     let currentUser = null, currentRole = "customer", sellerProfile = null, deliveryProfile = null;
     let allProducts = [], allOrders = [], allSellers = [], deliveryBoys = [], ledgerRows = [], activeCat = "ALL";
-    let sellerPayoutRows = [];
+    let sellerPayoutRows = [], allPayoutsAdmin = [];
     let openFolderId = null, selectedPhotoFile = null, cart = JSON.parse(localStorage.getItem("hb_cart") || "[]");
-    let pendingAuthAction = null, authBusy = false;
-    let editingAddressId = null;
+    let pendingAuthAction = null, authBusy = false, editingAddressId = null;
 
     const PAYOUT_META_STORAGE_KEY = "hb_payout_meta_v1";
+    const CATEGORY_STORE_KEY = "hb_categories_v1";
     const escapeAttr = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const escapeHtml = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const fmtMoney = (n) => { const num = Number(n || 0); return num.toLocaleString("en-IN", { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); };
@@ -822,6 +900,181 @@
     const isAdminUser = () => Boolean(currentUser && currentRole === "admin");
     const isDeliveryUser = () => Boolean(currentUser && currentRole === "delivery");
     const isStaffUser = () => isSellerUser() || isAdminUser() || isDeliveryUser();
+
+    /* Category Registry (Default + Admin Controls + Seller Requests) */
+    function loadCategories() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CATEGORY_STORE_KEY) || "null");
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      } catch {}
+      localStorage.setItem(CATEGORY_STORE_KEY, JSON.stringify(DEFAULT_CATEGORIES));
+      return [...DEFAULT_CATEGORIES];
+    }
+    function saveCategories(list) {
+      try { localStorage.setItem(CATEGORY_STORE_KEY, JSON.stringify(list)); } catch {}
+    }
+    function getActiveApprovedCategories() {
+      return loadCategories().filter((c) => c.status === "approved" && c.enabled !== false);
+    }
+    function renderCategoryNavigation() {
+      const cats = getActiveApprovedCategories();
+      const subInner = $("sub-cat-inner");
+      const quickCats = $("quick-cats");
+      const pCatSel = $("p-category");
+
+      if (subInner) {
+        const chips = [`<button class="cat-chip ${activeCat === "ALL" ? "active" : ""}" data-cat="ALL" type="button" onclick="selectCategory('ALL')">${t("cat_all")}</button>`]
+          .concat(cats.slice(0, 8).map((c) => `<button class="cat-chip ${activeCat === c.name ? "active" : ""}" data-cat="${escapeAttr(c.name)}" type="button" onclick="selectCategory('${escapeAttr(c.name)}')">${escapeHtml(c.label || c.name)}</button>`))
+          .concat([`<label style="margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#cbd5e1; white-space:nowrap; cursor:pointer;"><input id="show-test-toggle" type="checkbox" onchange="renderProducts()" /> Test Items</label>`]);
+        subInner.innerHTML = chips.join("");
+      }
+
+      if (quickCats) {
+        const tiles = [`<div class="quick-cat-card ${activeCat === "ALL" ? "active" : ""}" data-qcat="ALL" onclick="selectCategory('ALL')"><span class="quick-cat-icon">🛍️</span><span class="quick-cat-lbl">${t("cat_all")}</span></div>`]
+          .concat(cats.slice(0, 4).map((c) => `<div class="quick-cat-card ${activeCat === c.name ? "active" : ""}" data-qcat="${escapeAttr(c.name)}" onclick="selectCategory('${escapeAttr(c.name)}')"><span class="quick-cat-icon">${c.icon || "📦"}</span><span class="quick-cat-lbl">${escapeHtml(c.label || c.name)}</span></div>`));
+        quickCats.innerHTML = tiles.join("");
+      }
+
+      if (pCatSel) {
+        const prev = pCatSel.value;
+        pCatSel.innerHTML = cats.map((c) => `<option value="${escapeAttr(c.name)}" data-type="${escapeAttr(c.type || "general")}">${escapeHtml(c.label || c.name)}</option>`).join("");
+        if (prev && [...pCatSel.options].some((o) => o.value === prev)) pCatSel.value = prev;
+        renderDynamicSpecFields();
+      }
+    }
+
+    function detectCategoryType(catName) {
+      const found = loadCategories().find((c) => (c.name || "").toLowerCase() === String(catName || "").toLowerCase());
+      if (found?.type) return found.type;
+      const n = String(catName || "").toLowerCase();
+      if (["tv", "appliances", "electrical", "ac", "electronics"].some((k) => n.includes(k))) return "electronics";
+      if (n.includes("grocery")) return "grocery";
+      if (n.includes("apparel") || n.includes("cloth")) return "apparel";
+      if (n.includes("sweet")) return "sweets";
+      return "general";
+    }
+
+    window.renderDynamicSpecFields = () => {
+      const catName = $("p-category")?.value || "Appliances";
+      const type = detectCategoryType(catName);
+      const panel = $("dynamic-spec-panel");
+      if (!panel) return;
+
+      if (type === "electronics") {
+        panel.innerHTML = `<div class="spec-panel-title">⚡ Electronics Specs (AC / Washing Machine / LED TV / Inverter & Solar)</div>
+          <div class="form-grid">
+            <input id="spec-ac-ton" class="field" placeholder="AC क्षमता (उदा. 1 Ton, 1.5 Ton, 2 Ton)" />
+            <input id="spec-ac-type" class="field" placeholder="AC टाइप (Inverter / Non-Inverter, Star)" />
+            <input id="spec-wm-kg" class="field" placeholder="Washing Machine (उदा. 7 kg, 8 kg, Top/Front)" />
+            <input id="spec-tv-res" class="field" placeholder="LED TV साइज व रेज़ोल्यूशन (उदा. 43 inch 4K)" />
+            <input id="spec-pwr" class="field" placeholder="VA / kW / Ah / वोल्टेज" />
+            <input id="spec-serial" class="field" placeholder="सीरियल नंबर / वारंटी (महीने)" />
+            <input id="spec-dim" class="field" style="grid-column: 1 / -1;" placeholder="3D साइज (लंबाई × चौड़ाई × ऊंचाई × गहराई)" />
+          </div>`;
+      } else if (type === "grocery") {
+        panel.innerHTML = `<div class="spec-panel-title">🌾 Grocery Specs</div>
+          <div class="form-grid">
+            <input id="spec-g-wt" class="field" placeholder="वज़न/मात्रा (g, kg, ml, L)" />
+            <input id="spec-g-brand" class="field" placeholder="ब्रांड" />
+            <input id="spec-g-exp" class="field" placeholder="Mfg / Expiry या Best Before" />
+            <input id="spec-g-pack" class="field" placeholder="पैकिंग टाइप (Pouch, Jar, Bag)" />
+          </div>`;
+      } else if (type === "apparel") {
+        panel.innerHTML = `<div class="spec-panel-title">👕 Apparel Specs</div>
+          <div class="form-grid">
+            <input id="spec-a-size" class="field" placeholder="साइज (S, M, L, XL, Free)" />
+            <input id="spec-a-len" class="field" placeholder="लंबाई (मीटर में)" />
+            <input id="spec-a-fab" class="field" placeholder="फ़ैब्रिक टाइप" />
+            <input id="spec-a-fit" class="field" placeholder="रंग / पैटर्न व जेंडर फ़िट" />
+          </div>`;
+      } else if (type === "sweets") {
+        panel.innerHTML = `<div class="spec-panel-title">🍬 Sweets Specs</div>
+          <div class="form-grid">
+            <input id="spec-s-box" class="field" placeholder="डिब्बे का वज़न (250g, 500g, 1kg)" />
+            <input id="spec-s-pcs" class="field" placeholder="अनुमानित पीस" />
+            <input id="spec-s-base" class="field" placeholder="घी / खोया / ड्राई फ्रूट बेस" />
+            <input id="spec-s-shelf" class="field" placeholder="शेल्फ़-लाइफ़" />
+          </div>`;
+      } else {
+        panel.innerHTML = `<div class="spec-panel-title">📦 General Product Details</div>
+          <div class="form-grid"><input id="spec-gen-note" class="field" placeholder="अतिरिक्त स्पेसिफिकेशन / वारंटी" /></div>`;
+      }
+    };
+
+    function collectDynamicSpecSummary() {
+      const vals = [...document.querySelectorAll("#dynamic-spec-panel input")].map((i) => i.value.trim()).filter(Boolean);
+      return vals.join(" | ");
+    }
+
+    function renderAdminCategories() {
+      const list = loadCategories();
+      const area = $("admin-categories-area");
+      if (!area) return;
+      area.innerHTML = !list.length ? `<div class="warn-bar">कोई कैटेगरी नहीं है।</div>` : `<table><thead><tr><th>Category</th><th>Type</th><th>Requested By</th><th>Status</th><th>State</th><th>Actions</th></tr></thead><tbody>` + list.map((c) => {
+        const enabled = c.enabled !== false;
+        return `<tr>
+          <td><strong>${escapeHtml(c.label || c.name)}</strong> ${c.imageUrl ? `<img src="${c.imageUrl}" alt="" style="width:26px;height:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-left:4px;" />` : ""}</td>
+          <td>${escapeHtml(c.type || "general")}</td>
+          <td>${escapeHtml(c.requestedBy || (c.isDefault ? "Default" : "Admin"))}</td>
+          <td><span class="badge" style="background:${c.status === "approved" ? "#dcfce7" : "#fef3c7"};color:#0f1111;">${escapeHtml((c.status || "approved").toUpperCase())}</span></td>
+          <td><span class="badge" style="background:${enabled ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${enabled ? "ON" : "OFF"}</span></td>
+          <td style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${c.status !== "approved" ? `<button class="btn-ok btn-sm" type="button" onclick="adminApproveCategory('${escapeAttr(c.id)}')">Approve</button>` : ""}
+            <button class="btn-muted btn-sm" type="button" onclick="adminToggleCategory('${escapeAttr(c.id)}', ${!enabled})">${enabled ? "Disable" : "Enable"}</button>
+            <button class="btn-danger btn-sm" type="button" onclick="adminDeleteCategory('${escapeAttr(c.id)}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join("") + `</tbody></table>`;
+    }
+
+    window.adminAddCategory = () => {
+      const name = ($("new-admin-cat-name")?.value || "").trim();
+      const type = $("new-admin-cat-type")?.value || "general";
+      if (!name) return alert("कैटेगरी का नाम डालें।");
+      const list = loadCategories();
+      list.push({ id: "cat_" + Date.now(), name, label: name, icon: "🏷️", type, status: "approved", enabled: true, isDefault: false, requestedBy: currentUser?.email || "Admin", imageUrl: "" });
+      saveCategories(list);
+      $("new-admin-cat-name").value = "";
+      renderCategoryNavigation();
+      renderAdminCategories();
+    };
+    window.adminApproveCategory = (id) => {
+      const list = loadCategories().map((c) => c.id === id ? { ...c, status: "approved", enabled: true } : c);
+      saveCategories(list); renderCategoryNavigation(); renderAdminCategories();
+    };
+    window.adminToggleCategory = (id, enabled) => {
+      const list = loadCategories().map((c) => c.id === id ? { ...c, enabled } : c);
+      saveCategories(list); renderCategoryNavigation(); renderAdminCategories();
+    };
+    window.adminDeleteCategory = (id) => {
+      if (!confirm("क्या आप इस कैटेगरी को डिलीट करना चाहते हैं?")) return;
+      const list = loadCategories().filter((c) => c.id !== id);
+      saveCategories(list); renderCategoryNavigation(); renderAdminCategories();
+    };
+
+    window.openCategoryRequestModal = () => {
+      $("req-cat-name").value = ""; $("req-cat-photo").value = ""; $("req-cat-msg").classList.add("hidden");
+      $("cat-request-modal").classList.remove("hidden");
+    };
+    window.submitCategoryRequest = () => {
+      const name = ($("req-cat-name")?.value || "").trim();
+      const type = $("req-cat-type")?.value || "general";
+      const file = $("req-cat-photo")?.files?.[0];
+      const msg = $("req-cat-msg");
+      if (!name) { msg.className = "msg err"; msg.classList.remove("hidden"); msg.textContent = "कैटेगरी का नाम ज़रूरी है।"; return; }
+      const saveReq = (imageUrl) => {
+        const list = loadCategories();
+        list.push({ id: "cat_req_" + Date.now(), name, label: name, icon: "🆕", type, status: "pending", enabled: false, isDefault: false, requestedBy: currentUser?.email || "Seller", imageUrl: imageUrl || "" });
+        saveCategories(list);
+        msg.className = "msg ok"; msg.classList.remove("hidden"); msg.textContent = "अप्रूवल के लिए भेज दिया गया है!";
+      };
+      if (file) { const r = new FileReader(); r.onload = () => saveReq(String(r.result || "")); r.readAsDataURL(file); }
+      else saveReq("");
+    };
+
+    window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
+    window.openAdminCategoriesFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-categories-section")?.scrollIntoView({ behavior: "smooth" }); };
+    window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
 
     function computeCartTotal() {
       return cart.reduce((s, x) => s + Math.max(0, Number(x.price || 0)) * Math.max(1, Number(x.qty || 1)), 0);
@@ -877,6 +1130,25 @@
       }
     };
 
+    window.exportAdminPayoutsCsv = () => {
+      const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "1.5% Commission", "Net Payout", "UTR Number", "Paid Date"];
+      const lines = [headers.join(",")];
+      ledgerRows.forEach((r) => {
+        if (!r.payouts?.length) {
+          lines.push([`"${r.shop_name}"`, "", "", r.gross_sales, r.commission_amount, r.paid_out, "", ""].join(","));
+        } else {
+          r.payouts.forEach((p) => {
+            const m = getPayoutPeriodAndUtr(p);
+            lines.push([`"${r.shop_name}"`, m.periodFrom, m.periodTo, p.gross_sales || r.gross_sales, p.commission_amount || r.commission_amount, p.payout_amount, `"${m.utr}"`, (p.paid_at || "").slice(0, 10)].join(","));
+          });
+        }
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "hilauli-bazaar-payouts.csv"; a.click();
+      URL.revokeObjectURL(url);
+    };
+
     function applyTranslations() {
       document.documentElement.lang = currentLang;
       $("lang-hi-btn").style.background = currentLang === "hi" ? "#fff" : "rgba(255,255,255,0.14)";
@@ -894,6 +1166,7 @@
         "pay-commission": "ph_comm", "pay-amount": "ph_amt", "pay-utr": "ph_utr_pay"
       };
       Object.entries(phMap).forEach(([id, key]) => { if ($(id)) $(id).placeholder = t(key); });
+      renderCategoryNavigation();
     }
 
     async function refreshVisibleViewsForLang() {
@@ -990,10 +1263,9 @@
       if (isAdminUser()) return showView("admin");
       if (isSellerUser()) return showView("seller");
       if (isDeliveryUser()) return showView("delivery");
-      activeCat = "ALL"; $("search-input").value = ""; syncCategoryActiveUI("ALL"); showView("store");
+      activeCat = "ALL"; $("search-input").value = ""; renderCategoryNavigation(); showView("store");
     }
-    function syncCategoryActiveUI(cat) { document.querySelectorAll(".cat-chip").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat)); document.querySelectorAll(".quick-cat-card").forEach((c) => c.classList.toggle("active", c.dataset.qcat === cat)); }
-    window.selectCategory = (cat) => { activeCat = cat; syncCategoryActiveUI(cat); showView("store"); renderProducts(); };
+    window.selectCategory = (cat) => { activeCat = cat; renderCategoryNavigation(); showView("store"); renderProducts(); };
     function syncProductDatalist() { $("product-name-list").innerHTML = [...new Set(allProducts.map((p) => (p.title || "").trim()).filter(Boolean))].map((n) => `<option value="${escapeAttr(n)}"></option>`).join(""); }
     function syncSellerDatalist() { $("seller-name-list").innerHTML = ledgerRows.map((r) => `<option value="${escapeAttr(r.shop_name)}"></option>`).join(""); }
 
@@ -1041,6 +1313,10 @@
       $("drawer-login-btn").classList.toggle("hidden", loggedIn); $("drawer-logout-btn").classList.toggle("hidden", !loggedIn);
       $("drawer-orders-btn").classList.toggle("hidden", !loggedIn || staff); $("drawer-seller-reg-btn").classList.toggle("hidden", !loggedIn || staff);
       $("drawer-banner-btn").classList.toggle("hidden", !(isSellerUser() || isAdminUser()));
+      $("drawer-role-links").classList.toggle("hidden", !(isAdminUser() || isSellerUser()));
+      $("drawer-admin-payouts-btn").classList.toggle("hidden", !isAdminUser());
+      $("drawer-admin-cats-btn").classList.toggle("hidden", !isAdminUser());
+      $("drawer-seller-payouts-btn").classList.toggle("hidden", !isSellerUser());
       if (isSellerUser() && sellerProfile && sellerProfile.status === "approved" && !sellerProfile.congrats_seen) $("congrats-banner").classList.remove("hidden"); else $("congrats-banner").classList.add("hidden");
       if (isAdminUser()) { try { const { count } = await sb.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "pending"); $("pending-badge").textContent = count || 0; $("pending-badge").classList.toggle("hidden", !(count > 0)); } catch {} }
     }
@@ -1051,10 +1327,13 @@
     function renderProducts() {
       if (isStaffUser()) return;
       const qVal = $("search-input").value.trim().toLowerCase(), showTest = $("show-test-toggle")?.checked;
+      const disabledCats = new Set(loadCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
       const rows = allProducts.filter((p) => {
+        const catLower = (p.category || "").toLowerCase();
+        if (disabledCats.has(catLower)) return false;
         const titleLower = (p.title || "").toLowerCase();
         if (!showTest && (titleLower === "test" || Number(p.price) <= 1)) return false;
-        const catOk = activeCat === "ALL" || (p.category || "").toLowerCase() === activeCat.toLowerCase();
+        const catOk = activeCat === "ALL" || catLower === activeCat.toLowerCase();
         const qOk = !qVal || [p.title, p.model_number, p.category, p.description].some((x) => (x || "").toLowerCase().includes(qVal));
         return catOk && qOk;
       });
@@ -1133,7 +1412,7 @@
       $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : `<table><thead><tr><th>${t("inv_no")}</th><th>Razorpay ID</th><th>Status</th><th>${t("tracking_id")}</th><th>${t("delivery_boy_info")}</th><th>OTP</th><th>${t("amount")}</th><th>Bill</th></tr></thead><tbody>` + allOrders.map((o) => {
         const meta = extractOrderMeta(o), hasTrk = Boolean(o.tracking_id && ["shipped", "out_for_delivery", "delivered"].includes(o.status));
         const dbInfo = o.assigned_delivery_email ? `${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)} (${escapeHtml(o.assigned_delivery_phone || "-")})` : "-";
-        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><strong>${escapeHtml(meta.utr)}</strong></td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td>${hasTrk ? escapeHtml(o.tracking_id) : "-"}</td><td>${dbInfo}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp || "-")}</span>` : `<span class="badge">Seller Confirm Pending</span>`}</td><td>₹${fmtMoney(o.total)}</td><td><button type="button" onclick="openInvoice('${o.id}','invoice-box', false)">${t("print_pdf")}</button></td></tr>`;
+        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><strong>${escapeHtml(meta.utr)}</strong></td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td>${hasTrk ? escapeHtml(o.tracking_id) : "-"}</td><td>${dbInfo}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp || "-")}</span>` : `<span class="badge">Seller Confirm Pending</span>`}</td><td>₹${fmtMoney(o.total)}</td><td><button class="btn-sm" type="button" onclick="openInvoice('${o.id}','invoice-box', false)">${t("print_pdf")}</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
 
@@ -1222,6 +1501,7 @@
     };
 
     async function renderSellerDashboard() {
+      renderCategoryNavigation();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([
         safeSelect("orders", (q) => q.order("created_at", { ascending: false })),
         safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })),
@@ -1240,12 +1520,12 @@
       $("kpi-remaining-qty").textContent = mineProds.reduce((s, p) => s + Number(p.stock || 0), 0);
       $("kpi-received-payout").textContent = "₹" + fmtMoney(paid);
 
-      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Model</th><th>Stock</th><th>Update</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td><strong>${p.stock}</strong></td><td><input id="stk-${p.id}" type="number" value="${p.stock}" style="width:72px;" /> <button type="button" onclick="updateStock('${p.id}')">Save</button></td></tr>`).join("") + `</tbody></table>`;
+      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Model</th><th>Stock</th><th>Update</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td><strong>${p.stock}</strong></td><td><input id="stk-${p.id}" type="number" value="${p.stock}" style="width:72px;" /> <button class="btn-sm" type="button" onclick="updateStock('${p.id}')">Save</button></td></tr>`).join("") + `</tbody></table>`;
       renderSellerPayoutsSection();
       $("stab-products").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Price</th><th>Stock</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>₹${fmtMoney(p.price)}</td><td>${p.stock}</td></tr>`).join("") + `</tbody></table>`;
       $("seller-delivery-boys-strip").innerHTML = `<strong>उपलब्ध डिलीवरी बॉय (Admin Verified):</strong> ` + (deliveryBoys.length ? deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)} • ${escapeHtml(d.phone || "-")} (${escapeHtml(d.zone || "Hilauli")})</span>`).join(" ") : `<span style="color:var(--muted);">अभी कोई एक्टिव डिलीवरी बॉय नहीं है।</span>`);
       const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
-      $("seller-serial-orders").innerHTML = !myOrders.length ? `<div class="warn-bar">अभी कोई सेलर ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>${t("inv_no")}</th><th>Amount</th><th>Delivery Boy</th><th>Confirm & OTP</th><th>Bill</th></tr></thead><tbody>` + myOrders.map((o) => `<tr><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>₹${fmtMoney(o.total)}</td><td><select id="sdb-${o.id}" style="min-width:180px;">${dbOptions}</select> <button type="button" onclick="sellerAssignDeliveryBoy('${o.id}')">Assign</button>${o.assigned_delivery_email ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)} (${escapeHtml(o.assigned_delivery_phone || "-")})</div>` : ""}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">Confirmed • OTP: ${escapeHtml(o.delivery_otp || "-")}</span>` : `<button class="btn-ok" type="button" onclick="sellerConfirmDispatch('${o.id}')">Confirm Delivery & Release OTP</button>`}</td><td><button type="button" onclick="openInvoice('${o.id}','seller-invoice-box', true)">${t("print_pdf")}</button></td></tr>`).join("") + `</tbody></table>`;
+      $("seller-serial-orders").innerHTML = !myOrders.length ? `<div class="warn-bar">अभी कोई सेलर ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>${t("inv_no")}</th><th>Amount</th><th>Delivery Boy</th><th>Confirm & OTP</th><th>Bill</th></tr></thead><tbody>` + myOrders.map((o) => `<tr><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>₹${fmtMoney(o.total)}</td><td><div class="order-assign-cell"><select id="sdb-${o.id}">${dbOptions}</select><button class="btn-sm" type="button" onclick="sellerAssignDeliveryBoy('${o.id}')">Assign</button></div>${o.assigned_delivery_email ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</div>` : ""}</td><td>${o.seller_confirmed ? `<span class="badge" style="background:#dcfce7;color:#14532d;">OTP: ${escapeHtml(o.delivery_otp || "-")}</span>` : `<button class="btn-ok btn-sm" type="button" onclick="sellerConfirmDispatch('${o.id}')">Confirm & OTP</button>`}</td><td><button class="btn-sm" type="button" onclick="openInvoice('${o.id}','seller-invoice-box', true)">${t("print_pdf")}</button></td></tr>`).join("") + `</tbody></table>`;
       myOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
     }
 
@@ -1255,10 +1535,20 @@
     $("open-camera-btn").onclick = () => $("p-camera").click();
     function handlePhotoPicked(file) { if (!file) return; selectedPhotoFile = file; const img = $("photo-preview"); img.src = URL.createObjectURL(file); img.classList.remove("hidden"); }
     $("p-photo").onchange = (e) => handlePhotoPicked(e.target.files?.[0]); $("p-camera").onchange = (e) => handlePhotoPicked(e.target.files?.[0]);
-    $("add-product-btn").onclick = async () => { const title = $("p-title").value.trim(), price = Number($("p-price").value); if (!title || isNaN(price)) return; let imageUrl = null; const file = selectedPhotoFile || $("p-photo").files[0] || $("p-camera").files[0]; if (file) { const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`; const up = await sb.storage.from("product-images").upload(path, file); if (!up.error) imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl; } const { error } = await sb.from("products").insert({ seller_id: currentUser.id, title, category: $("p-category").value.trim() || "Appliances", model_number: $("p-model").value.trim() || null, spec_value: $("p-spec-val").value.trim() || null, spec_unit: $("p-spec-unit").value.trim() || "pcs", description: $("p-desc").value.trim() || null, price, mrp: Math.round(price * 1.15), stock: Number($("p-stock").value || 0), image_url: imageUrl }); const m = $("add-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "Published!"; if (!error) await loadProducts(); };
+    $("add-product-btn").onclick = async () => {
+      const title = $("p-title").value.trim(), price = Number($("p-price").value);
+      if (!title || isNaN(price)) return;
+      let imageUrl = null;
+      const file = selectedPhotoFile || $("p-photo").files[0] || $("p-camera").files[0];
+      if (file) { const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`; const up = await sb.storage.from("product-images").upload(path, file); if (!up.error) imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl; }
+      const specSummary = collectDynamicSpecSummary();
+      const desc = [$("p-desc").value.trim(), specSummary ? `Specs: ${specSummary}` : ""].filter(Boolean).join(" | ") || null;
+      const { error } = await sb.from("products").insert({ seller_id: currentUser.id, title, category: $("p-category").value.trim() || "Appliances", model_number: $("p-model").value.trim() || null, spec_value: $("p-spec-val").value.trim() || null, spec_unit: $("p-spec-unit").value.trim() || "pcs", description: desc, price, mrp: Math.round(price * 1.15), stock: Number($("p-stock").value || 0), image_url: imageUrl });
+      const m = $("add-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "Published!";
+      if (!error) await loadProducts();
+    };
 
     // Admin
-    let allPayoutsAdmin = [];
     window.autoCalcPayoutRow = () => {
       const gross = Number($("pay-gross").value || 0);
       const comm = +(gross * COMMISSION_RATE).toFixed(2);
@@ -1270,7 +1560,7 @@
     function renderAdminApprovals() {
       $("admin-approvals-area").innerHTML = !allSellers.length ? `<div class="warn-bar">कोई सेलर आवेदन नहीं है।</div>` : `<table><thead><tr><th>Shop / Owner</th><th>Email / Phone</th><th>GST</th><th>Status</th><th>Actions</th></tr></thead><tbody>` + allSellers.map((s) => {
         const st = s.status || "pending", isDisabled = Boolean(s.disabled);
-        return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td>${escapeHtml(s.gst_number || "-")}</td><td><span class="badge" style="background:${st === "approved" && !isDisabled ? "#dcfce7" : st === "rejected" ? "#fee2e2" : "#fef3c7"};color:#0f1111;">${isDisabled ? "DISABLED" : st.toUpperCase()}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-ok" type="button" onclick="setSellerStatus('${s.user_id}','approved',false)">Approve</button><button class="btn-danger" type="button" onclick="setSellerStatus('${s.user_id}','rejected',true)">Reject (Customer Only)</button>${st === "approved" ? `<button class="btn-muted" type="button" onclick="toggleSellerDisabled('${s.user_id}',${!isDisabled})">${isDisabled ? "Enable Seller" : "Disable Seller"}</button>` : ""}</td></tr>`;
+        return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td>${escapeHtml(s.gst_number || "-")}</td><td><span class="badge" style="background:${st === "approved" && !isDisabled ? "#dcfce7" : st === "rejected" ? "#fee2e2" : "#fef3c7"};color:#0f1111;">${isDisabled ? "DISABLED" : st.toUpperCase()}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-ok btn-sm" type="button" onclick="setSellerStatus('${s.user_id}','approved',false)">Approve</button><button class="btn-danger btn-sm" type="button" onclick="setSellerStatus('${s.user_id}','rejected',true)">Reject</button>${st === "approved" ? `<button class="btn-muted btn-sm" type="button" onclick="toggleSellerDisabled('${s.user_id}',${!isDisabled})">${isDisabled ? "Enable" : "Disable"}</button>` : ""}</td></tr>`;
       }).join("") + `</tbody></table>`;
     }
     window.setSellerStatus = async (userId, status, rejectRoleDowngrade) => { await sb.from("seller_profiles").update({ status, verified: status === "approved", disabled: false }).eq("user_id", userId); try { await sb.from("profiles").update({ role: rejectRoleDowngrade ? "customer" : "seller" }).eq("id", userId); } catch {} await loadAdmin(); };
@@ -1279,7 +1569,7 @@
     function renderAdminDeliveryBoys() {
       $("admin-delivery-boys-area").innerHTML = !deliveryBoys.length ? `<div class="warn-bar">अभी कोई डिलीवरी बॉय नहीं जोड़ा गया है।</div>` : `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Zone</th><th>State</th><th>Actions</th></tr></thead><tbody>` + deliveryBoys.map((d) => {
         const active = d.active !== false;
-        return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted" type="button" onclick="toggleDeliveryBoy('${d.id}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger" type="button" onclick="deleteDeliveryBoy('${d.id}')">Delete</button></td></tr>`;
+        return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted btn-sm" type="button" onclick="toggleDeliveryBoy('${d.id}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger btn-sm" type="button" onclick="deleteDeliveryBoy('${d.id}')">Delete</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
     $("add-delivery-boy-btn").onclick = async () => { const name = $("db-name").value.trim(), email = $("db-email").value.trim(), phone = $("db-phone").value.trim(), zone = $("db-zone").value.trim(); if (!name || !email) return alert("नाम और ईमेल ज़रूरी है।"); const { error } = await sb.from("delivery_boys").insert({ name, email, phone, zone, active: true }); const m = $("admin-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "डिलीवरी बॉय जुड़ गया है!"; if (!error) { $("db-name").value = ""; $("db-email").value = ""; $("db-phone").value = ""; $("db-zone").value = ""; await loadAdmin(); } };
@@ -1395,6 +1685,7 @@
         return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || "-")}</td><td>₹${fmtMoney(amt)}</td><td>₹${fmtMoney(comm)}</td><td>${o.seller_confirmed ? "Yes" : "Pending"}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`;
       }).join("") + `</tbody></table>`;
       renderAdminLedgerAndFolders();
+      renderAdminCategories();
       $("admin-stock-matrix-area").innerHTML = !allProducts.length ? `<div class="warn-bar">कोई प्रोडक्ट नहीं है।</div>` : `<table><thead><tr><th>Seller / Shop</th><th>Product</th><th>Model</th><th>Price</th><th>Stock</th></tr></thead><tbody>` + allProducts.map((p) => {
         const sObj = allSellers.find((s) => s.user_id === p.seller_id);
         return `<tr><td><strong>${escapeHtml(sObj?.shop_name || sObj?.owner_name || "Store")}</strong></td><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td>₹${fmtMoney(p.price)}</td><td><strong>${p.stock}</strong></td></tr>`;
@@ -1409,7 +1700,6 @@
     $("drawer-seller-reg-btn").onclick = () => { setPolicyDrawer(false); showView("seller-reg"); };
     $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); $("logout-btn").click(); };
     $("search-input").oninput = renderProducts;
-    document.querySelectorAll(".cat-chip").forEach((b) => b.onclick = () => selectCategory(b.dataset.cat));
     document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const tab = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== tab)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === tab)); });
     $("open-login").onclick = () => { $("auth-msg").classList.add("hidden"); $("login-modal").classList.remove("hidden"); };
     $("close-login").onclick = () => { pendingAuthAction = null; $("login-modal").classList.add("hidden"); };
