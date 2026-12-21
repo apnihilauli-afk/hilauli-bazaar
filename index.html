@@ -207,6 +207,15 @@
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 70; }
     .modal { background: #fff; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 18px; }
     .policy-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 80; }
+
+    .drawer-section-btn { width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; color:var(--ink); border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-weight:800; }
+    .drawer-section-btn.active { background:var(--nav-dark); color:#fff; border-color:var(--nav-dark); }
+    .admin-drawer-panel { border:1px solid var(--border); border-radius:10px; padding:12px; background:#fff; margin-top:6px; }
+    .mode-pill-self { background:#dcfce7; color:#14532d; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:800; }
+    .mode-pill-boy { background:#dbeafe; color:#1e3a8a; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:800; }
+    .payout-confirm-box { background:#f0fdf4; border:1.5px solid #22c55e; border-radius:10px; padding:12px 14px; margin-top:10px; }
+    .policy-drawer.admin-wide { width:min(780px, 96vw); }
+
     .policy-drawer { position: fixed; top: 0; right: 0; width: min(390px, 94vw); height: 100vh; background: #fff; color: var(--ink); z-index: 90; box-shadow: -10px 0 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
     .policy-drawer-head { background: var(--nav-dark); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
     .policy-drawer-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
@@ -573,11 +582,16 @@
 
     <section id="view-admin" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0;" data-i18n="admin_ctrl">एडमिन कंट्रोल पैनल</h3>
-        <button class="btn-muted" type="button" onclick="loadAdmin()">↻ Refresh</button>
+        <div>
+          <h3 style="margin:0;" data-i18n="admin_ctrl">एडमिन कंट्रोल पैनल</h3>
+          <div style="font-size:12px; color:var(--muted); margin-top:2px;">Assign Delivery Boy, Category Management, Approved Seller, Payout Record व Seller wise payment output के लिए <strong>☰</strong> ड्रॉवर खोलें।</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-amz" type="button" onclick="openAdminDrawerPanel('assign')">☰ एडमिन ड्रॉवर खोलें</button>
+          <button class="btn-muted" type="button" onclick="loadAdmin()">↻ Refresh</button>
+        </div>
       </div>
 
-      <!-- 1. केवल नए पेंडिंग सेलर अप्रूवल रिक्वेस्ट -->
       <div id="admin-pending-section">
         <h4 style="margin-top:16px;">1. नए सेलर अप्रूवल रिक्वेस्ट (केवल Pending)</h4>
         <div class="seller-group-tabs" id="admin-seller-type-tabs">
@@ -599,86 +613,9 @@
       <button id="add-delivery-boy-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="add_db_btn">डिलीवरी बॉय जोड़ें</button>
       <div id="admin-delivery-boys-area" style="margin-top:12px;"></div>
 
-      <h4 style="margin-top:20px;" data-i18n="assign_db">3. ऑर्डर्स, डिलीवरी बॉय असाइनमेंट व पेमेंट मिलान</h4>
-      <div id="admin-order-assign-area">...</div>
-
-      <div id="admin-payout-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px;">
-        <h4 style="margin:0;" data-i18n="seller_folders">4. पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स</h4>
-        <div class="filter-toolbar" style="margin:0;">
-          <select id="admin-seller-filter" class="field" style="width:auto; padding:6px 10px;" onchange="renderAdminLedgerAndFolders()">
-            <option value="ALL">All Sellers / सभी सेलर</option>
-          </select>
-          <select id="ledger-days-filter" class="field" style="width:auto; padding:6px 10px;" onchange="toggleDateRangeInputs('admin'); renderAdminLedgerAndFolders();">
-            <option value="ALL">All / सभी दिन</option>
-            <option value="7" selected>Last 7 Days</option>
-            <option value="15">Last 15 Days</option>
-            <option value="30">Last 30 Days</option>
-            <option value="365">1 Year (365 Days)</option>
-            <option value="CUSTOM">Date Wise (तारीख से तारीख)</option>
-          </select>
-          <div id="admin-date-range-wrap" class="filter-group hidden">
-            <span>From:</span>
-            <input id="admin-date-from" type="date" onchange="renderAdminLedgerAndFolders()" />
-            <span>To:</span>
-            <input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
-          </div>
-          <button class="btn-white btn-sm" type="button" onclick="exportAdminPayoutsCsv()">⬇ CSV</button>
-        </div>
-      </div>
-      <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
-      <div id="admin-seller-folders" class="folder-list"></div>
-
-      <div id="admin-categories-section" style="margin-top:24px;">
-        <h4>5. कैटेगरी मैनेजमेंट (दुकान टाइप के अनुसार • Delete / Disable / Enable / Approve)</h4>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <input id="new-admin-cat-name" class="field" placeholder="नई कैटेगरी का नाम (उदा. AC, Kurtis, Laddu)" />
-          <select id="new-admin-cat-type" class="field">
-            <option value="electronics">Electronics (इलेक्ट्रॉनिक दुकान)</option>
-            <option value="apparel">Apparel (कपड़े की दुकान)</option>
-            <option value="sweets">Sweets (मिठाई की दुकान)</option>
-            <option value="grocery">Grocery (किराना)</option>
-          </select>
-          <button class="btn-ok" type="button" onclick="adminAddCategory()">+ कैटेगरी जोड़ें</button>
-        </div>
-        <div id="admin-categories-area"></div>
-      </div>
-
-      <!-- 6. केवल Approved Sellers + Enable/Disable (स्टॉक व इन्वेंटरी केवल सेलर को दिखेंगे) -->
-      <h4 style="margin-top:22px;">6. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
+      <h4 style="margin-top:22px;">3. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
       <div id="admin-stock-matrix-area"></div>
 
-      <h4 style="margin-top:22px;">7. Payout Record (1.5% Commission Auto-Calc + Period + UTR)</h4>
-      <div class="form-grid">
-        <div>
-          <label class="field-label">दुकान का नाम *</label>
-          <input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" />
-        </div>
-        <div>
-          <label class="field-label">किस तारीख से (Period From) *</label>
-          <input id="pay-period-from" class="field" type="date" />
-        </div>
-        <div>
-          <label class="field-label">किस तारीख तक (Period To) *</label>
-          <input id="pay-period-to" class="field" type="date" />
-        </div>
-        <div>
-          <label class="field-label">कुल सेल (Gross Sales)</label>
-          <input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" oninput="autoCalcPayoutRow()" />
-        </div>
-        <div>
-          <label class="field-label">1.5% कमीशन</label>
-          <input id="pay-commission" class="field" type="number" step="0.01" placeholder="1.5% Commission" readonly />
-        </div>
-        <div>
-          <label class="field-label">दिया गया रुपया (Net Payout ₹) *</label>
-          <input id="pay-amount" class="field" type="number" step="0.01" placeholder="Net Payable Amount *" />
-        </div>
-        <div>
-          <label class="field-label">UTR नंबर *</label>
-          <input id="pay-utr" class="field" placeholder="UTR नंबर *" />
-        </div>
-      </div>
-      <button id="record-payout-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="save_utr">Payout सेव करें</button>
       <div id="admin-msg" class="msg hidden"></div>
     </section>
   </main>
@@ -735,15 +672,152 @@
       </div>
 
       <div id="drawer-role-links" class="drawer-nav-group hidden">
-        <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()">
-          <span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span>
-        </button>
-        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()">
-          <span>🗂️ कैटेगरी (Delete / Disable / Enable)</span><span class="badge">Admin</span>
-        </button>
         <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()">
           <span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span>
         </button>
+
+        <div id="drawer-admin-tools" class="hidden" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <div style="font-size:12px; font-weight:800; color:var(--brand-dark);">Admin Workspace Columns (क्लिक करके खोलें)</div>
+
+          <button class="drawer-section-btn" data-apanel="assign" type="button" onclick="toggleAdminDrawerPanel('assign')">
+            <span>🚚 Assign Delivery Boy and Match Payment</span><span>▾</span>
+          </button>
+          <div id="apanel-assign" class="admin-drawer-panel hidden">
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">सेलर द्वारा चुनी गई डिलीवरी (Self या Delivery Boy) यहाँ दिखेगी। Self होने पर डिलीवरी बॉय को कोई ऑर्डर नहीं जाएगा।</div>
+            <div id="admin-order-assign-area" style="overflow-x:auto;">...</div>
+          </div>
+
+          <button class="drawer-section-btn" data-apanel="categories" type="button" onclick="toggleAdminDrawerPanel('categories')">
+            <span>🗂️ Category Management</span><span>▾</span>
+          </button>
+          <div id="apanel-categories" class="admin-drawer-panel hidden">
+            <div class="form-grid" style="margin-bottom:10px;">
+              <input id="new-admin-cat-name" class="field" placeholder="नई कैटेगरी का नाम (उदा. AC, Kurtis, Laddu)" />
+              <select id="new-admin-cat-type" class="field">
+                <option value="electronics">Electronics (इलेक्ट्रॉनिक दुकान)</option>
+                <option value="apparel">Apparel (कपड़े की दुकान)</option>
+                <option value="sweets">Sweets (मिठाई की दुकान)</option>
+                <option value="grocery">Grocery (किराना)</option>
+              </select>
+              <button class="btn-ok" type="button" onclick="adminAddCategory()">+ कैटेगरी जोड़ें</button>
+            </div>
+            <div id="admin-categories-area" style="overflow-x:auto;"></div>
+          </div>
+
+          <button class="drawer-section-btn" data-apanel="approved" type="button" onclick="toggleAdminDrawerPanel('approved')">
+            <span>✅ Approved Seller</span><span>▾</span>
+          </button>
+          <div id="apanel-approved" class="admin-drawer-panel hidden">
+            <div id="admin-approved-sellers-drawer-area" style="overflow-x:auto;"></div>
+          </div>
+
+          <button class="drawer-section-btn" data-apanel="payout-record" type="button" onclick="toggleAdminDrawerPanel('payout-record')">
+            <span>🧾 Payout Record</span><span>▾</span>
+          </button>
+          <div id="apanel-payout-record" class="admin-drawer-panel hidden">
+            <div class="form-grid">
+              <div>
+                <label class="field-label">दुकान का नाम *</label>
+                <input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" oninput="syncPayoutDeliveryRate()" />
+              </div>
+              <div>
+                <label class="field-label">डिलीवरी मोड</label>
+                <select id="pay-delivery-mode" class="field" onchange="autoCalcPayoutRow()">
+                  <option value="self">Self Delivery (1.8% कमीशन)</option>
+                  <option value="delivery_boy">Admin Delivery Boy (4% कमीशन)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">किस तारीख से (Period From) *</label>
+                <input id="pay-period-from" class="field" type="date" />
+              </div>
+              <div>
+                <label class="field-label">किस तारीख तक (Period To) *</label>
+                <input id="pay-period-to" class="field" type="date" />
+              </div>
+              <div>
+                <label class="field-label">कुल सेल (Gross Sales)</label>
+                <input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" oninput="autoCalcPayoutRow()" />
+              </div>
+              <div>
+                <label class="field-label">कमीशन</label>
+                <input id="pay-commission" class="field" type="number" step="0.01" placeholder="कमीशन" readonly />
+              </div>
+              <div>
+                <label class="field-label">दिया गया रुपया (Net Payout ₹) *</label>
+                <input id="pay-amount" class="field" type="number" step="0.01" placeholder="Net Payable Amount *" />
+              </div>
+              <div>
+                <label class="field-label">UTR नंबर *</label>
+                <input id="pay-utr" class="field" placeholder="UTR नंबर *" />
+              </div>
+            </div>
+            <button id="record-payout-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="save_utr">Payout सेव करें</button>
+
+            <div id="admin-payout-section" style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong data-i18n="seller_folders">पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR)</strong>
+                <div class="filter-toolbar" style="margin:0;">
+                  <select id="admin-seller-filter" class="field" style="width:auto; padding:6px 10px;" onchange="renderAdminLedgerAndFolders()">
+                    <option value="ALL">All Sellers / सभी सेलर</option>
+                  </select>
+                  <select id="ledger-days-filter" class="field" style="width:auto; padding:6px 10px;" onchange="toggleDateRangeInputs('admin'); renderAdminLedgerAndFolders();">
+                    <option value="ALL">All / सभी दिन</option>
+                    <option value="7" selected>Last 7 Days</option>
+                    <option value="15">Last 15 Days</option>
+                    <option value="30">Last 30 Days</option>
+                    <option value="365">1 Year (365 Days)</option>
+                    <option value="CUSTOM">Date Wise (तारीख से तारीख)</option>
+                  </select>
+                  <div id="admin-date-range-wrap" class="filter-group hidden">
+                    <span>From:</span>
+                    <input id="admin-date-from" type="date" onchange="renderAdminLedgerAndFolders()" />
+                    <span>To:</span>
+                    <input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
+                  </div>
+                  <button class="btn-white btn-sm" type="button" onclick="exportAdminPayoutsCsv()">⬇ CSV</button>
+                </div>
+              </div>
+              <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
+              <div id="admin-seller-folders" class="folder-list"></div>
+            </div>
+          </div>
+
+          <button class="drawer-section-btn" data-apanel="seller-wise" type="button" onclick="toggleAdminDrawerPanel('seller-wise')">
+            <span>📊 Seller wise payment output</span><span>▾</span>
+          </button>
+          <div id="apanel-seller-wise" class="admin-drawer-panel hidden">
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div>
+                <label class="field-label">दुकान चुनें या सर्च करें</label>
+                <input id="sw-seller-search" class="field" list="seller-name-list" placeholder="दुकान का नाम सर्च करें..." oninput="syncSellerWiseSelectFromSearch(); renderSellerWisePaymentOutput();" />
+              </div>
+              <div>
+                <label class="field-label">सेलर ड्रॉपडाउन</label>
+                <select id="sw-seller-select" class="field" onchange="renderSellerWisePaymentOutput()">
+                  <option value="">-- सेलर चुनें --</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">अवधि (Period)</label>
+                <select id="sw-period-mode" class="field" onchange="toggleSellerWiseCustomDates(); renderSellerWisePaymentOutput();">
+                  <option value="7" selected>7 दिन (Last 7 Days)</option>
+                  <option value="15">15 दिन (Last 15 Days)</option>
+                  <option value="30">30 दिन (Last 30 Days)</option>
+                  <option value="CUSTOM">किसी भी तारीख से किसी भी तारीख तक</option>
+                  <option value="ALL">सभी रिकॉर्ड</option>
+                </select>
+              </div>
+            </div>
+            <div id="sw-custom-dates" class="filter-group hidden" style="margin-bottom:10px;">
+              <span>से:</span>
+              <input id="sw-date-from" type="date" onchange="renderSellerWisePaymentOutput()" />
+              <span>तक:</span>
+              <input id="sw-date-to" type="date" onchange="renderSellerWisePaymentOutput()" />
+            </div>
+            <div id="sw-output-area"></div>
+          </div>
+        </div>
       </div>
 
       <div class="policy-contact-box">
@@ -837,7 +911,9 @@
     const RAZORPAY_WEBHOOK_URL = `${SUPABASE_URL}/functions/v1/razorpay-webhook`;
     const ADMIN_PAYEE_NAME = "Hilauli Bazaar";
     const ADMIN_NOTIFY_EMAIL = "sawami7755@gmail.com";
-    const COMMISSION_RATE = 0.015;
+    const COMMISSION_RATE = 0.04;
+    const COMMISSION_RATE_SELF = 0.018;
+    const COMMISSION_RATE_DELIVERY_BOY = 0.04;
 
     const DEFAULT_CATEGORIES = [
       { id: "cat_tv", name: "TV", label: "LED TV", icon: "📺", shop_type: "electronics", status: "approved", enabled: true, is_default: true, image_url: "" },
@@ -892,7 +968,7 @@
         ph_email: "ईमेल डालें", ph_otp: "6-अंक का OTP", ph_prod_name: "प्रोडक्ट का नाम...", ph_serial: "सीरियल नंबर",
         ph_model: "मॉडल नंबर *", ph_price: "कीमत (₹) *", ph_stock: "स्टॉक *", ph_desc: "संक्षिप्त विवरण (वैकल्पिक)...",
         ph_db_name: "नाम *", ph_db_email: "ईमेल *", ph_db_phone: "मोबाइल *", ph_db_zone: "एरिया / रूट",
-        ph_shop: "दुकान का नाम *", ph_gross: "कुल बिक्री", ph_comm: "1.5% कमीशन", ph_amt: "राशि *", ph_utr_pay: "UTR नंबर *"
+        ph_shop: "दुकान का नाम *", ph_gross: "कुल बिक्री", ph_comm: "कमीशन", ph_amt: "राशि *", ph_utr_pay: "UTR नंबर *"
       },
       en: {
         search: "Search product, model or size...", my_orders: "My Orders", seller_reg: "Seller Registration",
@@ -929,7 +1005,7 @@
         ph_email: "Enter email", ph_otp: "6-digit OTP", ph_prod_name: "Product name...", ph_serial: "Serial number",
         ph_model: "Model number *", ph_price: "Price (₹) *", ph_stock: "Stock *", ph_desc: "Short description (optional)...",
         ph_db_name: "Name *", ph_db_email: "Email *", ph_db_phone: "Phone *", ph_db_zone: "Area / Zone",
-        ph_shop: "Shop Name *", ph_gross: "Gross Sales", ph_comm: "1.5% Commission", ph_amt: "Amount *", ph_utr_pay: "UTR Number *"
+        ph_shop: "Shop Name *", ph_gross: "Gross Sales", ph_comm: "कमीशन", ph_amt: "Amount *", ph_utr_pay: "UTR Number *"
       }
     };
 
@@ -1128,7 +1204,7 @@
     };
 
     window.exportAdminPayoutsCsv = () => {
-      const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "1.5% Commission", "Net Payout", "UTR Number", "Paid Date"];
+      const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "कमीशन", "Net Payout", "UTR Number", "Paid Date"];
       const lines = [headers.join(",")];
       ledgerRows.forEach((r) => {
         if (!r.payouts?.length) lines.push([`"${r.shop_name}"`, "", "", r.gross_sales, r.commission_amount, r.paid_out, "", ""].join(","));
@@ -1263,8 +1339,8 @@
       $("drawer-orders-btn").classList.toggle("hidden", !loggedIn || staff); $("drawer-seller-reg-btn").classList.toggle("hidden", !loggedIn || staff);
       $("drawer-banner-btn").classList.toggle("hidden", !(isSellerUser() || isAdminUser()));
       $("drawer-role-links").classList.toggle("hidden", !(isAdminUser() || isSellerUser()));
-      $("drawer-admin-payouts-btn").classList.toggle("hidden", !isAdminUser());
-      $("drawer-admin-cats-btn").classList.toggle("hidden", !isAdminUser());
+      $("drawer-admin-tools")?.classList.toggle("hidden", !isAdminUser());
+      if (isAdminUser()) policyDrawer?.classList.add("admin-wide"); else policyDrawer?.classList.remove("admin-wide");
       $("drawer-seller-payouts-btn").classList.toggle("hidden", !isSellerUser());
       if (isSellerUser() && sellerProfile && sellerProfile.status === "approved" && !sellerProfile.congrats_seen) $("congrats-banner").classList.remove("hidden"); else $("congrats-banner").classList.add("hidden");
       if (isAdminUser()) { try { const { count } = await sb.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "pending"); $("pending-badge").textContent = count || 0; $("pending-badge").classList.toggle("hidden", !(count > 0)); } catch {} }
@@ -1399,7 +1475,7 @@
     // Delivery
     async function renderDeliveryDashboard() {
       const myEmail = (currentUser?.email || "").trim().toLowerCase(), orders = await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
-      const mine = orders.filter((o) => (o.assigned_delivery_email || "").trim().toLowerCase() === myEmail), todayStr = new Date().toISOString().slice(0, 10);
+      const mine = orders.filter((o) => o.delivery_mode !== "self" && (o.assigned_delivery_email || "").trim().toLowerCase() === myEmail), todayStr = new Date().toISOString().slice(0, 10);
       $("del-today-count").textContent = mine.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).length;
       $("del-pending-count").textContent = mine.filter((o) => o.status !== "delivered").length;
       $("del-done-count").textContent = mine.filter((o) => o.status === "delivered").length;
@@ -1440,9 +1516,9 @@
       const filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr);
       const paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
-      $("seller-payout-kpis").innerHTML = `<div class="kpi"><small>कुल सेल</small><strong>₹${fmtMoney(gross)}</strong></div><div class="kpi"><small>1.5% कमीशन</small><strong>-₹${fmtMoney(commission)}</strong></div><div class="kpi"><small>नेट पेआउट</small><strong>₹${fmtMoney(netPayable)}</strong></div><div class="kpi"><small>बकाया जमा</small><strong style="color:var(--ok);">₹${fmtMoney(pendingWithAdmin)}</strong></div>`;
+      $("seller-payout-kpis").innerHTML = `<div class="kpi"><small>कुल सेल</small><strong>₹${fmtMoney(gross)}</strong></div><div class="kpi"><small>कमीशन</small><strong>-₹${fmtMoney(commission)}</strong></div><div class="kpi"><small>नेट पेआउट</small><strong>₹${fmtMoney(netPayable)}</strong></div><div class="kpi"><small>बकाया जमा</small><strong style="color:var(--ok);">₹${fmtMoney(pendingWithAdmin)}</strong></div>`;
       const rowsToShow = mode === "ALL" ? sellerPayoutRows : filteredPayouts;
-      $("seller-payouts-area").innerHTML = !rowsToShow.length ? `<div class="warn-bar">इस अवधि में कोई पेआउट रिकॉर्ड नहीं मिला। (कुल प्राप्त: ₹${fmtMoney(totalPaidAllTime)})</div>` : `<table><thead><tr><th>अवधि</th><th>Gross</th><th>1.5%</th><th>आया हुआ रुपया</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + rowsToShow.map((r) => { const meta = getPayoutPeriodAndUtr(r); return `<tr><td>${escapeHtml(meta.periodFrom || "-")} से ${escapeHtml(meta.periodTo || "-")}</td><td>₹${fmtMoney(r.gross_sales)}</td><td>₹${fmtMoney(r.commission_amount)}</td><td style="color:var(--ok);"><strong>₹${fmtMoney(r.payout_amount)}</strong></td><td><span class="utr-pill">${escapeHtml(meta.utr)}</span></td><td>${escapeHtml((r.paid_at || "").slice(0, 10))}</td></tr>`; }).join("") + `</tbody></table>`;
+      $("seller-payouts-area").innerHTML = !rowsToShow.length ? `<div class="warn-bar">इस अवधि में कोई पेआउट रिकॉर्ड नहीं मिला। (कुल प्राप्त: ₹${fmtMoney(totalPaidAllTime)})</div>` : `<table><thead><tr><th>अवधि</th><th>Gross</th><th>कमीशन</th><th>आया हुआ रुपया</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + rowsToShow.map((r) => { const meta = getPayoutPeriodAndUtr(r); return `<tr><td>${escapeHtml(meta.periodFrom || "-")} से ${escapeHtml(meta.periodTo || "-")}</td><td>₹${fmtMoney(r.gross_sales)}</td><td>₹${fmtMoney(r.commission_amount)}</td><td style="color:var(--ok);"><strong>₹${fmtMoney(r.payout_amount)}</strong></td><td><span class="utr-pill">${escapeHtml(meta.utr)}</span></td><td>${escapeHtml((r.paid_at || "").slice(0, 10))}</td></tr>`; }).join("") + `</tbody></table>`;
     };
 
     async function renderSellerDashboard() {
@@ -1472,7 +1548,40 @@
       myOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
     }
 
-    window.sellerAssignDeliveryBoy = async (orderId) => { const email = ($("sdb-" + orderId)?.value || "").trim(), db = deliveryBoys.find((d) => (d.email || "").toLowerCase() === email.toLowerCase()); await sb.from("orders").update({ assigned_delivery_email: db ? db.email : null, assigned_delivery_name: db ? db.name : null, assigned_delivery_phone: db ? db.phone : null, status: db ? "out_for_delivery" : "confirmed" }).eq("id", orderId); await renderSellerDashboard(); };
+    window.updateSellerRatePreview = (orderId) => {
+      const val = ($("sdb-" + orderId)?.value || "SELF_DELIVERY");
+      const badge = $("srate-" + orderId);
+      if (!badge) return;
+      const isSelf = val === "SELF_DELIVERY";
+      badge.className = isSelf ? "mode-pill-self" : "mode-pill-boy";
+      badge.textContent = isSelf ? "Self • 1.8%" : "Boy • 4%";
+    };
+    window.sellerAssignDeliveryBoy = async (orderId) => {
+      const val = ($("sdb-" + orderId)?.value || "SELF_DELIVERY").trim();
+      const isSelf = val === "SELF_DELIVERY";
+      const db = isSelf ? null : deliveryBoys.find((d) => (d.email || "").toLowerCase() === val.toLowerCase());
+      const commissionRate = isSelf ? COMMISSION_RATE_SELF : COMMISSION_RATE_DELIVERY_BOY;
+      const payload = {
+        delivery_mode: isSelf ? "self" : "delivery_boy",
+        commission_rate: commissionRate,
+        assigned_delivery_email: db ? db.email : null,
+        assigned_delivery_name: db ? db.name : null,
+        assigned_delivery_phone: db ? db.phone : null,
+        status: db ? "out_for_delivery" : "confirmed"
+      };
+      const res = await sb.from("orders").update(payload).eq("id", orderId);
+      if (res.error) {
+        await sb.from("orders").update({
+          assigned_delivery_email: db ? db.email : null,
+          assigned_delivery_name: db ? db.name : null,
+          assigned_delivery_phone: db ? db.phone : null,
+          status: db ? "out_for_delivery" : "confirmed"
+        }).eq("id", orderId);
+      }
+      const localOrder = allOrders.find((o) => o.id === orderId);
+      if (localOrder) Object.assign(localOrder, payload);
+      await renderSellerDashboard();
+    };
     window.sellerConfirmDispatch = async (orderId) => { const o = allOrders.find((x) => x.id === orderId), otp = o?.delivery_otp || genDeliveryOtp(); await sb.from("orders").update({ seller_confirmed: true, delivery_otp: otp, status: o?.assigned_delivery_email ? "out_for_delivery" : "confirmed" }).eq("id", orderId); await renderSellerDashboard(); };
     window.updateStock = async (id) => { const stock = Number($("stk-" + id).value); await sb.from("products").update({ stock }).eq("id", id); await loadProducts(); await renderSellerDashboard(); };
     $("open-camera-btn").onclick = () => $("p-camera").click();
@@ -1595,8 +1704,8 @@
       syncSellerDatalist();
       const sumGross = ledgerRows.reduce((a, r) => a + r.gross_sales, 0), sumComm = ledgerRows.reduce((a, r) => a + r.commission_amount, 0), sumNet = ledgerRows.reduce((a, r) => a + r.net_payout, 0), sumPending = ledgerRows.reduce((a, r) => a + r.pending_payout, 0);
       const rangeLabel = daysVal === "CUSTOM" ? `${fromStr || "?"}–${toStr || "?"}` : (daysVal === "ALL" ? "All" : daysVal + "d");
-      $("admin-ledger-summary").innerHTML = `<div class="kpi"><small>कुल सेल (${escapeHtml(rangeLabel)})</small><strong>₹${fmtMoney(sumGross)}</strong></div><div class="kpi"><small>1.5% कमीशन</small><strong>₹${fmtMoney(sumComm)}</strong></div><div class="kpi"><small>Net Seller Payout</small><strong>₹${fmtMoney(sumNet)}</strong></div><div class="kpi"><small>बकाया पेआउट</small><strong>₹${fmtMoney(sumPending)}</strong></div>`;
-      $("admin-seller-folders").innerHTML = !ledgerRows.length ? `<div class="warn-bar">कोई सेलर डेटा नहीं मिला।</div>` : ledgerRows.map((r) => `<div class="folder-card"><button class="folder-header" type="button" onclick="toggleFolder('${escapeAttr(r.seller_id)}')"><div><strong>${escapeHtml(r.shop_name)}</strong> • <span style="font-size:12px;color:var(--muted);">GST: ${escapeHtml(r.gst_number)}</span></div><div style="font-size:12.5px;">Sale: <strong>₹${fmtMoney(r.gross_sales)}</strong> • 1.5%: <strong>₹${fmtMoney(r.commission_amount)}</strong> • Pending: <strong style="color:var(--ok);">₹${fmtMoney(r.pending_payout)}</strong></div></button><div class="folder-body ${openFolderId === r.seller_id ? "" : "hidden"}"><div class="folder-grid"><div class="mini-stat"><small>Gross</small><strong>₹${fmtMoney(r.gross_sales)}</strong></div><div class="mini-stat"><small>1.5%</small><strong>₹${fmtMoney(r.commission_amount)}</strong></div><div class="mini-stat"><small>Paid</small><strong>₹${fmtMoney(r.paid_out)}</strong></div><div class="mini-stat"><small>Pending</small><strong>₹${fmtMoney(r.pending_payout)}</strong></div></div>${r.payouts.length ? `<table><thead><tr><th>Period</th><th>Amount</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + r.payouts.map((p) => { const m = getPayoutPeriodAndUtr(p); return `<tr><td>${escapeHtml(m.periodFrom || "-")} से ${escapeHtml(m.periodTo || "-")}</td><td>₹${fmtMoney(p.payout_amount)}</td><td><span class="utr-pill">${escapeHtml(m.utr)}</span></td><td>${escapeHtml((p.paid_at || "").slice(0,10))}</td></tr>`; }).join("") + `</tbody></table>` : ""}</div></div>`).join("");
+      $("admin-ledger-summary").innerHTML = `<div class="kpi"><small>कुल सेल (${escapeHtml(rangeLabel)})</small><strong>₹${fmtMoney(sumGross)}</strong></div><div class="kpi"><small>कमीशन</small><strong>₹${fmtMoney(sumComm)}</strong></div><div class="kpi"><small>Net Seller Payout</small><strong>₹${fmtMoney(sumNet)}</strong></div><div class="kpi"><small>बकाया पेआउट</small><strong>₹${fmtMoney(sumPending)}</strong></div>`;
+      $("admin-seller-folders").innerHTML = !ledgerRows.length ? `<div class="warn-bar">कोई सेलर डेटा नहीं मिला।</div>` : ledgerRows.map((r) => `<div class="folder-card"><button class="folder-header" type="button" onclick="toggleFolder('${escapeAttr(r.seller_id)}')"><div><strong>${escapeHtml(r.shop_name)}</strong> • <span style="font-size:12px;color:var(--muted);">GST: ${escapeHtml(r.gst_number)}</span></div><div style="font-size:12.5px;">Sale: <strong>₹${fmtMoney(r.gross_sales)}</strong> • कमीशन: <strong>₹${fmtMoney(r.commission_amount)}</strong> • Pending: <strong style="color:var(--ok);">₹${fmtMoney(r.pending_payout)}</strong></div></button><div class="folder-body ${openFolderId === r.seller_id ? "" : "hidden"}"><div class="folder-grid"><div class="mini-stat"><small>Gross</small><strong>₹${fmtMoney(r.gross_sales)}</strong></div><div class="mini-stat"><small>कमीशन</small><strong>₹${fmtMoney(r.commission_amount)}</strong></div><div class="mini-stat"><small>Paid</small><strong>₹${fmtMoney(r.paid_out)}</strong></div><div class="mini-stat"><small>Pending</small><strong>₹${fmtMoney(r.pending_payout)}</strong></div></div>${r.payouts.length ? `<table><thead><tr><th>Period</th><th>Amount</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + r.payouts.map((p) => { const m = getPayoutPeriodAndUtr(p); return `<tr><td>${escapeHtml(m.periodFrom || "-")} से ${escapeHtml(m.periodTo || "-")}</td><td>₹${fmtMoney(p.payout_amount)}</td><td><span class="utr-pill">${escapeHtml(m.utr)}</span></td><td>${escapeHtml((p.paid_at || "").slice(0,10))}</td></tr>`; }).join("") + `</tbody></table>` : ""}</div></div>`).join("");
     };
     window.toggleFolder = (sid) => { openFolderId = openFolderId === sid ? null : sid; renderAdminLedgerAndFolders(); };
 
@@ -1617,14 +1726,119 @@
       m.className = "msg ok"; m.textContent = `Payout सेव हो गया! (UTR: ${utr})`; $("pay-utr").value = ""; await loadAdmin();
     };
 
+
+    let activeAdminDrawerPanel = "assign";
+    function getOrderCommissionRate(o) {
+      const isSelf = (o.delivery_mode || (o.assigned_delivery_email ? "delivery_boy" : "self")) !== "delivery_boy" || !o.assigned_delivery_email;
+      return isSelf ? COMMISSION_RATE_SELF : COMMISSION_RATE_DELIVERY_BOY;
+    }
+    function getOrderDeliveryLabel(o) {
+      const isSelf = (o.delivery_mode || (o.assigned_delivery_email ? "delivery_boy" : "self")) !== "delivery_boy" || !o.assigned_delivery_email;
+      return isSelf ? "Self Delivery (1.8%)" : `Admin Delivery Boy (${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email || "Boy")} • 4%)`;
+    }
+    window.toggleAdminDrawerPanel = (panelKey) => {
+      activeAdminDrawerPanel = activeAdminDrawerPanel === panelKey ? null : panelKey;
+      ["assign", "categories", "approved", "payout-record", "seller-wise"].forEach((k) => {
+        $("apanel-" + k)?.classList.toggle("hidden", activeAdminDrawerPanel !== k);
+        document.querySelector(`.drawer-section-btn[data-apanel="${k}"]`)?.classList.toggle("active", activeAdminDrawerPanel === k);
+      });
+      if (activeAdminDrawerPanel === "seller-wise") {
+        populateSellerWiseDropdowns();
+        renderSellerWisePaymentOutput();
+      }
+    };
+    window.openAdminDrawerPanel = (panelKey) => {
+      setPolicyDrawer(true);
+      activeAdminDrawerPanel = null;
+      toggleAdminDrawerPanel(panelKey);
+    };
+    window.syncPayoutDeliveryRate = () => {
+      const shopName = ($("pay-seller-name")?.value || "").trim().toLowerCase();
+      const s = allSellers.find((x) => (x.shop_name || x.owner_name || "").toLowerCase() === shopName);
+      if (!s) return;
+      const sOrders = allOrders.filter((o) => o.seller_id === s.user_id || (o.items || []).some((it) => it.seller_id === s.user_id));
+      const hasBoy = sOrders.some((o) => o.delivery_mode === "delivery_boy" && o.assigned_delivery_email);
+      if ($("pay-delivery-mode")) $("pay-delivery-mode").value = hasBoy ? "delivery_boy" : "self";
+      autoCalcPayoutRow();
+    };
+    window.autoCalcPayoutRow = () => {
+      const gross = Number($("pay-gross")?.value || 0);
+      const mode = $("pay-delivery-mode")?.value || "self";
+      const rate = mode === "delivery_boy" ? COMMISSION_RATE_DELIVERY_BOY : COMMISSION_RATE_SELF;
+      const comm = +(gross * rate).toFixed(2);
+      const net = +(gross - comm).toFixed(2);
+      if ($("pay-commission")) $("pay-commission").value = gross > 0 ? String(comm) : "";
+      if ($("pay-amount") && gross > 0) $("pay-amount").value = String(net);
+    };
+    function populateSellerWiseDropdowns() {
+      const sel = $("sw-seller-select");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- सेलर चुनें --</option>` + allSellers.map((s) => {
+        const label = s.shop_name || s.owner_name || s.email;
+        return `<option value="${escapeAttr(s.user_id)}">${escapeHtml(label)}</option>`;
+      }).join("");
+      if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+      else if (allSellers[0]) sel.value = allSellers[0].user_id;
+    }
+    window.syncSellerWiseSelectFromSearch = () => {
+      const q = ($("sw-seller-search")?.value || "").trim().toLowerCase();
+      if (!q) return;
+      const match = allSellers.find((s) => (s.shop_name || s.owner_name || s.email || "").toLowerCase().includes(q));
+      if (match && $("sw-seller-select")) $("sw-seller-select").value = match.user_id;
+    };
+    window.toggleSellerWiseCustomDates = () => {
+      const mode = $("sw-period-mode")?.value || "7";
+      $("sw-custom-dates")?.classList.toggle("hidden", mode !== "CUSTOM");
+    };
+    window.renderSellerWisePaymentOutput = () => {
+      const area = $("sw-output-area");
+      if (!area) return;
+      const sid = $("sw-seller-select")?.value || "";
+      const seller = allSellers.find((s) => s.user_id === sid);
+      if (!seller) { area.innerHTML = `<div class="warn-bar">कृपया सेलर की दुकान चुनें या सर्च करें।</div>`; return; }
+      const mode = $("sw-period-mode")?.value || "7";
+      const fromStr = $("sw-date-from")?.value || "";
+      const toStr = $("sw-date-to")?.value || "";
+      const sellerOrders = allOrders.filter((o) => o.seller_id === seller.user_id || (o.items || []).some((it) => it.seller_id === seller.user_id));
+      const filtered = filterOrdersByMode(sellerOrders, mode, fromStr, toStr);
+      let totalSale = 0, totalComm = 0, totalPayable = 0;
+      const rowsHtml = filtered.map((o) => {
+        const sale = Number(o.total || 0);
+        const rate = getOrderCommissionRate(o);
+        const isSelf = rate === COMMISSION_RATE_SELF;
+        const comm = +(sale * rate).toFixed(2);
+        const net = +(sale - comm).toFixed(2);
+        totalSale += sale; totalComm += comm; totalPayable += net;
+        return `<tr><td>${fmtDate(o.created_at)}</td><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><span class="${isSelf ? "mode-pill-self" : "mode-pill-boy"}">${isSelf ? "Self (1.8%)" : "Admin Boy (4%)"}</span></td><td>₹${fmtMoney(sale)}</td><td>₹${fmtMoney(comm)}</td><td><strong>₹${fmtMoney(net)}</strong></td></tr>`;
+      }).join("");
+      area.innerHTML = `
+        <div class="kpis">
+          <div class="kpi"><small>कुल सेल</small><strong>₹${fmtMoney(totalSale)}</strong></div>
+          <div class="kpi"><small>कुल कमीशन</small><strong>-₹${fmtMoney(totalComm)}</strong></div>
+          <div class="kpi"><small>कन्फर्म पे-आउट अमाउंट</small><strong style="color:var(--ok);">₹${fmtMoney(totalPayable)}</strong></div>
+        </div>
+        <div style="overflow-x:auto;"><table><thead><tr><th>दिनांक</th><th>Invoice</th><th>Delivery</th><th>Sale Amount</th><th>कमीशन</th><th>देने योग्य</th></tr></thead><tbody>${rowsHtml || `<tr><td colspan="6">इस अवधि में कोई सेल नहीं है।</td></tr>`}</tbody></table></div>
+        <div class="payout-confirm-box"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"><div><strong>कन्फर्म पे-आउट अमाउंट (${escapeHtml(seller.shop_name || seller.owner_name || seller.email)}):</strong><div style="font-size:18px; font-weight:900; color:var(--ok);">₹${fmtMoney(totalPayable)}</div></div><button class="btn-ok" type="button" onclick="prefillPayoutFromSellerWise('${escapeAttr(seller.shop_name || seller.owner_name || seller.email)}', ${totalSale}, ${totalPayable})">Payout Record में भरें</button></div></div>`;
+    };
+    window.prefillPayoutFromSellerWise = (shopName, gross, net) => {
+      if ($("pay-seller-name")) $("pay-seller-name").value = shopName;
+      if ($("pay-gross")) $("pay-gross").value = String(gross);
+      if ($("pay-period-from") && $("sw-date-from")?.value) $("pay-period-from").value = $("sw-date-from").value;
+      if ($("pay-period-to") && $("sw-date-to")?.value) $("pay-period-to").value = $("sw-date-to").value;
+      autoCalcPayoutRow();
+      if ($("pay-amount")) $("pay-amount").value = String(net);
+      toggleAdminDrawerPanel("payout-record");
+    };
+
     async function loadAdmin() {
       await syncCategoriesFromDb();
       const [sellers, orders, payouts, dBoys] = await Promise.all([safeSelect("seller_profiles"), safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.order("paid_at", { ascending: false })), safeSelect("delivery_boys")]);
       allSellers = sellers; allOrders = orders; allPayoutsAdmin = payouts; deliveryBoys = dBoys;
       disabledSellerIds = new Set(sellers.filter((s) => Boolean(s.disabled) || s.status === "rejected").map((s) => s.user_id).filter(Boolean));
       renderAdminApprovals(); renderAdminDeliveryBoys();
-      $("admin-order-assign-area").innerHTML = !allOrders.length ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>1.5% Comm</th><th>Seller Confirm</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => { const amt = Number(o.total || 0), comm = +(amt * COMMISSION_RATE).toFixed(2); return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || "-")}</td><td>₹${fmtMoney(amt)}</td><td>₹${fmtMoney(comm)}</td><td>${o.seller_confirmed ? "Yes" : "Pending"}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`; }).join("") + `</tbody></table>`;
-      renderAdminLedgerAndFolders(); renderAdminCategories(); renderAdminApprovedSellers();
+      $("admin-order-assign-area").innerHTML = !allOrders.length ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>कमीशन</th><th>Seller Confirm</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => { const amt = Number(o.total || 0), comm = +(amt * COMMISSION_RATE).toFixed(2); return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || "-")}</td><td>₹${fmtMoney(amt)}</td><td>₹${fmtMoney(comm)}</td><td>${o.seller_confirmed ? "Yes" : "Pending"}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`; }).join("") + `</tbody></table>`;
+      renderAdminLedgerAndFolders(); renderAdminCategories(); renderAdminApprovedSellers(); populateSellerWiseDropdowns(); renderSellerWisePaymentOutput(); if (activeAdminDrawerPanel) { const p = activeAdminDrawerPanel; activeAdminDrawerPanel = null; toggleAdminDrawerPanel(p); }
     }
 
     $("go-home").onclick = redirectToRoleHome; $("cart-continue-bottom-btn").onclick = redirectToRoleHome;
