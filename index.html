@@ -937,7 +937,7 @@
     let disabledSellerIds = new Set(), adminSellerTypeFilter = "ALL";
     let openFolderId = null, selectedPhotoFile = null, cart = JSON.parse(localStorage.getItem("hb_cart") || "[]");
     let pendingAuthAction = null, authBusy = false, editingAddressId = null;
-    let catRequestBusy = false, paymentBusy = false;
+    let catRequestBusy = false, paymentBusy = false, paymentUnlockTimer = null;
 
     const PAYOUT_META_STORAGE_KEY = "hb_payout_meta_v1", CATEGORY_STORE_KEY = "hb_categories_v2";
     const escapeAttr = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -950,8 +950,6 @@
     const isAdminUser = () => Boolean(currentUser && currentRole === "admin");
     const isDeliveryUser = () => Boolean(currentUser && currentRole === "delivery");
     const isStaffUser = () => isSellerUser() || isAdminUser() || isDeliveryUser();
-    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
-    const isOrderForCurrentSeller = (o) => Boolean(currentUser && (o.seller_id === currentUser.id || (o.items || []).some(isItemForSeller)));
 
     async function runDbAction(promise, okMsg, targetId = "admin-msg") {
       const res = await promise;
@@ -1404,6 +1402,69 @@
     $("cart-login-now-btn").onclick = () => $("login-modal").classList.remove("hidden");
     async function triggerEmailNotification(payload) { try { await sb.functions.invoke("send-order-otp", { body: payload }); } catch {} }
 
+    function unlockPaymentButton() {
+      paymentBusy = false;
+      if (paymentUnlockTimer) { clearTimeout(paymentUnlockTimer); paymentUnlockTimer = null; }
+      const btn = $("pay-razorpay-btn");
+      if (btn) btn.disabled = false;
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && paymentBusy) {
+        setTimeout(() => { if (paymentBusy) unlockPaymentButton(); }, 1500);
+      }
+    });
+
+    async function createPendingOrderRecord(refOrderId) {
+      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
+      const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
+      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, order_ref: refOrderId }; });
+      const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null;
+      const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
+
+      const { data: insertedOrder, error } = await sb.from("orders").insert({
+        order_code: refOrderId, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
+        seller_id: orderSellerId, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null,
+        customer_name: addr.name, customer_phone: addr.phone, customer_alt_phone: addr.alt_phone, customer_pincode: addr.pincode, customer_address: fullAddressText,
+        items: enrichedItems, total, amount: total, invoice_number: refOrderId, tracking_id: null, delivery_otp: null,
+        delivery_accepted_by_boy: false, delivery_mode: "self_delivery", commission_rate: COMMISSION_SELF_DELIVERY,
+        seller_confirmed: false, order_placed: false, delivery_confirmed_by_admin: false, delivery_approval_status: "none",
+        stock_deducted: false, payment_status: "initiated", customer_utr: null, razorpay_payment_id: null, status: "pending_payment"
+      }).select().maybeSingle();
+
+      return { order: insertedOrder || null, error };
+    }
+
+    async function finalizeOrderRecord({ refOrderId, orderId, paymentRef }) {
+      const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
+      const sellers = await safeSelect("seller_profiles");
+      let targetOrder = orderId ? allOrders.find((o) => o.id === orderId) : null;
+      if (!targetOrder && refOrderId) {
+        const rows = await safeSelect("orders", (q) => q.eq("order_code", refOrderId).limit(1));
+        targetOrder = rows[0] || null;
+      }
+
+      if (targetOrder) {
+        const { error } = await sb.from("orders").update({
+          invoice_number: inv,
+          payment_status: "razorpay_paid",
+          customer_utr: paymentRef,
+          razorpay_payment_id: paymentRef,
+          status: "ordered"
+        }).eq("id", targetOrder.id);
+
+        if (error) return { error };
+        const sellerObj = sellers.find((s) => s.user_id === targetOrder.seller_id);
+        await Promise.all([
+          triggerEmailNotification({ type: "order_placed_seller", invoice: inv, utr: paymentRef, total: targetOrder.total, seller_email: sellerObj?.email || null, customer_email: currentUser.email, items: targetOrder.items || [] }),
+          triggerEmailNotification({ type: "payment_received_admin", invoice: inv, utr: paymentRef, total: targetOrder.total, admin_email: ADMIN_NOTIFY_EMAIL, customer_email: currentUser.email })
+        ]);
+        cart = []; saveCart();
+        return { inv, orderId: targetOrder.id };
+      }
+
+      return await createOrderRecord({ paymentRef });
+    }
+
     async function createOrderRecord({ paymentRef }) {
       const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
       const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
@@ -1430,7 +1491,40 @@
       cart = []; saveCart(); return { inv, orderId: insertedOrder?.id || null };
     }
 
-    $("pay-razorpay-btn").onclick = () => {
+    function openRazorpayCheckout({ refOrderId, orderId = null, total, addr, isRetry = false }) {
+      const m = $("payment-msg");
+      const rzp = new window.Razorpay({
+        key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
+        notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
+        prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
+        handler: async function (response) {
+          try {
+            const payId = response.razorpay_payment_id || refOrderId;
+            const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
+            m.classList.remove("hidden");
+            if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+            m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग ID बनेगी।`;
+            await loadProducts(); showView("orders");
+          } finally { unlockPaymentButton(); }
+        },
+        modal: {
+          ondismiss: function () {
+            unlockPaymentButton();
+            m.classList.remove("hidden"); m.className = "msg err";
+            m.textContent = "पेमेंट विंडो बंद हो गई। आपका ड्राफ्ट ऑर्डर 'मेरे ऑर्डर्स' में सुरक्षित है — वहीं से Retry कर सकते हैं।";
+          }
+        }
+      });
+      rzp.on("payment.failed", function (resp) {
+        unlockPaymentButton();
+        m.classList.remove("hidden"); m.className = "msg err";
+        m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
+      });
+      paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
+      rzp.open();
+    }
+
+    $("pay-razorpay-btn").onclick = async () => {
       const m = $("payment-msg"), btn = $("pay-razorpay-btn");
       if (paymentBusy) return;
       if (!currentUser) { pendingAuthAction = () => $("pay-razorpay-btn").click(); $("login-modal").classList.remove("hidden"); return; }
@@ -1439,29 +1533,42 @@
       if (typeof window.Razorpay !== "function") { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay SDK लोड नहीं हुआ।"; return; }
       paymentBusy = true; btn.disabled = true;
       const refOrderId = "HB_RZP_" + Date.now();
-      const rzp = new window.Razorpay({
-        key: RAZORPAY_KEY_ID, amount: Math.round(total * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
-        notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
-        prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-        handler: async function (response) {
-          try {
-            const payId = response.razorpay_payment_id || refOrderId, res = await createOrderRecord({ paymentRef: payId });
-            m.classList.remove("hidden");
-            if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-            m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग ID बनेगी।`;
-            await loadProducts(); showView("orders");
-          } finally { paymentBusy = false; btn.disabled = false; }
-        },
-        modal: { ondismiss: function () { paymentBusy = false; btn.disabled = false; m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "पेमेंट विंडो बंद कर दी गई।"; } }
+      const pendingRes = await createPendingOrderRecord(refOrderId);
+      if (pendingRes.error) {
+        unlockPaymentButton();
+        m.classList.remove("hidden"); m.className = "msg err";
+        m.textContent = "Pending order सेव नहीं हो सका: " + pendingRes.error.message;
+        return;
+      }
+      openRazorpayCheckout({ refOrderId, orderId: pendingRes.order?.id || null, total, addr, isRetry: false });
+    };
+
+    window.retryPendingOrderPayment = (orderId) => {
+      const o = allOrders.find((x) => x.id === orderId);
+      if (!o || !currentUser) return;
+      if (typeof window.Razorpay !== "function") return alert("Razorpay SDK लोड नहीं हुआ।");
+      const addr = {
+        name: o.customer_name || "",
+        phone: o.customer_phone || "",
+        alt_phone: o.customer_alt_phone || "",
+        pincode: o.customer_pincode || "",
+        address: o.customer_address || ""
+      };
+      paymentBusy = true;
+      if ($("pay-razorpay-btn")) $("pay-razorpay-btn").disabled = true;
+      openRazorpayCheckout({
+        refOrderId: o.order_code || o.id,
+        orderId: o.id,
+        total: Number(o.total || o.amount || 0),
+        addr,
+        isRetry: true
       });
-      rzp.on("payment.failed", function (resp) { paymentBusy = false; btn.disabled = false; m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again"); });
-      rzp.open();
     };
 
     function extractOrderMeta(o) { const first = (o.items || [])[0] || {}, dm = first.delivery_meta || {}; return { name: o.customer_name || dm.name || o.customer_email || "-", phone: o.customer_phone || dm.phone || "-", altPhone: o.customer_alt_phone || dm.alt_phone || "-", district: dm.district || "-", pincode: o.customer_pincode || dm.pincode || "-", address: o.customer_address || dm.address || "-", utr: o.customer_utr || o.razorpay_payment_id || first.razorpay_payment_id || "-" }; }
     function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => s.user_id === sid) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (sid === currentUser?.id ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
     const isOrderConfirmed = (o) => Boolean(o.seller_confirmed || o.delivery_accepted_by_boy || isOrderPlaced(o) || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status));
-    const getOrderStageLabel = (o) => isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
+    const getOrderStageLabel = (o) => o.status === "pending_payment" ? "Payment Pending" : isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
 
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([
@@ -1475,41 +1582,46 @@
         ? "No orders."
         : allOrders.map((o) => {
             const meta = extractOrderMeta(o);
+            const isPendingPay = o.status === "pending_payment";
             const confirmed = isOrderConfirmed(o);
             const delivered = isOrderDelivered(o);
             const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered);
             const stage = getOrderStageLabel(o);
             const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
-            const stageBg = delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#e2e8f0";
-            const stageColor = delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f172a";
+            const stageBg = isPendingPay ? "#fef3c7" : delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#e2e8f0";
+            const stageColor = isPendingPay ? "#78350f" : delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f1111";
 
             return `
               <div class="card">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                   <div>
-                    <strong>${escapeHtml(o.invoice_number || o.id.slice(0, 8))}</strong>
+                    <strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong>
                     • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span>
                     • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span>
                   </div>
-                  <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <strong>₹${fmtMoney(o.total)}</strong>
-                    ${delivered
-                      ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>`
-                      : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`
+                    ${isPendingPay
+                      ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>`
+                      : delivered
+                        ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>`
+                        : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`
                     }
                   </div>
                 </div>
-                ${renderOrderDotTracker(o)}
+                ${isPendingPay ? "" : renderOrderDotTracker(o)}
                 <div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;">
-                  <span>Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong></span>
-                  ${confirmed && o.tracking_id
+                  <span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>
+                  ${!isPendingPay && confirmed && o.tracking_id
                     ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>
                        <span>Delivery OTP: ${
                          otpReady
                            ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>`
                            : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`
                        }</span>`
-                    : `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>`
+                    : !isPendingPay
+                      ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>`
+                      : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`
                   }
                 </div>
               </div>
@@ -1608,10 +1720,11 @@
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
+    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
-      const myOrdersAll = allOrders.filter(isOrderForCurrentSeller), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const myOrdersAll = allOrders.filter((o) => o.status !== "pending_payment" && (o.items || []).some(isItemForSeller)), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
       const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0), commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2), netPayable = +(gross - commission).toFixed(2);
       const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0), filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr), paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
@@ -1626,7 +1739,7 @@
       await syncCategoriesFromDb();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
-      const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
+      const myOrders = allOrders.filter((o) => o.status !== "pending_payment" && (o.items || []).some(isItemForSeller)), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
       const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
@@ -1637,7 +1750,7 @@
       $("stab-products").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Category</th><th>Unit</th><th>Price</th><th>MRP</th><th>Stock</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.category || "-")}</td><td>${escapeHtml(p.spec_unit || "-")}</td><td>₹${fmtMoney(p.price)}</td><td>₹${fmtMoney(p.mrp || p.price)}</td><td>${p.stock}</td></tr>`).join("") + `</tbody></table>`;
       $("seller-delivery-boys-strip").innerHTML = `<strong>डिलीवरी कमीशन नियम:</strong> <span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span> <span class="badge" style="background:#dbeafe;color:#1e3a8a;">Admin Delivery Boy (4%)</span>` + (deliveryBoys.length ? ` • ` + deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)}</span>`).join(" ") : "");
 
-      const newOrders = myOrders.filter((o) => !isOrderDelivered(o) && o.status !== "out_for_delivery" && !isOrderPlaced(o));
+      const newOrders = myOrders.filter((o) => !isOrderPlaced(o));
       const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
 
       $("seller-serial-orders").innerHTML = !newOrders.length
@@ -1653,7 +1766,7 @@
 
       newOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
 
-      const placedOrders = myOrders.filter((o) => isOrderPlaced(o) || o.status === "out_for_delivery" || isOrderDelivered(o));
+      const placedOrders = myOrders.filter((o) => isOrderPlaced(o));
       $("seller-tracking-orders").innerHTML = !placedOrders.length
         ? `<div class="warn-bar">अभी कोई प्लेस्ड ऑर्डर ट्रैकिंग में नहीं है।</div>`
         : `<table><thead><tr><th>Date</th><th>Order No.</th><th>Model No.</th><th>Tracking ID</th><th>Amount</th><th>Delivery Mode</th><th>Live Status</th><th>Action</th></tr></thead><tbody>` + placedOrders.map((o) => {
@@ -1788,7 +1901,8 @@
 
     window.renderAdminLedgerAndFolders = () => {
       const daysVal = $("ledger-days-filter")?.value || "ALL", fromStr = $("admin-date-from")?.value || "", toStr = $("admin-date-to")?.value || "", sellerFilter = $("admin-seller-filter")?.value || "ALL";
-      const filteredOrders = filterOrdersByMode(allOrders, daysVal, fromStr, toStr), filteredPayouts = filterOrdersByMode(allPayoutsAdmin, daysVal, fromStr, toStr), sellerSelect = $("admin-seller-filter");
+      const validOrders = allOrders.filter((o) => o.status !== "pending_payment");
+      const filteredOrders = filterOrdersByMode(validOrders, daysVal, fromStr, toStr), filteredPayouts = filterOrdersByMode(allPayoutsAdmin, daysVal, fromStr, toStr), sellerSelect = $("admin-seller-filter");
       if (sellerSelect) { const prev = sellerSelect.value; sellerSelect.innerHTML = `<option value="ALL">All Sellers / सभी सेलर</option>` + allSellers.map((s) => `<option value="${escapeAttr(s.user_id)}">${escapeHtml(s.shop_name || s.owner_name || s.email)}</option>`).join(""); if (prev && [...sellerSelect.options].some((o) => o.value === prev)) sellerSelect.value = prev; }
       ledgerRows = allSellers.filter((s) => sellerFilter === "ALL" || s.user_id === sellerFilter).map((s) => {
         const sOrders = filteredOrders.filter((o) => orderMatchesSeller(o, s.user_id));
