@@ -950,6 +950,8 @@
     const isAdminUser = () => Boolean(currentUser && currentRole === "admin");
     const isDeliveryUser = () => Boolean(currentUser && currentRole === "delivery");
     const isStaffUser = () => isSellerUser() || isAdminUser() || isDeliveryUser();
+    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
+    const isOrderForCurrentSeller = (o) => Boolean(currentUser && (o.seller_id === currentUser.id || (o.items || []).some(isItemForSeller)));
 
     async function runDbAction(promise, okMsg, targetId = "admin-msg") {
       const res = await promise;
@@ -1606,11 +1608,10 @@
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
-    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
-      const myOrdersAll = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const myOrdersAll = allOrders.filter(isOrderForCurrentSeller), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
       const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0), commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2), netPayable = +(gross - commission).toFixed(2);
       const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0), filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr), paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
@@ -1625,7 +1626,7 @@
       await syncCategoriesFromDb();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
-      const myOrders = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
+      const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
       const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
@@ -1636,7 +1637,7 @@
       $("stab-products").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Category</th><th>Unit</th><th>Price</th><th>MRP</th><th>Stock</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.category || "-")}</td><td>${escapeHtml(p.spec_unit || "-")}</td><td>₹${fmtMoney(p.price)}</td><td>₹${fmtMoney(p.mrp || p.price)}</td><td>${p.stock}</td></tr>`).join("") + `</tbody></table>`;
       $("seller-delivery-boys-strip").innerHTML = `<strong>डिलीवरी कमीशन नियम:</strong> <span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span> <span class="badge" style="background:#dbeafe;color:#1e3a8a;">Admin Delivery Boy (4%)</span>` + (deliveryBoys.length ? ` • ` + deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)}</span>`).join(" ") : "");
 
-      const newOrders = myOrders.filter((o) => !isOrderPlaced(o));
+      const newOrders = myOrders.filter((o) => !isOrderDelivered(o) && o.status !== "out_for_delivery" && !isOrderPlaced(o));
       const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
 
       $("seller-serial-orders").innerHTML = !newOrders.length
@@ -1652,7 +1653,7 @@
 
       newOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
 
-      const placedOrders = myOrders.filter((o) => isOrderPlaced(o));
+      const placedOrders = myOrders.filter((o) => isOrderPlaced(o) || o.status === "out_for_delivery" || isOrderDelivered(o));
       $("seller-tracking-orders").innerHTML = !placedOrders.length
         ? `<div class="warn-bar">अभी कोई प्लेस्ड ऑर्डर ट्रैकिंग में नहीं है।</div>`
         : `<table><thead><tr><th>Date</th><th>Order No.</th><th>Model No.</th><th>Tracking ID</th><th>Amount</th><th>Delivery Mode</th><th>Live Status</th><th>Action</th></tr></thead><tbody>` + placedOrders.map((o) => {
