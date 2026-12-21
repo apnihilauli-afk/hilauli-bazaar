@@ -1138,12 +1138,48 @@
     $("close-admin-cat-page").onclick = () => setAdminCategoriesPage(false);
     $("admin-cat-backdrop").onclick = () => setAdminCategoriesPage(false);
 
+    // UPDATED: multi-field seller matching helper (user_id + seller_email + product seller_id)
+    function getSellerEmailForId(sellerId) {
+      if (!sellerId) return "";
+      const s = allSellers.find((x) => x.user_id === sellerId);
+      return (s?.email || "").trim().toLowerCase();
+    }
+
+    function isItemForSeller(item) {
+      if (!item || !currentUser) return false;
+      const myId = currentUser.id;
+      const myEmail = (currentUser.email || "").trim().toLowerCase();
+      if (item.seller_id && item.seller_id === myId) return true;
+      if (item.seller_email && myEmail && String(item.seller_email).trim().toLowerCase() === myEmail) return true;
+      const prod = allProducts.find((p) => p.id === item.id);
+      if (prod?.seller_id && prod.seller_id === myId) return true;
+      return false;
+    }
+
+    function isOrderForCurrentSeller(o) {
+      if (!o || !currentUser) return false;
+      const myId = currentUser.id;
+      const myEmail = (currentUser.email || "").trim().toLowerCase();
+      if (o.seller_id && o.seller_id === myId) return true;
+      if (o.seller_email && myEmail && String(o.seller_email).trim().toLowerCase() === myEmail) return true;
+      const items = Array.isArray(o.items) ? o.items : [];
+      if (items.some(isItemForSeller)) return true;
+      if (!o.seller_id && !items.some((it) => it.seller_id)) {
+        // Fallback for legacy single-item orders where product_id matches seller's product
+        if (o.product_id && allProducts.some((p) => p.id === o.product_id && p.seller_id === myId)) return true;
+      }
+      return false;
+    }
+
     function orderMatchesSeller(o, sellerId) {
       if (sellerId === "ALL") return true;
       if (o.seller_id === sellerId) return true;
-      if ((o.items || []).some((it) => it.seller_id === sellerId)) return true;
+      const sEmail = getSellerEmailForId(sellerId);
+      if (sEmail && o.seller_email && String(o.seller_email).trim().toLowerCase() === sEmail) return true;
+      const items = Array.isArray(o.items) ? o.items : [];
+      if (items.some((it) => it.seller_id === sellerId || (sEmail && String(it.seller_email || "").trim().toLowerCase() === sEmail))) return true;
       const prodIds = new Set(allProducts.filter((p) => p.seller_id === sellerId).map((p) => p.id));
-      return (o.items || []).some((it) => prodIds.has(it.id));
+      return items.some((it) => prodIds.has(it.id));
     }
 
     window.renderAdminDeliveryModePage = () => {
@@ -1405,19 +1441,25 @@
     async function createOrderRecord({ paymentRef }) {
       const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
       const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
+      const enrichedItems = cart.map((x) => {
+        const prod = allProducts.find((p) => p.id === x.id);
+        const rawSid = x.seller_id || prod?.seller_id || null;
+        const resolvedSid = rawSid && validSellerIds.has(rawSid) ? rawSid : null;
+        const sObj = sellers.find((s) => s.user_id === resolvedSid);
+        return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: resolvedSid, seller_email: sObj?.email || null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef };
+      });
       const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null, sellerObj = sellers.find((s) => s.user_id === orderSellerId);
       const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
       const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
 
       const { data: insertedOrder, error } = await sb.from("orders").insert({
         order_code: inv, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
-        seller_id: orderSellerId, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null,
+        seller_id: orderSellerId, seller_email: sellerObj?.email || null, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null,
         customer_name: addr.name, customer_phone: addr.phone, customer_alt_phone: addr.alt_phone, customer_pincode: addr.pincode, customer_address: fullAddressText,
         items: enrichedItems, total, amount: total, invoice_number: inv, tracking_id: null, delivery_otp: null,
         delivery_accepted_by_boy: false, delivery_mode: "self_delivery", commission_rate: COMMISSION_SELF_DELIVERY,
         seller_confirmed: false, order_placed: false, delivery_confirmed_by_admin: false, delivery_approval_status: "none",
-        stock_deducted: false, payment_status: "razorpay_paid", customer_utr: paymentRef, razorpay_payment_id: paymentRef, status: "paid_pending_webhook"
+        stock_deducted: false, payment_status: "razorpay_paid", customer_utr: paymentRef, razorpay_payment_id: paymentRef, status: "confirmed"
       }).select().maybeSingle();
 
       if (error) return { error };
@@ -1599,11 +1641,10 @@
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
-    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
-      const myOrdersAll = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const myOrdersAll = allOrders.filter(isOrderForCurrentSeller), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
       const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0), commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2), netPayable = +(gross - commission).toFixed(2);
       const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0), filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr), paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
@@ -1618,7 +1659,7 @@
       await syncCategoriesFromDb();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
-      const myOrders = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
+      const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
       const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
