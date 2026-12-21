@@ -17,7 +17,12 @@
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 72px; }
     .hidden { display: none !important; }
 
-    /* Header */
+    @media print {
+      body > *:not(.print-invoice-only) { display: none !important; }
+      .print-invoice-only { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+    }
+
     .site-header { position: sticky; top: 0; z-index: 40; background: var(--nav-dark); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.22); }
     .header-top { max-width: 1320px; margin: 0 auto; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
     .brand-wrap { cursor: pointer; display: flex; flex-direction: column; flex-shrink: 0; }
@@ -38,7 +43,7 @@
     button { padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 700; font-size: 12.5px; background: var(--brand); color: #fff; transition: transform 0.1s ease, background 0.15s ease; }
     button:hover { background: var(--brand-dark); }
     button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:disabled, .btn-locked { opacity: 0.45 !important; cursor: not-allowed !important; background: #cbd5e1 !important; color: #475569 !important; border-color: #cbd5e1 !important; }
     .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
     .btn-amz { background: var(--amazon-yellow); color: var(--ink); border-color: #fcd200; }
     .btn-amz:hover { background: var(--amazon-yellow-hover); }
@@ -144,9 +149,6 @@
     .seller-group-btn { background: #e2e8f0; color: var(--ink); }
     .seller-group-btn.active { background: var(--brand-dark); color: #fff; }
 
-    .order-assign-cell { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-    .order-assign-cell select { width: 155px; padding: 5px 8px; font-size: 12px; }
-
     .addr-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .addr-card { border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
     .addr-card.selected { border-color: var(--amazon-orange); background: #fffbeb; }
@@ -219,7 +221,6 @@
     .policy-acc .p-body { padding: 10px 12px; font-size: 12.5px; color: #334155; border-top: 1px solid var(--border); }
     .policy-drawer-foot { border-top: 1px solid var(--border); background: #f8fafc; padding: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--brand-dark); }
 
-    /* Flipkart-style 4-step dot tracker */
     .hb-tracker { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 0 4px; position: relative; min-width: 300px; }
     .hb-tracker::before { content: ""; position: absolute; top: 9px; left: 10%; right: 10%; height: 2px; background: #cbd5e1; z-index: 0; }
     .hb-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 10.5px; font-weight: 700; color: #64748b; text-align: center; }
@@ -227,25 +228,22 @@
     .hb-step.done .dot, .hb-step.active .dot { background: #067d62; box-shadow: 0 0 0 2px #bbf7d0; }
     .hb-step.done, .hb-step.active { color: #0f1111; }
 
-    /* Seller Add Listing clean card */
     .listing-card-pro { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .serial-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin-top: 6px; }
+    .serial-row-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; align-items: center; }
+    .serial-save-pair { display: flex; gap: 6px; align-items: center; }
   </style>
 </head>
 <body>
-
   <header class="site-header">
     <div class="header-top">
       <div class="brand-wrap" id="go-home">
         <div class="brand">Hilauli Bazaar</div>
         <div id="brand-sub" class="brand-sub">Explore Plus</div>
       </div>
-
       <div id="search-wrap" class="header-search">
         <input id="search-input" type="search" placeholder="प्रोडक्ट, मॉडल या साइज खोजें..." />
         <button class="search-go" type="button" onclick="renderProducts()">🔍</button>
       </div>
-
       <div class="header-actions">
         <div class="desktop-nav">
           <div class="lang-toggle" style="display:inline-flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.35);">
@@ -261,15 +259,11 @@
           <button id="open-login" class="btn-amz" type="button" data-i18n="login">लॉगिन</button>
           <button id="logout-btn" class="btn-danger hidden" type="button" data-i18n="logout">लॉगआउट</button>
         </div>
-
         <button id="nav-cart" class="cart-pill-btn" type="button">🛒 <span id="cart-count">0</span></button>
         <button id="open-policy-drawer" class="drawer-btn" type="button" aria-label="Menu" title="Menu">☰</button>
       </div>
     </div>
-
-    <div id="sub-cat-nav" class="sub-nav">
-      <div id="sub-cat-inner" class="sub-nav-inner"></div>
-    </div>
+    <div id="sub-cat-nav" class="sub-nav"><div id="sub-cat-inner" class="sub-nav-inner"></div></div>
   </header>
 
   <main class="container">
@@ -291,7 +285,6 @@
           <div class="hero-badge" data-i18n="badge_bill">🧾 GST Invoice</div>
         </div>
       </div>
-
       <div id="quick-cats" class="quick-cats" aria-label="Quick Categories"></div>
       <div id="product-grid" class="grid"></div>
     </section>
@@ -302,14 +295,11 @@
         <span class="checkout-step-pill active" data-i18n="step1">1. कार्ट व डिलीवरी पता</span>
         <span class="checkout-step-pill" data-i18n="step2">2. Razorpay पेमेंट</span>
       </div>
-
       <div id="cart-auth-warning" class="warn-bar hidden">
         <span data-i18n="auth_req_cart">पेमेंट पेज पर जाने से पहले OTP लॉगिन ज़रूरी है।</span>
         <button id="cart-login-now-btn" class="btn-ok" type="button" data-i18n="login_now">अभी लॉगिन करें</button>
       </div>
-
       <div id="cart-items"></div>
-
       <div id="cart-checkout-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px;">
           <div>
@@ -321,9 +311,7 @@
             <button id="proceed-to-payment-btn" class="btn-amz-orange" type="button" data-i18n="go_payment">Razorpay पेमेंट पेज पर जाएं →</button>
           </div>
         </div>
-
         <div id="address-book-list" class="addr-list"></div>
-
         <div id="address-form-card" class="addr-box hidden">
           <strong id="addr-form-heading" data-i18n="addr_form_title">डिलीवरी पता और संपर्क विवरण</strong>
           <div class="form-grid" style="margin-top:8px;">
@@ -341,7 +329,6 @@
           </div>
         </div>
       </div>
-
       <div id="order-msg" class="msg hidden"></div>
       <div style="margin-top:14px; display:flex; justify-content:flex-end;">
         <button id="cart-continue-bottom-btn" class="btn-muted" type="button" data-i18n="continue_shopping">कंटिन्यू शॉपिंग</button>
@@ -357,7 +344,6 @@
         <span class="checkout-step-pill done" data-i18n="step1_done">1. पता कन्फ़र्म</span>
         <span class="checkout-step-pill active" data-i18n="step2">2. Razorpay पेमेंट</span>
       </div>
-
       <div class="saved-addr-card">
         <div style="font-size:13.5px; line-height:1.6;">
           <strong data-i18n="deliver_to">डिलीवरी इस पते पर होगी:</strong>
@@ -365,7 +351,6 @@
         </div>
         <button id="payment-edit-addr-btn" class="btn-muted" type="button" data-i18n="edit">Edit पता</button>
       </div>
-
       <div class="card" style="background:#f8fafc; margin-top:12px;">
         <strong data-i18n="order_summary">ऑर्डर आइटम समरी</strong>
         <div id="payment-items-summary" style="margin-top:8px;"></div>
@@ -373,7 +358,6 @@
           <strong data-i18n="total_pay">कुल भुगतान राशि</strong>: ₹<span id="pay-total">0</span>
         </div>
       </div>
-
       <div class="razorpay-only-card">
         <div>
           <span class="badge" style="background:#dbeafe; color:#1e3a8a; margin-bottom:6px;">Razorpay Only</span>
@@ -423,42 +407,15 @@
               <option value="grocery">किराना / दैनिक सामान (Grocery)</option>
             </select>
           </div>
-          <div>
-            <label class="field-label">दुकानदार का नाम *</label>
-            <input id="k-owner" class="field" placeholder="दुकानदार का नाम *" />
-          </div>
-          <div>
-            <label class="field-label">दुकान का नाम *</label>
-            <input id="k-shop" class="field" placeholder="दुकान का नाम *" />
-          </div>
-          <div>
-            <label class="field-label">पूरा पता *</label>
-            <input id="k-address" class="field" placeholder="पूरा पता *" />
-          </div>
-          <div>
-            <label class="field-label">मोबाइल नंबर *</label>
-            <input id="k-phone" class="field" placeholder="मोबाइल नंबर *" />
-          </div>
-          <div>
-            <label class="field-label">ईमेल आईडी *</label>
-            <input id="k-email" class="field" placeholder="ईमेल आईडी *" />
-          </div>
-          <div>
-            <label class="field-label">GST नंबर *</label>
-            <input id="k-gst" class="field" placeholder="GST नंबर *" />
-          </div>
-          <div>
-            <label class="field-label">बैंक अकाउंट नेम *</label>
-            <input id="k-holder" class="field" placeholder="बैंक अकाउंट नेम *" />
-          </div>
-          <div>
-            <label class="field-label">बैंक खाता नंबर *</label>
-            <input id="k-acc" class="field" placeholder="बैंक खाता नंबर *" />
-          </div>
-          <div>
-            <label class="field-label">IFSC कोड *</label>
-            <input id="k-ifsc" class="field" placeholder="IFSC कोड *" />
-          </div>
+          <div><label class="field-label">दुकानदार का नाम *</label><input id="k-owner" class="field" placeholder="दुकानदार का नाम *" /></div>
+          <div><label class="field-label">दुकान का नाम *</label><input id="k-shop" class="field" placeholder="दुकान का नाम *" /></div>
+          <div><label class="field-label">पूरा पता *</label><input id="k-address" class="field" placeholder="पूरा पता *" /></div>
+          <div><label class="field-label">मोबाइल नंबर *</label><input id="k-phone" class="field" placeholder="मोबाइल नंबर *" /></div>
+          <div><label class="field-label">ईमेल आईडी *</label><input id="k-email" class="field" placeholder="ईमेल आईडी *" /></div>
+          <div><label class="field-label">GST नंबर *</label><input id="k-gst" class="field" placeholder="GST नंबर *" /></div>
+          <div><label class="field-label">बैंक अकाउंट नेम *</label><input id="k-holder" class="field" placeholder="बैंक अकाउंट नेम *" /></div>
+          <div><label class="field-label">बैंक खाता नंबर *</label><input id="k-acc" class="field" placeholder="बैंक खाता नंबर *" /></div>
+          <div><label class="field-label">IFSC कोड *</label><input id="k-ifsc" class="field" placeholder="IFSC कोड *" /></div>
         </div>
         <button id="submit-reg-btn" class="btn-ok" style="margin-top:12px;" type="button" data-i18n="submit_reg">रजिस्ट्रेशन सबमिट करें</button>
         <div id="reg-msg" class="msg hidden"></div>
@@ -478,10 +435,12 @@
         <button class="tab-btn active" data-stab="dashboard" type="button" data-i18n="tab_dash">डैशबोर्ड व सेल</button>
         <button class="tab-btn" data-stab="inventory" type="button" data-i18n="tab_inv">इन्वेंटरी</button>
         <button class="tab-btn" data-stab="payouts" type="button" data-i18n="tab_pay">Payouts</button>
-        <button class="tab-btn" data-stab="orders" type="button" data-i18n="tab_orders">ऑर्डर्स, ट्रैकिंग व सीरियल</button>
+        <button class="tab-btn" data-stab="orders" type="button" data-i18n="tab_orders">न्यू ऑर्डर</button>
+        <button class="tab-btn" data-stab="tracking" type="button" data-i18n="tab_tracking">ट्रैकिंग</button>
         <button class="tab-btn" data-stab="products" type="button" data-i18n="tab_prods">मेरे प्रोडक्ट्स</button>
         <button class="tab-btn" data-stab="add" type="button" data-i18n="tab_add">नई लिस्टिंग</button>
       </div>
+
       <div id="stab-dashboard">
         <div class="kpis">
           <div class="kpi"><small data-i18n="total_sales">कुल सेल (₹)</small><strong id="kpi-total-sales">₹0</strong></div>
@@ -492,7 +451,9 @@
         <div id="seller-sold-items"></div>
         <div id="seller-recent-orders" style="margin-top:12px;"></div>
       </div>
+
       <div id="stab-inventory" class="hidden"><div id="seller-inventory-area"></div></div>
+
       <div id="stab-payouts" class="hidden">
         <div class="filter-toolbar">
           <div class="filter-group">
@@ -507,81 +468,51 @@
             </select>
           </div>
           <div id="seller-date-range-wrap" class="filter-group hidden">
-            <span>से:</span>
-            <input id="seller-date-from" type="date" onchange="renderSellerPayoutsSection()" />
-            <span>तक:</span>
-            <input id="seller-date-to" type="date" onchange="renderSellerPayoutsSection()" />
+            <span>से:</span><input id="seller-date-from" type="date" onchange="renderSellerPayoutsSection()" />
+            <span>तक:</span><input id="seller-date-to" type="date" onchange="renderSellerPayoutsSection()" />
           </div>
         </div>
         <div id="seller-payout-kpis" class="kpis"></div>
         <div id="seller-payouts-area"></div>
       </div>
+
       <div id="stab-orders" class="hidden">
-        <div class="card" style="background:#f8fafc;">
-          <strong data-i18n="quick_serial_title">प्रोडक्ट का नाम डालकर सीरियल नंबर दर्ज करें</strong>
-          <div class="form-grid" style="margin-top:8px;">
-            <input id="quick-prod-name" class="field" list="product-name-list" placeholder="प्रोडक्ट का नाम..." autocomplete="off" />
-            <input id="quick-serial-no" class="field" placeholder="सीरियल नंबर" />
-            <button id="quick-serial-save" class="btn-ok" type="button" data-i18n="save_serial">सीरियल सेव करें</button>
-          </div>
-          <div id="quick-serial-msg" class="msg hidden"></div>
-        </div>
         <div id="seller-delivery-boys-strip" class="card" style="background:#f8fafc; margin-bottom:10px;"></div>
+        <div id="seller-new-orders-msg" class="msg hidden"></div>
         <div id="seller-serial-orders"></div>
         <div id="seller-invoice-box" class="card hidden" style="margin-top:12px;"></div>
       </div>
+
+      <div id="stab-tracking" class="hidden">
+        <div id="seller-tracking-msg" class="msg hidden"></div>
+        <div id="seller-tracking-orders"></div>
+        <div id="seller-tracking-invoice-box" class="card hidden" style="margin-top:12px;"></div>
+      </div>
+
       <div id="stab-products" class="hidden"></div>
 
-      <!-- Clean & Professional Add Listing Form -->
       <div id="stab-add" class="hidden">
         <div class="listing-card-pro">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <strong>Add Item Listing</strong>
             <button id="open-cat-request-btn" class="btn-amz btn-sm" type="button" onclick="openCategoryRequestModal()">+ नई कैटेगरी अप्रूवल</button>
           </div>
-
           <div class="form-grid">
-            <div>
-              <label class="field-label">Item Name *</label>
-              <input id="p-title" class="field" list="product-name-list" placeholder="उदा. LED TV / Chocolate Cake" autocomplete="off" />
-            </div>
-            <div>
-              <label class="field-label">Category *</label>
-              <select id="p-category" class="field"></select>
-            </div>
-            <div>
-              <label class="field-label">Model No. *</label>
-              <input id="p-model" class="field" placeholder="मॉडल नंबर *" />
-            </div>
-            <div>
-              <label class="field-label">Quantity *</label>
-              <input id="p-stock" class="field" type="number" min="0" value="10" placeholder="क्वांटिटी *" />
-            </div>
+            <div><label class="field-label">Item Name *</label><input id="p-title" class="field" list="product-name-list" placeholder="उदा. LED TV / Chocolate Cake" autocomplete="off" /></div>
+            <div><label class="field-label">Category *</label><select id="p-category" class="field"></select></div>
+            <div><label class="field-label">Model No. *</label><input id="p-model" class="field" placeholder="मॉडल नंबर *" /></div>
+            <div><label class="field-label">Quantity *</label><input id="p-stock" class="field" type="number" min="0" value="10" placeholder="क्वांटिटी *" /></div>
             <div>
               <label class="field-label">Unit *</label>
               <select id="p-spec-unit" class="field">
-                <option value="PIECES">PIECES (Pcs)</option>
-                <option value="PIECE">PIECE (Pc)</option>
-                <option value="METER">METER (Mtr)</option>
-                <option value="PACKS">PACKS (Pack)</option>
-                <option value="SET">SET (Set)</option>
-                <option value="TON">TON (Ton)</option>
-                <option value="KG">KG (Kg)</option>
-                <option value="BOX">BOX (Box)</option>
-                <option value="BAGS">BAGS (Bag)</option>
-                <option value="BOTTLES">BOTTLES (Btl)</option>
-                <option value="DOZENS">DOZENS (Dzn)</option>
-                <option value="GRAMS">GRAMS (Gm)</option>
+                <option value="PIECES">PIECES (Pcs)</option><option value="PIECE">PIECE (Pc)</option><option value="METER">METER (Mtr)</option>
+                <option value="PACKS">PACKS (Pack)</option><option value="SET">SET (Set)</option><option value="TON">TON (Ton)</option>
+                <option value="KG">KG (Kg)</option><option value="BOX">BOX (Box)</option><option value="BAGS">BAGS (Bag)</option>
+                <option value="BOTTLES">BOTTLES (Btl)</option><option value="DOZENS">DOZENS (Dzn)</option><option value="GRAMS">GRAMS (Gm)</option>
               </select>
             </div>
-            <div>
-              <label class="field-label">Price (₹) *</label>
-              <input id="p-price" class="field" type="number" min="0" step="0.01" placeholder="विक्रय मूल्य *" />
-            </div>
-            <div>
-              <label class="field-label">MRP (₹) *</label>
-              <input id="p-mrp" class="field" type="number" min="0" step="0.01" placeholder="MRP *" />
-            </div>
+            <div><label class="field-label">Price (₹) *</label><input id="p-price" class="field" type="number" min="0" step="0.01" placeholder="विक्रय मूल्य *" /></div>
+            <div><label class="field-label">MRP (₹) *</label><input id="p-mrp" class="field" type="number" min="0" step="0.01" placeholder="MRP *" /></div>
             <div>
               <label class="field-label">Photo / Camera</label>
               <div style="display:flex; gap:6px; align-items:center;">
@@ -591,10 +522,8 @@
               </div>
             </div>
           </div>
-
           <textarea id="p-desc" class="field" style="margin-top:10px;" placeholder="संक्षिप्त विवरण (वैकल्पिक)..."></textarea>
           <img id="photo-preview" class="hidden" alt="Preview" style="width:120px; height:90px; object-fit:cover; border-radius:6px; margin-top:8px;" />
-
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
             <button id="add-product-btn" class="btn-ok" type="button">Save & Publish Listing</button>
           </div>
@@ -609,7 +538,6 @@
         <button class="btn-muted" type="button" onclick="loadAdmin()">↻ Refresh</button>
       </div>
 
-      <!-- 1. केवल नए पेंडिंग सेलर अप्रूवल रिक्वेस्ट -->
       <div id="admin-pending-section">
         <h4 style="margin-top:16px;">1. नए सेलर अप्रूवल रिक्वेस्ट (केवल Pending)</h4>
         <div class="seller-group-tabs" id="admin-seller-type-tabs">
@@ -649,10 +577,8 @@
             <option value="CUSTOM">Date Wise (तारीख से तारीख)</option>
           </select>
           <div id="admin-date-range-wrap" class="filter-group hidden">
-            <span>From:</span>
-            <input id="admin-date-from" type="date" onchange="renderAdminLedgerAndFolders()" />
-            <span>To:</span>
-            <input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
+            <span>From:</span><input id="admin-date-from" type="date" onchange="renderAdminLedgerAndFolders()" />
+            <span>To:</span><input id="admin-date-to" type="date" onchange="renderAdminLedgerAndFolders()" />
           </div>
           <button class="btn-white btn-sm" type="button" onclick="exportAdminPayoutsCsv()">⬇ CSV</button>
         </div>
@@ -675,40 +601,25 @@
         <div id="admin-categories-area"></div>
       </div>
 
-      <!-- 6. केवल Approved Sellers + Enable/Disable -->
       <h4 style="margin-top:22px;">6. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
       <div id="admin-stock-matrix-area"></div>
 
       <h4 style="margin-top:22px;">7. Payout Record (Auto-Calc: Self 1.8% / Delivery Boy 4% + Period + UTR)</h4>
       <div class="form-grid">
-        <div>
-          <label class="field-label">दुकान का नाम *</label>
-          <input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" />
+        <div><label class="field-label">दुकान का नाम *</label><input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" oninput="autoCalcPayoutRow()" /></div>
+        <div><label class="field-label">कमीशन मोड (Rate)</label>
+          <select id="pay-comm-mode" class="field" onchange="autoCalcPayoutRow()">
+            <option value="auto">Auto (Seller Orders Rate)</option>
+            <option value="self">Self Delivery (1.8%)</option>
+            <option value="admin_delivery">Delivery Boy (4%)</option>
+          </select>
         </div>
-        <div>
-          <label class="field-label">किस तारीख से (Period From) *</label>
-          <input id="pay-period-from" class="field" type="date" />
-        </div>
-        <div>
-          <label class="field-label">किस तारीख तक (Period To) *</label>
-          <input id="pay-period-to" class="field" type="date" />
-        </div>
-        <div>
-          <label class="field-label">कुल सेल (Gross Sales)</label>
-          <input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" oninput="autoCalcPayoutRow()" />
-        </div>
-        <div>
-          <label class="field-label">कमीशन राशि (1.8% / 4%)</label>
-          <input id="pay-commission" class="field" type="number" step="0.01" placeholder="Commission" readonly />
-        </div>
-        <div>
-          <label class="field-label">दिया गया रुपया (Net Payout ₹) *</label>
-          <input id="pay-amount" class="field" type="number" step="0.01" placeholder="Net Payable Amount *" />
-        </div>
-        <div>
-          <label class="field-label">UTR नंबर *</label>
-          <input id="pay-utr" class="field" placeholder="UTR नंबर *" />
-        </div>
+        <div><label class="field-label">किस तारीख से (Period From) *</label><input id="pay-period-from" class="field" type="date" /></div>
+        <div><label class="field-label">किस तारीख तक (Period To) *</label><input id="pay-period-to" class="field" type="date" /></div>
+        <div><label class="field-label">कुल सेल (Gross Sales)</label><input id="pay-gross" class="field" type="number" step="0.01" placeholder="Gross Sales" oninput="autoCalcPayoutRow()" /></div>
+        <div><label class="field-label">कमीशन राशि (1.8% / 4%)</label><input id="pay-commission" class="field" type="number" step="0.01" placeholder="Commission" readonly /></div>
+        <div><label class="field-label">दिया गया रुपया (Net Payout ₹) *</label><input id="pay-amount" class="field" type="number" step="0.01" placeholder="Net Payable Amount *" /></div>
+        <div><label class="field-label">UTR नंबर *</label><input id="pay-utr" class="field" placeholder="UTR नंबर *" /></div>
       </div>
       <button id="record-payout-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="save_utr">Payout सेव करें</button>
       <div id="admin-msg" class="msg hidden"></div>
@@ -755,61 +666,39 @@
           <button id="drawer-logout-btn" class="btn-danger hidden" type="button" data-i18n="logout">लॉगआउट</button>
         </div>
       </div>
-
       <div id="drawer-role-links" class="drawer-nav-group hidden">
-        <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()">
-          <span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span>
-        </button>
-        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()">
-          <span>🗂️ कैटेगरी (Delete / Disable / Enable)</span><span class="badge">Admin</span>
-        </button>
-        <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()">
-          <span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span>
-        </button>
+        <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()"><span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span></button>
+        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()"><span>🗂️ कैटेगरी (Delete / Disable / Enable)</span><span class="badge">Admin</span></button>
+        <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()"><span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span></button>
       </div>
-
       <div class="policy-contact-box">
         <div style="font-weight:800; color:var(--brand); margin-bottom:4px;">Contact Us</div>
         <div><strong>Email:</strong> <a href="mailto:apnihilauli@gmail.com">apnihilauli@gmail.com</a></div>
         <div><strong>Phone:</strong> <a href="tel:+917755009913">+91 7755009913</a></div>
         <div><strong>Address:</strong> Maurawan Road, Hilauli, Unnao, UP 209821</div>
       </div>
-      <details class="policy-acc" open>
-        <summary>Shipping &amp; Delivery Policy</summary>
-        <div class="p-body">Delivery across Hilauli, Unnao (PIN 209821) and serviceable UP locations. Prepaid orders are processed after Razorpay confirmation.</div>
-      </details>
-      <details class="policy-acc">
-        <summary>Cancellation &amp; 7-Day Return Policy</summary>
-        <div class="p-body">Cancellation is allowed before dispatch. Eligible products qualify for a 7-day return in original packaging.</div>
-      </details>
-      <details class="policy-acc">
-        <summary>Refund &amp; Privacy Policy</summary>
-        <div class="p-body">Refunds are returned to the original Razorpay payment source within 5–7 business days.</div>
-      </details>
+      <details class="policy-acc" open><summary>Shipping &amp; Delivery Policy</summary><div class="p-body">Delivery across Hilauli, Unnao (PIN 209821) and serviceable UP locations. Prepaid orders are processed after Razorpay confirmation.</div></details>
+      <details class="policy-acc"><summary>Cancellation &amp; 7-Day Return Policy</summary><div class="p-body">Cancellation is allowed before dispatch. Eligible products qualify for a 7-day return in original packaging.</div></details>
+      <details class="policy-acc"><summary>Refund &amp; Privacy Policy</summary><div class="p-body">Refunds are returned to the original Razorpay payment source within 5–7 business days.</div></details>
     </div>
     <div class="policy-drawer-foot">App developed by NEW RK ELECTRONICS HILAULI</div>
   </aside>
 
-  <!-- Seller Category Approval Request Modal -->
   <div id="cat-request-modal" class="modal-bg hidden">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0;">नई कैटेगरी अप्रूवल के लिए भेजें</h3>
         <button class="btn-muted" type="button" onclick="$('cat-request-modal').classList.add('hidden')">बंद करें</button>
       </div>
-      <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">एडमिन के अप्रूव करते ही यह कैटेगरी आपकी दुकान के टाइप के अनुसार दिखेगी; आप अपना अलग प्रोडक्ट नाम व फ़ोटो रख सकेंगे।</p>
-      <label class="field-label">कैटेगरी का नाम *</label>
-      <input id="req-cat-name" class="field" placeholder="उदा. Inverter AC, Kurta Sets, Kaju Katli" />
+      <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">एडमिन के अप्रूव करते ही यह कैटेगरी आपकी दुकान के टाइप के अनुसार दिखेगी।</p>
+      <label class="field-label">कैटेगरी का नाम *</label><input id="req-cat-name" class="field" placeholder="उदा. Inverter AC, Kurta Sets, Kaju Katli" />
       <label class="field-label" style="margin-top:8px;">दुकान टाइप</label>
       <select id="req-cat-type" class="field">
-        <option value="electronics">Electronics (इलेक्ट्रॉनिक)</option>
-        <option value="apparel">Apparel (कपड़ा)</option>
-        <option value="sweets">Sweets (मिठाई)</option>
-        <option value="grocery">Grocery (किराना)</option>
+        <option value="electronics">Electronics (इलेक्ट्रॉनिक)</option><option value="apparel">Apparel (कपड़ा)</option>
+        <option value="sweets">Sweets (मिठाई)</option><option value="grocery">Grocery (किराना)</option>
       </select>
-      <label class="field-label" style="margin-top:8px;">कैटेगरी फ़ोटो (वैकल्पिक)</label>
-      <input id="req-cat-photo" class="field" type="file" accept="image/*" />
-      <button class="btn-ok" style="width:100%; margin-top:12px;" type="button" onclick="submitCategoryRequest()">अप्रूवल के लिए भेजें</button>
+      <label class="field-label" style="margin-top:8px;">कैटेगरी फ़ोटो (वैकल्पिक)</label><input id="req-cat-photo" class="field" type="file" accept="image/*" />
+      <button id="submit-cat-req-btn" class="btn-ok" style="width:100%; margin-top:12px;" type="button" onclick="submitCategoryRequest()">अप्रूवल के लिए भेजें</button>
       <div id="req-cat-msg" class="msg hidden"></div>
     </div>
   </div>
@@ -821,10 +710,8 @@
         <button id="close-banner-modal" class="btn-muted" type="button">बंद करें</button>
       </div>
       <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">यह बैनर पतला (~0.5 इंच ऊँचाई) और पूरी चौड़ाई में दिखेगा।</p>
-      <label style="font-size:12px; font-weight:700;">बैनर टेक्स्ट (वैकल्पिक)</label>
-      <input id="banner-text-input" class="field" style="margin:4px 0 10px;" placeholder="उदा. महासेल! सभी LED TV पर 15% तक छूट" />
-      <label style="font-size:12px; font-weight:700;">बैनर फोटो लगाएं (Wide/Slim Image)</label>
-      <input id="banner-file-input" class="field" type="file" accept="image/*" style="margin:4px 0 10px;" />
+      <label style="font-size:12px; font-weight:700;">बैनर टेक्स्ट (वैकल्पिक)</label><input id="banner-text-input" class="field" style="margin:4px 0 10px;" />
+      <label style="font-size:12px; font-weight:700;">बैनर फोटो लगाएं</label><input id="banner-file-input" class="field" type="file" accept="image/*" style="margin:4px 0 10px;" />
       <div id="banner-preview-box" class="slim-promo-banner" style="margin-bottom:10px;">Preview</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="save-banner-btn" class="btn-ok" type="button" style="flex:1;">बैनर सेव करें</button>
@@ -860,17 +747,35 @@
     const ADMIN_PAYEE_NAME = "Hilauli Bazaar";
     const ADMIN_NOTIFY_EMAIL = "sawami7755@gmail.com";
 
-    // Commission Structure: 1.8% (Self Delivery) vs 4.0% (Admin Delivery Boy)
     const COMMISSION_SELF_DELIVERY = 0.018;
     const COMMISSION_ADMIN_DELIVERY = 0.04;
+    const ORDER_WORKFLOW_KEY = "hb_order_workflow_v1";
 
-    function getOrderCommissionRate(order) {
-      const mode = order?.delivery_mode || (order?.assigned_delivery_email ? "admin_delivery" : "self_delivery");
-      return mode === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : COMMISSION_SELF_DELIVERY;
+    const safeImgSrc = (url, fallback) => {
+      const s = String(url || "").trim();
+      return /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s) ? s : fallback;
+    };
+
+    function loadWorkflowMap() { try { return JSON.parse(localStorage.getItem(ORDER_WORKFLOW_KEY) || "{}") || {}; } catch { return {}; } }
+    function saveWorkflowMeta(orderId, patch) {
+      const map = loadWorkflowMap();
+      map[orderId] = { ...(map[orderId] || {}), ...patch };
+      try { localStorage.setItem(ORDER_WORKFLOW_KEY, JSON.stringify(map)); } catch {}
     }
-    function getOrderCommissionAmount(order) {
-      return +(Number(order?.total || 0) * getOrderCommissionRate(order)).toFixed(2);
+    function isOrderPlaced(o) {
+      const wf = loadWorkflowMap()[o.id] || {};
+      return Boolean(o.order_placed || wf.order_placed || ["placed", "out_for_delivery", "delivered"].includes(o.status));
     }
+    function isOrderDelivered(o) {
+      const wf = loadWorkflowMap()[o.id] || {};
+      return Boolean(o.status === "delivered" || wf.delivered);
+    }
+    function getOrderDeliveryMode(o) {
+      const wf = loadWorkflowMap()[o.id] || {};
+      return o.delivery_mode || wf.delivery_mode || (o.assigned_delivery_email ? "admin_delivery" : "self_delivery");
+    }
+    function getOrderCommissionRate(order) { return getOrderDeliveryMode(order) === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : COMMISSION_SELF_DELIVERY; }
+    function getOrderCommissionAmount(order) { return +(Number(order?.total || 0) * getOrderCommissionRate(order)).toFixed(2); }
 
     const DEFAULT_CATEGORIES = [
       { id: "cat_tv", name: "TV", label: "LED TV", icon: "📺", shop_type: "electronics", status: "approved", enabled: true, is_default: true, image_url: "" },
@@ -881,13 +786,7 @@
       { id: "cat_sweets", name: "Sweets", label: "मिठाई (Sweets)", icon: "🍬", shop_type: "sweets", status: "approved", enabled: true, is_default: true, image_url: "" },
       { id: "cat_groc", name: "Grocery", label: "Grocery & Daily", icon: "🌾", shop_type: "grocery", status: "approved", enabled: true, is_default: true, image_url: "" }
     ];
-
-    const SHOP_TYPE_LABELS = {
-      electronics: "⚡ इलेक्ट्रॉनिक की दुकान",
-      apparel: "👕 कपड़े की दुकान",
-      sweets: "🍬 मिठाई की दुकान",
-      grocery: "🌾 किराना दुकान"
-    };
+    const SHOP_TYPE_LABELS = { electronics: "⚡ इलेक्ट्रॉनिक की दुकान", apparel: "👕 कपड़े की दुकान", sweets: "🍬 मिठाई की दुकान", grocery: "🌾 किराना दुकान" };
 
     const I18N = {
       hi: {
@@ -909,10 +808,10 @@
         del_dash: "डिलीवरी बॉय डैशबोर्ड", refresh: "रिफ्रेश करें", otp_rule: "OTP नियम: Out for Delivery Accept करते ही OTP जनरेट होगा। कस्टमर से 6-अंक का डिलीवरी OTP लेकर ही डिलीवर करें।",
         today_orders: "आज के ऑर्डर्स", pending_del: "पेंडिंग डिलीवरी", done_del: "सफल डिलीवरी",
         reg_pending: "वेरिफ़िकेशन प्रक्रिया में (24 से 48 घंटे)", submit_reg: "रजिस्ट्रेशन सबमिट करें", view_kyc: "KYC विवरण देखें",
-        tab_dash: "डैशबोर्ड व सेल", tab_inv: "इन्वेंटरी", tab_pay: "Payouts", tab_orders: "ऑर्डर्स, ट्रैकिंग व सीरियल", tab_prods: "मेरे प्रोडक्ट्स", tab_add: "नई लिस्टिंग",
+        tab_dash: "डैशबोर्ड व सेल", tab_inv: "इन्वेंटरी", tab_pay: "Payouts", tab_orders: "न्यू ऑर्डर", tab_tracking: "ट्रैकिंग", tab_prods: "मेरे प्रोडक्ट्स", tab_add: "नई लिस्टिंग",
         total_sales: "कुल सेल (₹)", today_sales: "आज की सेल (₹)", rem_qty: "बची क्वांटिटी", rec_pay: "आया हुआ पेमेंट",
-        quick_serial_title: "प्रोडक्ट का नाम डालकर सीरियल नंबर दर्ज करें", save_serial: "सीरियल सेव करें", open_cam: "कैमरा", publish_prod: "Save & Publish Listing",
-        add_db: "डिलीवरी बॉय जोड़ें", add_db_btn: "डिलीवरी बॉय जोड़ें", assign_db: "ऑर्डर्स, डिलीवरी मोड (1.8% / 4%) व पेमेंट मिलान", seller_folders: "पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स",
+        save_serial: "सीरियल सेव करें", add_db: "डिलीवरी बॉय जोड़ें", add_db_btn: "डिलीवरी बॉय जोड़ें",
+        assign_db: "ऑर्डर्स, डिलीवरी मोड (1.8% / 4%) व पेमेंट मिलान", seller_folders: "पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स",
         save_utr: "Payout सेव करें", login_otp: "लॉगिन (OTP)", close: "बंद करें", send_otp: "OTP भेजें", verify_otp: "वेरिफ़ाई करें",
         inv_brand: "HILAULI BAZAAR", seller_details: "सेलर विवरण", shop_name: "दुकान का नाम", phone: "मोबाइल नंबर", email: "ईमेल आईडी", gst: "GST नंबर",
         if_return: "If Return (रिटर्न पता)", address: "पता", buyer_details: "कस्टमर विवरण", name: "नाम", district: "जिला", pincode: "पिन कोड",
@@ -922,8 +821,7 @@
         added_to_cart: "कार्ट में जुड़ गया", remove: "हटाएँ", empty_cart: "आपका कार्ट अभी खाली है।", no_products: "अभी कोई प्रोडक्ट नहीं है।",
         ph_name: "कस्टमर का नाम *", ph_phone: "मोबाइल नंबर *", ph_alt_phone: "अल्टरनेट मोबाइल *",
         ph_district: "जिला (उदा. उन्नाव, लखनऊ) *", ph_pincode: "एरिया पिन कोड *", ph_address: "पूरा पता (मकान/गली/गाँव/चौराहा) *",
-        ph_email: "ईमेल डालें", ph_otp: "6-अंक का OTP", ph_prod_name: "प्रोडक्ट का नाम...", ph_serial: "सीरियल नंबर",
-        ph_model: "मॉडल नंबर *", ph_price: "विक्रय मूल्य *", ph_stock: "क्वांटिटी *", ph_desc: "संक्षिप्त विवरण (वैकल्पिक)...",
+        ph_email: "ईमेल डालें", ph_otp: "6-अंक का OTP", ph_model: "मॉडल नंबर *", ph_price: "विक्रय मूल्य *", ph_stock: "क्वांटिटी *", ph_desc: "संक्षिप्त विवरण (वैकल्पिक)...",
         ph_db_name: "नाम *", ph_db_email: "ईमेल *", ph_db_phone: "मोबाइल *", ph_db_zone: "एरिया / रूट",
         ph_shop: "दुकान का नाम *", ph_gross: "कुल बिक्री", ph_comm: "कमीशन (1.8% / 4%)", ph_amt: "राशि *", ph_utr_pay: "UTR नंबर *"
       },
@@ -946,10 +844,10 @@
         del_dash: "Delivery Boy Dashboard", refresh: "Refresh", otp_rule: "OTP Rule: OTP is generated when you Accept Out for Delivery. Collect 6-digit OTP from customer before marking Delivered.",
         today_orders: "Today's Orders", pending_del: "Pending Delivery", done_del: "Delivered",
         reg_pending: "Verification in progress (24–48 hours)", submit_reg: "Submit Registration", view_kyc: "View KYC",
-        tab_dash: "Dashboard & Sales", tab_inv: "Inventory", tab_pay: "Payouts", tab_orders: "Orders, Tracking & Serial", tab_prods: "My Products", tab_add: "Add Listing",
+        tab_dash: "Dashboard & Sales", tab_inv: "Inventory", tab_pay: "Payouts", tab_orders: "New Orders", tab_tracking: "Tracking", tab_prods: "My Products", tab_add: "Add Listing",
         total_sales: "Total Sales (₹)", today_sales: "Today's Sales (₹)", rem_qty: "Remaining Qty", rec_pay: "Received Payout",
-        quick_serial_title: "Enter serial number by product name", save_serial: "Save Serial", open_cam: "Camera", publish_prod: "Save & Publish Listing",
-        add_db: "Add Delivery Boy", add_db_btn: "Add Delivery Boy", assign_db: "Orders, Delivery Mode (1.8% / 4%) & Match Payment", seller_folders: "Payout Details (1-Year / Date-Wise + UTR) & Seller Folders",
+        save_serial: "Save Serial", add_db: "Add Delivery Boy", add_db_btn: "Add Delivery Boy",
+        assign_db: "Orders, Delivery Mode (1.8% / 4%) & Match Payment", seller_folders: "Payout Details (1-Year / Date-Wise + UTR) & Seller Folders",
         save_utr: "Save Payout", login_otp: "Login (OTP)", close: "Close", send_otp: "Send OTP", verify_otp: "Verify OTP",
         inv_brand: "HILAULI BAZAAR", seller_details: "Seller Details", shop_name: "Shop Name", phone: "Phone", email: "Email", gst: "GST Number",
         if_return: "If Return (Return Address)", address: "Address", buyer_details: "Customer Details", name: "Name", district: "District", pincode: "Pincode",
@@ -959,8 +857,7 @@
         added_to_cart: "Added to cart", remove: "Remove", empty_cart: "Your cart is empty.", no_products: "No products available.",
         ph_name: "Customer Name *", ph_phone: "Mobile Number *", ph_alt_phone: "Alternate Mobile *",
         ph_district: "District (e.g. Unnao) *", ph_pincode: "Area Pincode *", ph_address: "Full Address *",
-        ph_email: "Enter email", ph_otp: "6-digit OTP", ph_prod_name: "Product name...", ph_serial: "Serial number",
-        ph_model: "Model number *", ph_price: "Selling Price *", ph_stock: "Quantity *", ph_desc: "Short description (optional)...",
+        ph_email: "Enter email", ph_otp: "6-digit OTP", ph_model: "Model number *", ph_price: "Selling Price *", ph_stock: "Quantity *", ph_desc: "Short description (optional)...",
         ph_db_name: "Name *", ph_db_email: "Email *", ph_db_phone: "Phone *", ph_db_zone: "Area / Zone",
         ph_shop: "Shop Name *", ph_gross: "Gross Sales", ph_comm: "Commission (1.8% / 4%)", ph_amt: "Amount *", ph_utr_pay: "UTR Number *"
       }
@@ -975,13 +872,12 @@
     let currentUser = null, currentRole = "customer", sellerProfile = null, deliveryProfile = null;
     let allProducts = [], allOrders = [], allSellers = [], deliveryBoys = [], ledgerRows = [], activeCat = "ALL";
     let sellerPayoutRows = [], allPayoutsAdmin = [], categoriesCache = [];
-    let disabledSellerIds = new Set();
-    let adminSellerTypeFilter = "ALL";
+    let disabledSellerIds = new Set(), adminSellerTypeFilter = "ALL";
     let openFolderId = null, selectedPhotoFile = null, cart = JSON.parse(localStorage.getItem("hb_cart") || "[]");
     let pendingAuthAction = null, authBusy = false, editingAddressId = null;
+    let catRequestBusy = false, paymentBusy = false;
 
-    const PAYOUT_META_STORAGE_KEY = "hb_payout_meta_v1";
-    const CATEGORY_STORE_KEY = "hb_categories_v2";
+    const PAYOUT_META_STORAGE_KEY = "hb_payout_meta_v1", CATEGORY_STORE_KEY = "hb_categories_v2";
     const escapeAttr = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const escapeHtml = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const fmtMoney = (n) => { const num = Number(n || 0); return num.toLocaleString("en-IN", { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); };
@@ -993,98 +889,77 @@
     const isDeliveryUser = () => Boolean(currentUser && currentRole === "delivery");
     const isStaffUser = () => isSellerUser() || isAdminUser() || isDeliveryUser();
 
-    /* Bottom Nav visibility: Customer Only */
+    async function runDbAction(promise, okMsg, targetId = "admin-msg") {
+      const res = await promise;
+      const error = res?.error || null;
+      const el = $(targetId);
+      if (el) {
+        el.classList.remove("hidden");
+        el.className = "msg " + (error ? "err" : "ok");
+        el.textContent = error ? error.message : okMsg;
+      }
+      if (error) return { ok: false, data: null, error };
+      return { ok: true, data: res?.data ?? null, error: null };
+    }
+
     function syncBottomNavVisibility() {
-      const nav = document.querySelector(".bottom-nav");
+      const nav = document.querySelector(".bottom-nav"), hideForStaff = isStaffUser();
       if (!nav) return;
-      const hideForStaff = isStaffUser();
       nav.classList.toggle("hidden", hideForStaff);
       document.body.style.paddingBottom = hideForStaff ? "24px" : "";
     }
 
-    /* Flipkart-style 4-step dot tracker */
     function renderOrderDotTracker(o) {
-      const isDelivered = o.status === "delivered";
-      const isOut = Boolean(o.delivery_accepted_by_boy) || ["out_for_delivery", "delivered"].includes(o.status);
-      const isConfirmed = Boolean(o.seller_confirmed) || ["confirmed", "shipped", "out_for_delivery", "delivered"].includes(o.status);
+      const isDelivered = isOrderDelivered(o), isPlaced = isOrderPlaced(o);
+      const isOut = Boolean(o.delivery_accepted_by_boy) || isPlaced || ["out_for_delivery", "delivered"].includes(o.status);
+      const isConfirmed = Boolean(o.seller_confirmed) || isOut || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status);
       const steps = [
         { lbl: "Ordered", done: true, active: !isConfirmed },
         { lbl: "Confirmed", done: isConfirmed, active: isConfirmed && !isOut },
-        { lbl: "Out for Delivery", done: isOut, active: isOut && !isDelivered },
+        { lbl: "Placed / Out", done: isOut, active: isOut && !isDelivered },
         { lbl: "Delivered", done: isDelivered, active: isDelivered }
       ];
-      return `<div class="hb-tracker">${steps.map((s) => `
-        <div class="hb-step ${s.done ? "done" : ""} ${s.active ? "active" : ""}">
-          <span class="dot"></span>
-          <span>${s.lbl}</span>
-        </div>`).join("")}</div>`;
+      return `<div class="hb-tracker">${steps.map((s) => `<div class="hb-step ${s.done ? "done" : ""} ${s.active ? "active" : ""}"><span class="dot"></span><span>${s.lbl}</span></div>`).join("")}</div>`;
     }
 
-    /* Category Registry (Supabase + Local Fallback) */
     function loadCategoriesLocal() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(CATEGORY_STORE_KEY) || "null");
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-      } catch {}
+      try { const parsed = JSON.parse(localStorage.getItem(CATEGORY_STORE_KEY) || "null"); if (Array.isArray(parsed) && parsed.length) return parsed; } catch {}
       localStorage.setItem(CATEGORY_STORE_KEY, JSON.stringify(DEFAULT_CATEGORIES));
       return [...DEFAULT_CATEGORIES];
     }
-    function saveCategoriesLocal(list) {
-      try { localStorage.setItem(CATEGORY_STORE_KEY, JSON.stringify(list)); } catch {}
-    }
+    function saveCategoriesLocal(list) { try { localStorage.setItem(CATEGORY_STORE_KEY, JSON.stringify(list)); } catch {} }
     async function syncCategoriesFromDb() {
       const dbRows = await safeSelect("categories", (q) => q.order("created_at", { ascending: true }));
-      if (dbRows && dbRows.length) {
-        categoriesCache = dbRows;
-        saveCategoriesLocal(dbRows);
-      } else {
-        categoriesCache = loadCategoriesLocal();
-      }
+      if (dbRows && dbRows.length) { categoriesCache = dbRows; saveCategoriesLocal(dbRows); }
+      else categoriesCache = loadCategoriesLocal();
       renderCategoryNavigation();
     }
-    function getCategories() {
-      if (!categoriesCache.length) categoriesCache = loadCategoriesLocal();
-      return categoriesCache;
-    }
-    function getSellerShopType() {
-      return (sellerProfile?.shop_type || "electronics").toLowerCase();
-    }
-    function getActiveApprovedCategoriesForSeller() {
-      const shopType = getSellerShopType();
-      return getCategories().filter((c) => c.status === "approved" && c.enabled !== false && (c.shop_type || "electronics").toLowerCase() === shopType);
-    }
-    function getActiveApprovedCategoriesStorefront() {
-      return getCategories().filter((c) => c.status === "approved" && c.enabled !== false);
-    }
+    function getCategories() { if (!categoriesCache.length) categoriesCache = loadCategoriesLocal(); return categoriesCache; }
+    function getSellerShopType() { return (sellerProfile?.shop_type || "electronics").toLowerCase(); }
+    function getActiveApprovedCategoriesForSeller() { const st = getSellerShopType(); return getCategories().filter((c) => c.status === "approved" && c.enabled !== false && (c.shop_type || "electronics").toLowerCase() === st); }
+    function getActiveApprovedCategoriesStorefront() { return getCategories().filter((c) => c.status === "approved" && c.enabled !== false); }
 
     function renderCategoryNavigation() {
-      const storeCats = getActiveApprovedCategoriesStorefront();
-      const subInner = $("sub-cat-inner");
-      const quickCats = $("quick-cats");
-
+      const prevShowTest = Boolean($("show-test-toggle")?.checked);
+      const storeCats = getActiveApprovedCategoriesStorefront(), subInner = $("sub-cat-inner"), quickCats = $("quick-cats");
       if (subInner) {
         const chips = [`<button class="cat-chip ${activeCat === "ALL" ? "active" : ""}" data-cat="ALL" type="button" onclick="selectCategory('ALL')">${t("cat_all")}</button>`]
           .concat(storeCats.slice(0, 8).map((c) => `<button class="cat-chip ${activeCat === c.name ? "active" : ""}" data-cat="${escapeAttr(c.name)}" type="button" onclick="selectCategory('${escapeAttr(c.name)}')">${escapeHtml(c.label || c.name)}</button>`))
           .concat([`<label style="margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#cbd5e1; white-space:nowrap; cursor:pointer;"><input id="show-test-toggle" type="checkbox" onchange="renderProducts()" /> Test Items</label>`]);
         subInner.innerHTML = chips.join("");
+        if ($("show-test-toggle")) $("show-test-toggle").checked = prevShowTest;
       }
-
       if (quickCats) {
         const tiles = [`<div class="quick-cat-card ${activeCat === "ALL" ? "active" : ""}" data-qcat="ALL" onclick="selectCategory('ALL')"><span class="quick-cat-icon">🛍️</span><span class="quick-cat-lbl">${t("cat_all")}</span></div>`]
-          .concat(storeCats.slice(0, 4).map((c) => `<div class="quick-cat-card ${activeCat === c.name ? "active" : ""}" data-qcat="${escapeAttr(c.name)}" onclick="selectCategory('${escapeAttr(c.name)}')"><span class="quick-cat-icon">${c.icon || "📦"}</span><span class="quick-cat-lbl">${escapeHtml(c.label || c.name)}</span></div>`));
+          .concat(storeCats.slice(0, 4).map((c) => `<div class="quick-cat-card ${activeCat === c.name ? "active" : ""}" data-qcat="${escapeAttr(c.name)}" onclick="selectCategory('${escapeAttr(c.name)}')"><span class="quick-cat-icon">${escapeHtml(c.icon || "📦")}</span><span class="quick-cat-lbl">${escapeHtml(c.label || c.name)}</span></div>`));
         quickCats.innerHTML = tiles.join("");
       }
-
       const pCatSel = $("p-category");
       if (pCatSel) {
-        const sellerCats = getActiveApprovedCategoriesForSeller();
-        const prev = pCatSel.value;
-        pCatSel.innerHTML = sellerCats.length
-          ? sellerCats.map((c) => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.label || c.name)}</option>`).join("")
-          : `<option value="">(एडमिन से कैटेगरी अप्रूव कराएं)</option>`;
+        const sellerCats = getActiveApprovedCategoriesForSeller(), prev = pCatSel.value;
+        pCatSel.innerHTML = sellerCats.length ? sellerCats.map((c) => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.label || c.name)}</option>`).join("") : `<option value="">(एडमिन से कैटेगरी अप्रूव कराएं)</option>`;
         if (prev && [...pCatSel.options].some((o) => o.value === prev)) pCatSel.value = prev;
       }
-
       if ($("seller-shop-type-badge") && isSellerUser()) {
         const st = getSellerShopType();
         $("seller-shop-type-badge").innerHTML = `<span class="badge" style="background:#dbeafe;color:#1e3a8a;">${escapeHtml(SHOP_TYPE_LABELS[st] || st)}</span>`;
@@ -1092,76 +967,67 @@
     }
 
     function renderAdminCategories() {
-      const list = getCategories();
-      const area = $("admin-categories-area");
+      const list = getCategories(), area = $("admin-categories-area");
       if (!area) return;
       area.innerHTML = !list.length ? `<div class="warn-bar">कोई कैटेगरी नहीं है।</div>` : `<table><thead><tr><th>Category</th><th>Shop Type</th><th>Requested By</th><th>Status</th><th>State</th><th>Actions</th></tr></thead><tbody>` + list.map((c) => {
         const enabled = c.enabled !== false;
-        return `<tr>
-          <td><strong>${escapeHtml(c.label || c.name)}</strong> ${c.image_url ? `<img src="${c.image_url}" alt="" style="width:26px;height:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-left:4px;" />` : ""}</td>
-          <td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[c.shop_type] || c.shop_type || "electronics")}</span></td>
-          <td>${escapeHtml(c.requested_by || (c.is_default ? "Default" : "Admin"))}</td>
-          <td><span class="badge" style="background:${c.status === "approved" ? "#dcfce7" : "#fef3c7"};color:#0f1111;">${escapeHtml((c.status || "approved").toUpperCase())}</span></td>
-          <td><span class="badge" style="background:${enabled ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${enabled ? "ON" : "OFF"}</span></td>
-          <td style="display:flex;gap:5px;flex-wrap:wrap;">
-            ${c.status !== "approved" ? `<button class="btn-ok btn-sm" type="button" onclick="adminApproveCategory('${escapeAttr(c.id)}')">Approve</button>` : ""}
-            <button class="btn-muted btn-sm" type="button" onclick="adminToggleCategory('${escapeAttr(c.id)}', ${!enabled})">${enabled ? "Disable" : "Enable"}</button>
-            <button class="btn-danger btn-sm" type="button" onclick="adminDeleteCategory('${escapeAttr(c.id)}')">Delete</button>
-          </td>
-        </tr>`;
+        return `<tr><td><strong>${escapeHtml(c.label || c.name)}</strong></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[c.shop_type] || c.shop_type || "electronics")}</span></td><td>${escapeHtml(c.requested_by || (c.is_default ? "Default" : "Admin"))}</td><td><span class="badge" style="background:${c.status === "approved" ? "#dcfce7" : "#fef3c7"};color:#0f1111;">${escapeHtml((c.status || "approved").toUpperCase())}</span></td><td><span class="badge" style="background:${enabled ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${enabled ? "ON" : "OFF"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;">${c.status !== "approved" ? `<button class="btn-ok btn-sm" type="button" onclick="adminApproveCategory('${escapeAttr(c.id)}')">Approve</button>` : ""}<button class="btn-muted btn-sm" type="button" onclick="adminToggleCategory('${escapeAttr(c.id)}', ${!enabled})">${enabled ? "Disable" : "Enable"}</button><button class="btn-danger btn-sm" type="button" onclick="adminDeleteCategory('${escapeAttr(c.id)}')">Delete</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
 
     window.adminAddCategory = async () => {
-      const name = ($("new-admin-cat-name")?.value || "").trim();
-      const shopType = $("new-admin-cat-type")?.value || "electronics";
+      const name = ($("new-admin-cat-name")?.value || "").trim(), shopType = $("new-admin-cat-type")?.value || "electronics";
       if (!name) return alert("कैटेगरी का नाम डालें।");
       const newCat = { id: "cat_" + Date.now(), name, label: name, icon: "🏷️", shop_type: shopType, status: "approved", enabled: true, is_default: false, requested_by: currentUser?.email || "Admin", image_url: "" };
-      await sb.from("categories").upsert(newCat);
-      categoriesCache = [...getCategories(), newCat];
-      saveCategoriesLocal(categoriesCache);
-      $("new-admin-cat-name").value = "";
-      renderCategoryNavigation(); renderAdminCategories();
+      const res = await runDbAction(sb.from("categories").upsert(newCat), "कैटेगरी जुड़ गई है।");
+      if (!res.ok) return;
+      categoriesCache = [...getCategories(), newCat]; saveCategoriesLocal(categoriesCache);
+      $("new-admin-cat-name").value = ""; renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminApproveCategory = async (id) => {
-      await sb.from("categories").update({ status: "approved", enabled: true }).eq("id", id);
-      categoriesCache = getCategories().map((c) => c.id === id ? { ...c, status: "approved", enabled: true } : c);
-      saveCategoriesLocal(categoriesCache); renderCategoryNavigation(); renderAdminCategories();
+      const res = await runDbAction(sb.from("categories").update({ status: "approved", enabled: true }).eq("id", id), "कैटेगरी अप्रूव हो गई है।");
+      if (!res.ok) return;
+      categoriesCache = getCategories().map((c) => c.id === id ? { ...c, status: "approved", enabled: true } : c); saveCategoriesLocal(categoriesCache);
+      renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminToggleCategory = async (id, enabled) => {
-      await sb.from("categories").update({ enabled }).eq("id", id);
-      categoriesCache = getCategories().map((c) => c.id === id ? { ...c, enabled } : c);
-      saveCategoriesLocal(categoriesCache); renderCategoryNavigation(); renderAdminCategories();
+      const res = await runDbAction(sb.from("categories").update({ enabled }).eq("id", id), enabled ? "कैटेगरी Enabled है।" : "कैटेगरी Disabled है।");
+      if (!res.ok) return;
+      categoriesCache = getCategories().map((c) => c.id === id ? { ...c, enabled } : c); saveCategoriesLocal(categoriesCache);
+      renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminDeleteCategory = async (id) => {
       if (!confirm("क्या आप इस कैटेगरी को डिलीट करना चाहते हैं?")) return;
-      await sb.from("categories").delete().eq("id", id);
-      categoriesCache = getCategories().filter((c) => c.id !== id);
-      saveCategoriesLocal(categoriesCache); renderCategoryNavigation(); renderAdminCategories();
+      const res = await runDbAction(sb.from("categories").delete().eq("id", id), "कैटेगरी डिलीट हो गई है।");
+      if (!res.ok) return;
+      categoriesCache = getCategories().filter((c) => c.id !== id); saveCategoriesLocal(categoriesCache);
+      renderCategoryNavigation(); renderAdminCategories();
     };
-
     window.openCategoryRequestModal = () => {
+      catRequestBusy = false;
+      if ($("submit-cat-req-btn")) $("submit-cat-req-btn").disabled = false;
       $("req-cat-name").value = ""; $("req-cat-photo").value = ""; $("req-cat-msg").classList.add("hidden");
-      $("req-cat-type").value = getSellerShopType();
-      $("cat-request-modal").classList.remove("hidden");
+      $("req-cat-type").value = getSellerShopType(); $("cat-request-modal").classList.remove("hidden");
     };
     window.submitCategoryRequest = async () => {
-      const name = ($("req-cat-name")?.value || "").trim();
-      const shopType = $("req-cat-type")?.value || getSellerShopType();
-      const file = $("req-cat-photo")?.files?.[0];
-      const msg = $("req-cat-msg");
+      if (catRequestBusy) return;
+      const name = ($("req-cat-name")?.value || "").trim(), shopType = $("req-cat-type")?.value || getSellerShopType(), file = $("req-cat-photo")?.files?.[0], msg = $("req-cat-msg"), btn = $("submit-cat-req-btn");
       if (!name) { msg.className = "msg err"; msg.classList.remove("hidden"); msg.textContent = "कैटेगरी का नाम ज़रूरी है।"; return; }
+      catRequestBusy = true; if (btn) btn.disabled = true;
       const saveReq = async (imageUrl) => {
-        const reqObj = { id: "cat_req_" + Date.now(), name, label: name, icon: "🆕", shop_type: shopType, status: "pending", enabled: false, is_default: false, requested_by: currentUser?.email || "Seller", image_url: imageUrl || "" };
-        await sb.from("categories").upsert(reqObj);
-        categoriesCache = [...getCategories(), reqObj];
-        saveCategoriesLocal(categoriesCache);
-        msg.className = "msg ok"; msg.classList.remove("hidden"); msg.textContent = "अप्रूवल के लिए भेज दिया गया है!";
+        try {
+          const reqObj = { id: "cat_req_" + Date.now(), name, label: name, icon: "🆕", shop_type: shopType, status: "pending", enabled: false, is_default: false, requested_by: currentUser?.email || "Seller", image_url: imageUrl || "" };
+          const res = await runDbAction(sb.from("categories").upsert(reqObj), "अप्रूवल के लिए भेज दिया गया है!", "req-cat-msg");
+          if (res.ok) { categoriesCache = [...getCategories(), reqObj]; saveCategoriesLocal(categoriesCache); }
+        } finally { catRequestBusy = false; if (btn) btn.disabled = false; }
       };
-      if (file) { const r = new FileReader(); r.onload = () => saveReq(String(r.result || "")); r.readAsDataURL(file); }
-      else await saveReq("");
+      if (file) {
+        const r = new FileReader();
+        r.onload = () => saveReq(String(r.result || ""));
+        r.onerror = () => { catRequestBusy = false; if (btn) btn.disabled = false; msg.className = "msg err"; msg.classList.remove("hidden"); msg.textContent = "फ़ोटो पढ़ने में समस्या आई।"; };
+        r.readAsDataURL(file);
+      } else await saveReq("");
     };
-
     window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
     window.openAdminCategoriesFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-categories-section")?.scrollIntoView({ behavior: "smooth" }); };
     window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
@@ -1169,13 +1035,12 @@
     function computeCartTotal() { return cart.reduce((s, x) => s + Math.max(0, Number(x.price || 0)) * Math.max(1, Number(x.qty || 1)), 0); }
     function loadPayoutMetaMap() { try { return JSON.parse(localStorage.getItem(PAYOUT_META_STORAGE_KEY) || "{}") || {}; } catch { return {}; } }
     function savePayoutMeta(key, meta) { const map = loadPayoutMetaMap(); map[key] = meta; try { localStorage.setItem(PAYOUT_META_STORAGE_KEY, JSON.stringify(map)); } catch {} }
-    function getPayoutPeriodAndUtr(r) { const map = loadPayoutMetaMap(); const key = r.id ? String(r.id) : `${r.seller_id || ""}_${r.paid_at || ""}_${r.utr_number || ""}`; const localMeta = map[key] || {}; return { periodFrom: r.period_from || localMeta.periodFrom || "", periodTo: r.period_to || localMeta.periodTo || "", utr: r.utr_number || localMeta.utr || "-" }; }
+    function getPayoutPeriodAndUtr(r) { const map = loadPayoutMetaMap(), key = r.id ? String(r.id) : `${r.seller_id || ""}_${r.paid_at || ""}_${r.utr_number || ""}`, localMeta = map[key] || {}; return { periodFrom: r.period_from || localMeta.periodFrom || "", periodTo: r.period_to || localMeta.periodTo || "", utr: r.utr_number || localMeta.utr || "-" }; }
 
     function filterOrdersByMode(orders, mode, fromStr, toStr) {
       if (mode === "ALL") return orders;
       if (mode === "CUSTOM") {
-        const fromTs = fromStr ? new Date(fromStr + "T00:00:00").getTime() : null;
-        const toTs = toStr ? new Date(toStr + "T23:59:59").getTime() : null;
+        const fromTs = fromStr ? new Date(fromStr + "T00:00:00").getTime() : null, toTs = toStr ? new Date(toStr + "T23:59:59").getTime() : null;
         return orders.filter((o) => { const ts = new Date(o.created_at || o.paid_at || 0).getTime(); if (!Number.isFinite(ts)) return false; if (fromTs && ts < fromTs) return false; if (toTs && ts > toTs) return false; return true; });
       }
       const days = Number(mode || 7), cutoff = Date.now() - days * 86400000;
@@ -1188,15 +1053,13 @@
     };
 
     window.exportAdminPayoutsCsv = () => {
-      const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "Commission (1.8%/4%)", "Net Payout", "UTR Number", "Paid Date"];
-      const lines = [headers.join(",")];
+      const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "Commission (1.8%/4%)", "Net Payout", "UTR Number", "Paid Date"], lines = [headers.join(",")];
       ledgerRows.forEach((r) => {
         if (!r.payouts?.length) lines.push([`"${r.shop_name}"`, "", "", r.gross_sales, r.commission_amount, r.paid_out, "", ""].join(","));
         else r.payouts.forEach((p) => { const m = getPayoutPeriodAndUtr(p); lines.push([`"${r.shop_name}"`, m.periodFrom, m.periodTo, p.gross_sales || r.gross_sales, p.commission_amount || r.commission_amount, p.payout_amount, `"${m.utr}"`, (p.paid_at || "").slice(0, 10)].join(",")); });
       });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = "hilauli-bazaar-payouts.csv"; a.click(); URL.revokeObjectURL(url);
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "hilauli-bazaar-payouts.csv"; a.click(); URL.revokeObjectURL(url);
     };
 
     function applyTranslations() {
@@ -1209,8 +1072,7 @@
       const phMap = {
         "search-input": "search", "c-name": "ph_name", "c-phone": "ph_phone", "c-alt-phone": "ph_alt_phone",
         "c-district": "ph_district", "c-pincode": "ph_pincode", "c-address": "ph_address",
-        "email": "ph_email", "otp": "ph_otp", "quick-prod-name": "ph_prod_name", "quick-serial-no": "ph_serial",
-        "p-title": "ph_prod_name", "p-model": "ph_model", "p-price": "ph_price", "p-stock": "ph_stock", "p-desc": "ph_desc",
+        "email": "ph_email", "otp": "ph_otp", "p-title": "search", "p-model": "ph_model", "p-price": "ph_price", "p-stock": "ph_stock", "p-desc": "ph_desc",
         "db-name": "ph_db_name", "db-email": "ph_db_email", "db-phone": "ph_db_phone", "db-zone": "ph_db_zone",
         "pay-seller-name": "ph_shop", "pay-gross": "ph_gross", "pay-commission": "ph_comm", "pay-amount": "ph_amt", "pay-utr": "ph_utr_pay"
       };
@@ -1231,7 +1093,6 @@
     window.setLanguage = async (lang) => { currentLang = lang === "en" ? "en" : "hi"; localStorage.setItem("hb_lang", currentLang); applyTranslations(); await refreshVisibleViewsForLang(); };
     async function safeSelect(table, builderFn) { try { let q = sb.from(table).select("*"); if (builderFn) q = builderFn(q); const { data, error } = await q; if (error) return []; return data || []; } catch { return []; } }
 
-    /* Address book */
     function addrBookKey() { const email = (currentUser?.email || "").trim().toLowerCase(); return email ? "hb_addrbook_email_" + email : "hb_addrbook_guest"; }
     function loadAddressBook() { let book = { selectedId: null, addresses: [] }; try { const raw = JSON.parse(localStorage.getItem(addrBookKey()) || "null"); if (raw && Array.isArray(raw.addresses)) book = raw; } catch {} return book; }
     function saveAddressBook(book) { localStorage.setItem(addrBookKey(), JSON.stringify(book)); }
@@ -1334,20 +1195,10 @@
     $("dismiss-congrats").onclick = async () => { $("congrats-banner").classList.add("hidden"); if (sellerProfile) { await sb.from("seller_profiles").update({ congrats_seen: true }).eq("user_id", currentUser.id); sellerProfile.congrats_seen = true; } };
 
     async function loadProducts() {
-      const [prods, sellers] = await Promise.all([
-        safeSelect("products", (q) => q.order("created_at", { ascending: false })),
-        safeSelect("seller_profiles")
-      ]);
-      allProducts = prods;
-      allSellers = sellers;
-      disabledSellerIds = new Set(
-        sellers
-          .filter((s) => Boolean(s.disabled) || s.status === "rejected")
-          .map((s) => s.user_id)
-          .filter(Boolean)
-      );
-      syncProductDatalist();
-      renderProducts();
+      const [prods, sellers] = await Promise.all([safeSelect("products", (q) => q.order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
+      allProducts = prods; allSellers = sellers;
+      disabledSellerIds = new Set(sellers.filter((s) => Boolean(s.disabled) || s.status === "rejected").map((s) => s.user_id).filter(Boolean));
+      syncProductDatalist(); renderProducts();
     }
 
     function renderProducts() {
@@ -1367,11 +1218,12 @@
       $("product-grid").innerHTML = !rows.length ? `<div class="card">${t("no_products")}</div>` : rows.map((p) => {
         const out = Number(p.stock ?? 1) <= 0, price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0, discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const specClean = (p.spec_value ? `${escapeHtml(p.spec_value)} ${escapeHtml(p.spec_unit || "")}` : "").trim();
-        return `<div class="prod"><div><div class="prod-img-wrap">${hasDisc ? `<span class="disc-pill">${discPct}% OFF</span>` : ""}<img src="${p.image_url || "https://via.placeholder.com/300x160?text=Hilauli+Bazaar"}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title">${escapeHtml(p.title)}</div><div class="prod-rating">★ 4.5 <span style="color:var(--muted);font-weight:500;">(Trusted)</span></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${p.id}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${p.id}')">${t("buy_now")}</button></div></div>`;
+        const imgSrc = safeImgSrc(p.image_url, "https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
+        return `<div class="prod"><div><div class="prod-img-wrap">${hasDisc ? `<span class="disc-pill">${discPct}% OFF</span>` : ""}<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title">${escapeHtml(p.title)}</div><div class="prod-rating">★ 4.5 <span style="color:var(--muted);font-weight:500;">(Trusted)</span></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${escapeAttr(p.id)}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${escapeAttr(p.id)}')">${t("buy_now")}</button></div></div>`;
       }).join("");
     }
 
-    function pushProductToCart(id) { const p = allProducts.find((x) => x.id === id); if (!p) return; const maxStock = Math.max(1, Number(p.stock ?? 99)), item = cart.find((x) => x.id === id); if (item) { item.max_stock = maxStock; item.seller_id = p.seller_id || item.seller_id || null; if (item.qty < maxStock) item.qty += 1; } else cart.push({ id: p.id, seller_id: p.seller_id || null, title: p.title, model_number: p.model_number || "", price: Number(p.price || 0), qty: 1, max_stock: maxStock }); saveCart(); }
+    function pushProductToCart(id) { const p = allProducts.find((x) => x.id === id); if (!p) return; const maxStock = Math.max(1, Number(p.stock ?? 99)), item = cart.find((x) => x.id === id); if (item) { item.max_stock = maxStock; item.seller_id = p.seller_id || item.seller_id || null; item.model_number = p.model_number || item.model_number || ""; if (item.qty < maxStock) item.qty += 1; } else cart.push({ id: p.id, seller_id: p.seller_id || null, title: p.title, model_number: p.model_number || "", price: Number(p.price || 0), qty: 1, max_stock: maxStock }); saveCart(); }
     window.addToCart = (id) => { pushProductToCart(id); renderCart(); alert(t("added_to_cart")); };
     window.buyNowGate = (id) => { pushProductToCart(id); if (!currentUser) { pendingAuthAction = () => showView("cart"); $("login-modal").classList.remove("hidden"); return; } showView("cart"); };
     window.changeQty = async (i, d) => { const item = cart[i]; if (!item) return; const n = Number(item.qty || 1) + d; if (n <= 0) { cart.splice(i, 1); saveCart(); if (!cart.length) { await redirectToRoleHome(); return; } } else { item.qty = Math.min(Math.max(1, Number(item.max_stock || 99)), n); saveCart(); } renderCart(); };
@@ -1391,40 +1243,19 @@
     async function createOrderRecord({ paymentRef }) {
       const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
       const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
+      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
       const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null, sellerObj = sellers.find((s) => s.user_id === orderSellerId);
       const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
       const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
 
       const { data: insertedOrder, error } = await sb.from("orders").insert({
-        order_code: inv,
-        title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
-        seller_id: orderSellerId,
-        product_id: validProductId,
-        customer_id: currentUser.id,
-        customer_email: currentUser.email || null,
-        customer_name: addr.name,
-        customer_phone: addr.phone,
-        customer_alt_phone: addr.alt_phone,
-        customer_pincode: addr.pincode,
-        customer_address: fullAddressText,
-        items: enrichedItems,
-        total,
-        amount: total,
-        invoice_number: inv,
-        tracking_id: null,
-        delivery_otp: null,
-        delivery_accepted_by_boy: false,
-        delivery_mode: "self_delivery",
-        commission_rate: COMMISSION_SELF_DELIVERY,
-        seller_confirmed: false,
-        delivery_confirmed_by_admin: false,
-        delivery_approval_status: "none",
-        stock_deducted: false,
-        payment_status: "razorpay_paid",
-        customer_utr: paymentRef,
-        razorpay_payment_id: paymentRef,
-        status: "paid_pending_webhook"
+        order_code: inv, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
+        seller_id: orderSellerId, product_id: validProductId, customer_id: currentUser.id, customer_email: currentUser.email || null,
+        customer_name: addr.name, customer_phone: addr.phone, customer_alt_phone: addr.alt_phone, customer_pincode: addr.pincode, customer_address: fullAddressText,
+        items: enrichedItems, total, amount: total, invoice_number: inv, tracking_id: null, delivery_otp: null,
+        delivery_accepted_by_boy: false, delivery_mode: "self_delivery", commission_rate: COMMISSION_SELF_DELIVERY,
+        seller_confirmed: false, order_placed: false, delivery_confirmed_by_admin: false, delivery_approval_status: "none",
+        stock_deducted: false, payment_status: "razorpay_paid", customer_utr: paymentRef, razorpay_payment_id: paymentRef, status: "paid_pending_webhook"
       }).select().maybeSingle();
 
       if (error) return { error };
@@ -1436,107 +1267,98 @@
     }
 
     $("pay-razorpay-btn").onclick = () => {
-      const m = $("payment-msg");
+      const m = $("payment-msg"), btn = $("pay-razorpay-btn");
+      if (paymentBusy) return;
       if (!currentUser) { pendingAuthAction = () => $("pay-razorpay-btn").click(); $("login-modal").classList.remove("hidden"); return; }
       const addr = getActiveAddress(); if (!hasCompleteAddress(addr)) { showView("cart"); renderAddressBookUI(true); return; }
       const total = computeCartTotal(); if (!cart.length || total <= 0) return alert("कार्ट खाली है।");
       if (typeof window.Razorpay !== "function") { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay SDK लोड नहीं हुआ।"; return; }
+      paymentBusy = true; btn.disabled = true;
       const refOrderId = "HB_RZP_" + Date.now();
       const rzp = new window.Razorpay({
         key: RAZORPAY_KEY_ID, amount: Math.round(total * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
         notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
         prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
         handler: async function (response) {
-          const payId = response.razorpay_payment_id || refOrderId, res = await createOrderRecord({ paymentRef: payId });
-          m.classList.remove("hidden");
-          if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-          m.className = "msg ok"; m.textContent = `Razorpay Payment Success (${payId})! Invoice: ${res.inv}`;
-          await loadProducts(); showView("orders");
+          try {
+            const payId = response.razorpay_payment_id || refOrderId, res = await createOrderRecord({ paymentRef: payId });
+            m.classList.remove("hidden");
+            if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+            m.className = "msg ok"; m.textContent = `Razorpay Payment Success (${payId})! Invoice: ${res.inv}`;
+            await loadProducts(); showView("orders");
+          } finally { paymentBusy = false; btn.disabled = false; }
         },
-        modal: { ondismiss: function () { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "पेमेंट विंडो बंद कर दी गई।"; } }
+        modal: { ondismiss: function () { paymentBusy = false; btn.disabled = false; m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "पेमेंट विंडो बंद कर दी गई।"; } }
       });
-      rzp.on("payment.failed", function (resp) { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again"); });
+      rzp.on("payment.failed", function (resp) { paymentBusy = false; btn.disabled = false; m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again"); });
       rzp.open();
     };
 
     function extractOrderMeta(o) { const first = (o.items || [])[0] || {}, dm = first.delivery_meta || {}; return { name: o.customer_name || dm.name || o.customer_email || "-", phone: o.customer_phone || dm.phone || "-", altPhone: o.customer_alt_phone || dm.alt_phone || "-", district: dm.district || "-", pincode: o.customer_pincode || dm.pincode || "-", address: o.customer_address || dm.address || "-", utr: o.customer_utr || o.razorpay_payment_id || first.razorpay_payment_id || "-" }; }
     function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => s.user_id === sid) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (sid === currentUser?.id ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
-    const getOrderStageLabel = (o) => o.status === "delivered" ? "Delivered" : (o.delivery_accepted_by_boy || o.status === "out_for_delivery") ? "Out for Delivery" : (o.seller_confirmed || o.status === "confirmed") ? "Confirmed" : o.status === "paid_pending_webhook" ? "Paid (Syncing)" : "Ordered";
+    const getOrderStageLabel = (o) => isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : o.seller_confirmed ? "Confirmed" : o.status === "paid_pending_webhook" ? "Paid (Syncing)" : "Ordered";
 
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allOrders = orders; allSellers = sellers;
       $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : allOrders.map((o) => {
-        const meta = extractOrderMeta(o);
-        const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp);
-        const modeLbl = (o.delivery_mode === "admin_delivery" || o.assigned_delivery_email) ? "Delivery Boy (4%)" : "Self Delivery (1.8%)";
-        return `<div class="card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <div><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Razorpay: <strong>${escapeHtml(meta.utr)}</strong> • <span class="badge">${escapeHtml(modeLbl)}</span></div>
-            <div><strong>₹${fmtMoney(o.total)}</strong> • <button class="btn-sm" type="button" onclick="openInvoice('${o.id}','invoice-box', false)">${t("print_pdf")}</button></div>
-          </div>
-          ${renderOrderDotTracker(o)}
-          <div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;">
-            <span>Tracking ID: <strong>${escapeHtml(o.tracking_id || "Pending Confirm")}</strong></span>
-            <span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">Accept होने पर जनरेट होगा</span>`}</span>
-          </div>
-        </div>`;
+        const meta = extractOrderMeta(o), otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !isOrderDelivered(o)), modeLbl = getOrderDeliveryMode(o) === "admin_delivery" ? "Delivery Boy (4%)" : "Self Delivery (1.8%)";
+        return `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • <span class="badge">${getOrderStageLabel(o)}</span> • <span class="badge">${escapeHtml(modeLbl)}</span></div><div><strong>₹${fmtMoney(o.total)}</strong> • <button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button></div></div>${renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>Razorpay: <strong>${escapeHtml(meta.utr)}</strong></span><span>Tracking ID: <strong>${escapeHtml(o.tracking_id || "Pending Confirm")}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${isOrderDelivered(o) ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span></div></div>`;
       }).join("");
     }
 
     function buildInvoiceHtml(o, sellerOnly, targetId) {
-      const serials = o.serial_numbers || {}, items = sellerOnly ? (o.items || []).filter(isItemForSeller) : (o.items || []);
-      const itemsHtml = items.map((it, idx) => `<tr><td>${escapeHtml(it.title)}</td><td>${escapeHtml(it.model_number || "-")}</td><td>${escapeHtml(serials[`${it.id}_${idx}`] || "-")}</td><td>${it.qty}</td><td>₹${fmtMoney(Number(it.price || 0) * Number(it.qty || 1))}</td></tr>`).join("");
+      const serials = o.serial_numbers || {}, rawItems = o.items || [], matched = sellerOnly ? rawItems.filter(isItemForSeller) : rawItems;
+      const items = (sellerOnly && !matched.length) ? rawItems : matched;
+      const itemsHtml = items.map((it, idx) => {
+        const prod = allProducts.find((p) => p.id === it.id), modelNo = it.model_number || prod?.model_number || "-";
+        return `<tr><td>${escapeHtml(it.title)}</td><td>${escapeHtml(modelNo)}</td><td>${escapeHtml(serials[`${it.id}_${idx}`] || "-")}</td><td>${it.qty}</td><td>₹${fmtMoney(Number(it.price || 0) * Number(it.qty || 1))}</td></tr>`;
+      }).join("");
       const sumTotal = sellerOnly ? items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) : Number(o.total || 0);
       const invNo = escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8)), invDate = fmtDate(o.created_at), sellerInfo = getSellerInfoForOrder(o), trackingText = o.tracking_id ? escapeHtml(o.tracking_id) : "-";
       const sellerBlock = `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("seller_details")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}<br/>${t("gst")}: ${escapeHtml(sellerInfo.gst_number)}</div><div class="invoice-box-card"><strong>${t("if_return")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("address")}: ${escapeHtml(sellerInfo.address)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}</div></div>`;
-      const meta = extractOrderMeta(o);
-      const dbBlock = o.assigned_delivery_email ? `<br/>${t("delivery_boy_info")}: <strong>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</strong> (${escapeHtml(o.assigned_delivery_phone || "-")})` : "";
-      const otpShow = (o.delivery_accepted_by_boy && o.delivery_otp) ? escapeHtml(o.delivery_otp) : "Pending Accept";
+      const meta = extractOrderMeta(o), dbBlock = o.assigned_delivery_email ? `<br/>${t("delivery_boy_info")}: <strong>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</strong> (${escapeHtml(o.assigned_delivery_phone || "-")})` : "", otpShow = (o.delivery_accepted_by_boy && o.delivery_otp) ? escapeHtml(o.delivery_otp) : "Pending Accept";
       const customerBlock = sellerOnly ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>` : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${otpShow}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
       return `<div class="invoice-sheet"><div class="invoice-top"><div><div class="invoice-brand-mark">${t("inv_brand")}</div><div style="font-size:12.5px;color:var(--muted);">${invNo} • ${invDate}</div></div><div class="no-print"><button type="button" onclick="printInvoiceBox('${targetId}')">${t("print_pdf")}</button></div></div>${sellerBlock}${customerBlock}<table><thead><tr><th>${t("product")}</th><th>${t("model")}</th><th>${t("serial")}</th><th>${t("qty")}</th><th>${t("amount")}</th></tr></thead><tbody>${itemsHtml || `<tr><td colspan="5">-</td></tr>`}</tbody></table><div class="invoice-footer-track"><div><strong>${t("tracking_id")}:</strong> ${trackingText}</div><div><strong>${t("grand_total")}: ₹${fmtMoney(sumTotal)}</strong></div></div></div>`;
     }
-    window.printInvoiceBox = (boxId) => { const box = $(boxId); if (!box || !box.innerHTML.trim()) return; const sheet = box.querySelector(".invoice-sheet"), clone = sheet ? sheet.cloneNode(true) : box.cloneNode(true); clone.querySelectorAll(".no-print").forEach((el) => el.remove()); const w = window.open("", "_blank", "width=820,height=900"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}</style></head><body>${clone.outerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`); w.document.close(); return; } window.print(); };
+    window.printInvoiceBox = (boxId) => {
+      const box = $(boxId); if (!box || !box.innerHTML.trim()) return;
+      const sheet = box.querySelector(".invoice-sheet") || box;
+      const w = window.open("", "_blank", "width=820,height=900");
+      if (w) {
+        const clone = sheet.cloneNode(true);
+        clone.querySelectorAll(".no-print").forEach((el) => el.remove());
+        w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}</style></head><body>${clone.outerHTML}</body></html>`);
+        w.document.close();
+        w.onload = () => setTimeout(() => { w.print(); w.close(); }, 250);
+        return;
+      }
+      sheet.classList.add("print-invoice-only");
+      window.print();
+      sheet.classList.remove("print-invoice-only");
+    };
     window.openInvoice = (orderId, targetId, sellerOnly = false) => { const o = allOrders.find((x) => x.id === orderId); if (!o) return; const box = $(targetId); box.classList.remove("hidden"); box.innerHTML = buildInvoiceHtml(o, sellerOnly, targetId); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
 
-    // Delivery Boy Dashboard (Accept Out for Delivery -> Generate OTP)
     async function renderDeliveryDashboard() {
       const myEmail = (currentUser?.email || "").trim().toLowerCase(), orders = await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
       allOrders = orders;
       const mine = orders.filter((o) => (o.assigned_delivery_email || "").trim().toLowerCase() === myEmail), todayStr = new Date().toISOString().slice(0, 10);
       $("del-today-count").textContent = mine.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).length;
-      $("del-pending-count").textContent = mine.filter((o) => o.status !== "delivered").length;
-      $("del-done-count").textContent = mine.filter((o) => o.status === "delivered").length;
+      $("del-pending-count").textContent = mine.filter((o) => !isOrderDelivered(o)).length;
+      $("del-done-count").textContent = mine.filter((o) => isOrderDelivered(o)).length;
       $("delivery-orders-area").innerHTML = !mine.length ? `<div class="warn-bar">No orders for ${escapeHtml(myEmail)}.</div>` : mine.map((o) => {
-        const meta = extractOrderMeta(o), done = o.status === "delivered", accepted = Boolean(o.delivery_accepted_by_boy);
-        return `<div class="card">
-          <strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span>
-          <p>${escapeHtml(meta.name)} (${escapeHtml(meta.phone)}) — ${escapeHtml(meta.address)}</p>
-          ${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `
-            <button class="btn-amz" type="button" onclick="acceptOutForDelivery('${o.id}')">Accept Out for Delivery (Generate OTP)</button>
-          ` : `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <input id="del-otp-${o.id}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" />
-              <button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${o.id}')">Verify & Deliver</button>
-            </div>
-          `}
-        </div>`;
+        const meta = extractOrderMeta(o), done = isOrderDelivered(o), accepted = Boolean(o.delivery_accepted_by_boy);
+        return `<div class="card"><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span><p>${escapeHtml(meta.name)} (${escapeHtml(meta.phone)}) — ${escapeHtml(meta.address)}</p>${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `<button class="btn-amz" type="button" onclick="acceptOutForDelivery('${escapeAttr(o.id)}')">Accept Out for Delivery (Generate OTP)</button>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="del-otp-${escapeAttr(o.id)}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" /><button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${escapeAttr(o.id)}')">Verify & Deliver</button></div>`}</div>`;
       }).join("");
     }
     $("refresh-delivery-btn").onclick = () => renderDeliveryDashboard();
 
     window.acceptOutForDelivery = async (orderId) => {
-      const otp = genDeliveryOtp();
-      const o = allOrders.find((x) => x.id === orderId);
-      const { error } = await sb.from("orders").update({
-        delivery_accepted_by_boy: true,
-        delivery_otp: otp,
-        status: "out_for_delivery"
-      }).eq("id", orderId);
-      const msg = $("delivery-msg"); msg.classList.remove("hidden");
-      if (error) { msg.className = "msg err"; msg.textContent = error.message; return; }
+      const otp = genDeliveryOtp(), o = allOrders.find((x) => x.id === orderId);
+      const res = await runDbAction(sb.from("orders").update({ delivery_accepted_by_boy: true, delivery_otp: otp, status: "out_for_delivery" }).eq("id", orderId), "Out for Delivery accepted! OTP कस्टमर को भेज दिया गया है।", "delivery-msg");
+      if (!res.ok) return;
+      saveWorkflowMeta(orderId, { order_placed: true });
       await triggerEmailNotification({ type: "order_otp_customer", invoice: o?.invoice_number || orderId, delivery_otp: otp, customer_email: o?.customer_email || null, total: o?.total || 0 });
-      msg.className = "msg ok"; msg.textContent = "Out for Delivery accepted! OTP कस्टमर को भेज दिया गया है।";
       await renderDeliveryDashboard();
     };
 
@@ -1544,12 +1366,10 @@
       const entered = ($("del-otp-" + orderId)?.value || "").trim(), orders = await safeSelect("orders", (q) => q.eq("id", orderId)), o = orders[0], msg = $("delivery-msg");
       msg.classList.remove("hidden");
       if (!o || entered !== String(o.delivery_otp || "").trim()) { msg.className = "msg err"; msg.textContent = "Invalid OTP"; return; }
-      const { error } = await sb.from("orders").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", orderId);
-      msg.className = "msg " + (error ? "err" : "ok"); msg.textContent = error ? error.message : "Delivered!";
-      if (!error) await renderDeliveryDashboard();
+      const res = await runDbAction(sb.from("orders").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", orderId), "Delivered!", "delivery-msg");
+      if (res.ok) { saveWorkflowMeta(orderId, { delivered: true }); await renderDeliveryDashboard(); }
     };
 
-    // Seller Reg & Dashboard
     function renderSellerRegView() {
       const status = sellerProfile?.status || "none";
       $("reg-pending-box").classList.toggle("hidden", status !== "pending");
@@ -1561,261 +1381,207 @@
     $("submit-reg-btn").onclick = async () => {
       const shopType = $("k-shop-type").value || "electronics";
       const payload = { user_id: currentUser.id, shop_type: shopType, owner_name: $("k-owner").value.trim(), shop_name: $("k-shop").value.trim(), address: $("k-address").value.trim(), phone: $("k-phone").value.trim(), email: $("k-email").value.trim() || currentUser.email, gst_number: $("k-gst").value.trim(), account_holder: $("k-holder").value.trim(), account_number: $("k-acc").value.trim(), ifsc_code: $("k-ifsc").value.trim().toUpperCase(), status: "pending", verified: false, disabled: false, congrats_seen: false };
-      const { error } = await sb.from("seller_profiles").upsert(payload);
-      const m = $("reg-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "रजिस्ट्रेशन सबमिट हो गया!";
-      if (!error) { sellerProfile = payload; renderSellerRegView(); }
+      const res = await runDbAction(sb.from("seller_profiles").upsert(payload), "रजिस्ट्रेशन सबमिट हो गया!", "reg-msg");
+      if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
     const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
-      const myOrdersAll = allOrders.filter((o) => (o.items || []).some(isItemForSeller));
-      const filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
-      const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-      const commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2);
-      const netPayable = +(gross - commission).toFixed(2);
-      const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
-      const filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr);
-      const paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
+      const myOrdersAll = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0), commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2), netPayable = +(gross - commission).toFixed(2);
+      const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0), filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr), paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
       $("seller-payout-kpis").innerHTML = `<div class="kpi"><small>कुल सेल</small><strong>₹${fmtMoney(gross)}</strong></div><div class="kpi"><small>कमीशन (1.8% / 4%)</small><strong>-₹${fmtMoney(commission)}</strong></div><div class="kpi"><small>नेट पेआउट</small><strong>₹${fmtMoney(netPayable)}</strong></div><div class="kpi"><small>बकाया जमा</small><strong style="color:var(--ok);">₹${fmtMoney(pendingWithAdmin)}</strong></div>`;
       const rowsToShow = mode === "ALL" ? sellerPayoutRows : filteredPayouts;
       $("seller-payouts-area").innerHTML = !rowsToShow.length ? `<div class="warn-bar">इस अवधि में कोई पेआउट रिकॉर्ड नहीं मिला। (कुल प्राप्त: ₹${fmtMoney(totalPaidAllTime)})</div>` : `<table><thead><tr><th>अवधि</th><th>Gross</th><th>Commission</th><th>आया हुआ रुपया</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + rowsToShow.map((r) => { const meta = getPayoutPeriodAndUtr(r); return `<tr><td>${escapeHtml(meta.periodFrom || "-")} से ${escapeHtml(meta.periodTo || "-")}</td><td>₹${fmtMoney(r.gross_sales)}</td><td>₹${fmtMoney(r.commission_amount)}</td><td style="color:var(--ok);"><strong>₹${fmtMoney(r.payout_amount)}</strong></td><td><span class="utr-pill">${escapeHtml(meta.utr)}</span></td><td>${escapeHtml((r.paid_at || "").slice(0, 10))}</td></tr>`; }).join("") + `</tbody></table>`;
     };
 
+    function getOrderModelSummary(o) { const models = (o.items || []).map((it) => { const prod = allProducts.find((p) => p.id === it.id); return it.model_number || prod?.model_number || "-"; }); return [...new Set(models)].join(", ") || "-"; }
+
     async function renderSellerDashboard() {
       await syncCategoriesFromDb();
-      const [orders, payoutRows, sellers, dBoys] = await Promise.all([
-        safeSelect("orders", (q) => q.order("created_at", { ascending: false })),
-        safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })),
-        safeSelect("seller_profiles"),
-        safeSelect("delivery_boys", (q) => q.eq("active", true))
-      ]);
+      const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
-      const myOrders = allOrders.filter((o) => (o.items || []).some(isItemForSeller));
-      const mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
-      const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0);
-      const paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
+      const myOrders = allOrders.filter((o) => (o.items || []).some(isItemForSeller)), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
+      const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
+      const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
       $("kpi-remaining-qty").textContent = mineProds.reduce((s, p) => s + Number(p.stock || 0), 0); $("kpi-received-payout").textContent = "₹" + fmtMoney(paid);
 
-      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Model</th><th>Unit</th><th>Stock</th><th>Update / Delete</th></tr></thead><tbody>` + mineProds.map((p) => `<tr>
-        <td>${escapeHtml(p.title)}</td>
-        <td>${escapeHtml(p.model_number || "-")}</td>
-        <td>${escapeHtml(p.spec_unit || "-")}</td>
-        <td><strong>${p.stock}</strong></td>
-        <td style="display:flex;gap:5px;align-items:center;">
-          <input id="stk-${p.id}" type="number" value="${p.stock}" style="width:72px;" />
-          <button class="btn-sm" type="button" onclick="updateStock('${p.id}')">Save</button>
-          <button class="btn-danger btn-sm" type="button" onclick="deleteSellerProduct('${p.id}')">Delete</button>
-        </td>
-      </tr>`).join("") + `</tbody></table>`;
-
+      $("seller-inventory-area").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Model</th><th>Unit</th><th>Stock</th><th>Update / Delete</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.model_number || "-")}</td><td>${escapeHtml(p.spec_unit || "-")}</td><td><strong>${p.stock}</strong></td><td style="display:flex;gap:5px;align-items:center;"><input id="stk-${escapeAttr(p.id)}" type="number" value="${p.stock}" style="width:72px;" /><button class="btn-sm" type="button" onclick="updateStock('${escapeAttr(p.id)}')">Save</button><button class="btn-danger btn-sm" type="button" onclick="deleteSellerProduct('${escapeAttr(p.id)}')">Delete</button></td></tr>`).join("") + `</tbody></table>`;
       renderSellerPayoutsSection();
       $("stab-products").innerHTML = `<table><thead><tr><th>${t("product")}</th><th>Category</th><th>Unit</th><th>Price</th><th>MRP</th><th>Stock</th></tr></thead><tbody>` + mineProds.map((p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.category || "-")}</td><td>${escapeHtml(p.spec_unit || "-")}</td><td>₹${fmtMoney(p.price)}</td><td>₹${fmtMoney(p.mrp || p.price)}</td><td>${p.stock}</td></tr>`).join("") + `</tbody></table>`;
-      $("seller-delivery-boys-strip").innerHTML = `<strong>उपलब्ध डिलीवरी बॉय (4% कमीशन):</strong> ` + (deliveryBoys.length ? deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)} • ${escapeHtml(d.phone || "-")}</span>`).join(" ") : "कोई नहीं") + ` &nbsp;|&nbsp; <span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8% कमीशन)</span>`;
+      $("seller-delivery-boys-strip").innerHTML = `<strong>डिलीवरी कमीशन नियम:</strong> <span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span> <span class="badge" style="background:#dbeafe;color:#1e3a8a;">Admin Delivery Boy (4%)</span>` + (deliveryBoys.length ? ` • ` + deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)}</span>`).join(" ") : "");
 
+      const newOrders = myOrders.filter((o) => !isOrderPlaced(o));
       const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
-      $("seller-serial-orders").innerHTML = !myOrders.length ? `<div class="warn-bar">अभी कोई सेलर ऑर्डर नहीं है।</div>` : myOrders.map((o) => {
-        const modeVal = o.delivery_mode || (o.assigned_delivery_email ? "admin_delivery" : "self_delivery");
-        const serialInputs = (o.items || []).map((it, idx) => {
-          const curVal = (o.serial_numbers || {})[`${it.id}_${idx}`] || "";
-          return `<input id="ser-${o.id}-${idx}" class="field" placeholder="${escapeAttr(it.title)} Serial No." value="${escapeAttr(curVal)}" />`;
-        }).join("");
-        return `<div class="card" style="background:#f8fafc;">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-            <div>
-              <strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • ₹${fmtMoney(o.total)} •
-              <span class="badge">${getOrderStageLabel(o)}</span>
-              ${o.tracking_id ? `• Tracking: <strong>${escapeHtml(o.tracking_id)}</strong>` : ""}
-            </div>
-            <button class="btn-sm" type="button" onclick="openInvoice('${o.id}','seller-invoice-box', true)">${t("print_pdf")}</button>
-          </div>
-          <div class="serial-inline-grid">${serialInputs}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
-            <select id="dmode-${o.id}" class="field" style="width:auto;" onchange="$('sdb-${o.id}').classList.toggle('hidden', this.value !== 'admin_delivery')">
-              <option value="self_delivery" ${modeVal === "self_delivery" ? "selected" : ""}>Self Delivery (1.8% Commission)</option>
-              <option value="admin_delivery" ${modeVal === "admin_delivery" ? "selected" : ""}>Admin Delivery Boy (4% Commission)</option>
-            </select>
-            <select id="sdb-${o.id}" class="field ${modeVal === "admin_delivery" ? "" : "hidden"}" style="width:auto;">${dbOptions}</select>
-            <button class="btn-ok btn-sm" type="button" onclick="sellerConfirmWithDetails('${o.id}')">${o.seller_confirmed ? "Update Confirm / Tracking / Serial" : "Confirm Order & Generate Tracking ID"}</button>
-          </div>
-        </div>`;
-      }).join("");
 
-      myOrders.forEach((o) => {
-        const sel = $("sdb-" + o.id);
-        if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email;
-      });
+      $("seller-serial-orders").innerHTML = !newOrders.length
+        ? `<div class="warn-bar">अभी कोई नया ऑर्डर नहीं है। प्लेस किए गए ऑर्डर्स <strong>ट्रैकिंग</strong> टैब में देखें।</div>`
+        : newOrders.map((o) => {
+          const confirmed = Boolean(o.seller_confirmed), hasTracking = Boolean(o.tracking_id), modeVal = getOrderDeliveryMode(o), modelsText = getOrderModelSummary(o);
+          const serialRows = (o.items || []).map((it, idx) => {
+            const curVal = (o.serial_numbers || {})[`${it.id}_${idx}`] || "", prod = allProducts.find((p) => p.id === it.id), mNo = it.model_number || prod?.model_number || "-";
+            return `<div class="serial-save-pair"><input id="ser-${escapeAttr(o.id)}-${idx}" class="field" placeholder="${escapeAttr(it.title)} (${escapeAttr(mNo)}) Serial No." value="${escapeAttr(curVal)}" /><button class="btn-white btn-sm" type="button" onclick="saveOrderSerialOnly('${escapeAttr(o.id)}', ${idx})">${t("save_serial")}</button></div>`;
+          }).join("");
+          return `<div class="card" style="background:#f8fafc;"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;"><div><strong>Order #${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Model: <strong>${escapeHtml(modelsText)}</strong> • ₹<strong>${fmtMoney(o.total)}</strong> • <span class="badge">${confirmed ? "Confirmed" : "New Order"}</span>${hasTracking ? `• Tracking ID: <span class="utr-pill">${escapeHtml(o.tracking_id)}</span>` : ""}</div><button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-invoice-box', true)">${t("print_pdf")}</button></div><div class="serial-row-box">${serialRows}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;"><select id="dmode-${escapeAttr(o.id)}" class="field" style="width:auto;" ${confirmed ? "disabled" : ""} onchange="$('sdb-${escapeAttr(o.id)}').classList.toggle('hidden', this.value !== 'admin_delivery')"><option value="self_delivery" ${modeVal === "self_delivery" ? "selected" : ""}>Self Delivery (1.8% कमीशन)</option><option value="admin_delivery" ${modeVal === "admin_delivery" ? "selected" : ""}>Admin Delivery Boy (4% कमीशन)</option></select><select id="sdb-${escapeAttr(o.id)}" class="field ${modeVal === "admin_delivery" ? "" : "hidden"}" style="width:auto;" ${confirmed ? "disabled" : ""}>${dbOptions}</select><button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>${hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}</div></div>`;
+        }).join("");
+
+      newOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
+
+      const placedOrders = myOrders.filter((o) => isOrderPlaced(o));
+      $("seller-tracking-orders").innerHTML = !placedOrders.length
+        ? `<div class="warn-bar">अभी कोई प्लेस्ड ऑर्डर ट्रैकिंग में नहीं है।</div>`
+        : `<table><thead><tr><th>Date</th><th>Order No.</th><th>Model No.</th><th>Tracking ID</th><th>Amount</th><th>Delivery Mode</th><th>Live Status</th><th>Action</th></tr></thead><tbody>` + placedOrders.map((o) => {
+          const delivered = isOrderDelivered(o), mode = getOrderDeliveryMode(o);
+          const modeText = mode === "admin_delivery" ? `Admin Delivery Boy (4%)${o.assigned_delivery_name ? ` • ${o.assigned_delivery_name}` : ""}` : "Self Delivery (1.8%)";
+          const liveBadge = delivered ? `<span class="badge" style="background:#dcfce7;color:#14532d;">Delivered</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">${mode === "admin_delivery" ? "Out for Delivery (Live)" : "Placed / In Transit"}</span>`;
+          const actionBtn = mode === "self_delivery" ? `<button class="btn-ok btn-sm ${delivered ? "btn-locked" : ""}" type="button" ${delivered ? "disabled" : ""} onclick="markSelfOrderDelivered('${escapeAttr(o.id)}')">${delivered ? "Delivered" : "डिलीवर्ड"}</button>` : `<span style="font-size:11.5px;color:var(--muted);">${delivered ? "Completed" : "Delivery Boy OTP"}</span>`;
+          return `<tr><td>${escapeHtml(fmtDate(o.created_at))}</td><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(getOrderModelSummary(o))}</td><td><span class="utr-pill">${escapeHtml(o.tracking_id || "-")}</span></td><td><strong>₹${fmtMoney(o.total)}</strong></td><td>${escapeHtml(modeText)}</td><td>${liveBadge}</td><td style="display:flex;gap:5px;">${actionBtn}<button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-tracking-invoice-box', true)">Bill</button></td></tr>`;
+        }).join("") + `</tbody></table>`;
     }
 
-    window.sellerConfirmWithDetails = async (orderId) => {
-      const o = allOrders.find((x) => x.id === orderId);
-      if (!o) return;
-      const modeSel = $(`dmode-${orderId}`)?.value || "self_delivery";
-      const dbEmail = modeSel === "admin_delivery" ? ($(`sdb-${orderId}`)?.value || "") : "";
+    window.saveOrderSerialOnly = async (orderId, idx) => {
+      const o = allOrders.find((x) => x.id === orderId); if (!o) return;
+      const val = ($(`ser-${orderId}-${idx}`)?.value || "").trim(), it = (o.items || [])[idx]; if (!it) return;
+      const serialMap = { ...(o.serial_numbers || {}), [`${it.id}_${idx}`]: val };
+      const res = await runDbAction(sb.from("orders").update({ serial_numbers: serialMap }).eq("id", orderId), `सीरियल नंबर सेव हो गया (${val || "Cleared"}) — इनवॉइस अपडेट हो गया है।`, "seller-new-orders-msg");
+      if (!res.ok) return;
+      o.serial_numbers = serialMap;
+      if (!$("seller-invoice-box").classList.contains("hidden")) openInvoice(orderId, "seller-invoice-box", true);
+    };
+
+    window.confirmSellerOrder = async (orderId) => {
+      const o = allOrders.find((x) => x.id === orderId); if (!o || o.seller_confirmed) return;
+      const modeSel = $(`dmode-${orderId}`)?.value || "self_delivery", dbEmail = modeSel === "admin_delivery" ? ($(`sdb-${orderId}`)?.value || "") : "";
       const db = deliveryBoys.find((d) => (d.email || "").toLowerCase() === dbEmail.toLowerCase());
       if (modeSel === "admin_delivery" && !db) return alert("कृपया एडमिन द्वारा जोड़ा गया डिलीवरी बॉय चुनें।");
-
       const serialMap = { ...(o.serial_numbers || {}) };
-      (o.items || []).forEach((it, idx) => {
-        const val = ($(`ser-${orderId}-${idx}`)?.value || "").trim();
-        if (val) serialMap[`${it.id}_${idx}`] = val;
-      });
-
+      (o.items || []).forEach((it, idx) => { const val = ($(`ser-${orderId}-${idx}`)?.value || "").trim(); if (val) serialMap[`${it.id}_${idx}`] = val; });
       const trackingId = o.tracking_id || ("TRK-" + Date.now().toString().slice(-7) + "-" + Math.floor(10 + Math.random() * 89));
-      const payload = {
-        seller_confirmed: true,
-        tracking_id: trackingId,
-        serial_numbers: serialMap,
-        delivery_mode: modeSel,
-        commission_rate: modeSel === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : COMMISSION_SELF_DELIVERY,
-        assigned_delivery_email: modeSel === "admin_delivery" ? db.email : null,
-        assigned_delivery_name: modeSel === "admin_delivery" ? db.name : null,
-        assigned_delivery_phone: modeSel === "admin_delivery" ? db.phone : null,
-        status: o.delivery_accepted_by_boy ? o.status : "confirmed"
-      };
-      const { error } = await sb.from("orders").update(payload).eq("id", orderId);
-      if (error) return alert(error.message);
+      const payload = { seller_confirmed: true, tracking_id: trackingId, serial_numbers: serialMap, delivery_mode: modeSel, commission_rate: modeSel === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : COMMISSION_SELF_DELIVERY, assigned_delivery_email: modeSel === "admin_delivery" ? db.email : null, assigned_delivery_name: modeSel === "admin_delivery" ? db.name : null, assigned_delivery_phone: modeSel === "admin_delivery" ? db.phone : null, status: "confirmed" };
+      const res = await runDbAction(sb.from("orders").update(payload).eq("id", orderId), `ऑर्डर कन्फर्म हो गया! Tracking ID: ${trackingId} — अब 'ऑर्डर प्लेस' बटन दबाएं।`, "seller-new-orders-msg");
+      if (!res.ok) return;
+      saveWorkflowMeta(orderId, { delivery_mode: modeSel, confirmed: true });
       await renderSellerDashboard();
     };
 
-    window.updateStock = async (id) => { const stock = Number($("stk-" + id).value); await sb.from("products").update({ stock }).eq("id", id); await loadProducts(); await renderSellerDashboard(); };
+    window.placeSellerOrder = async (orderId) => {
+      const o = allOrders.find((x) => x.id === orderId); if (!o || !o.tracking_id) return alert("पहले ऑर्डर कंफर्म करें।");
+      const mode = getOrderDeliveryMode(o), nextStatus = mode === "admin_delivery" ? "out_for_delivery" : "placed";
+      const { error } = await sb.from("orders").update({ order_placed: true, placed_at: new Date().toISOString(), status: nextStatus }).eq("id", orderId);
+      const m = $("seller-tracking-msg"); m.classList.remove("hidden");
+      if (error && !/order_placed|placed_at/i.test(error.message)) {
+        const fb = await sb.from("orders").update({ status: nextStatus }).eq("id", orderId);
+        if (fb.error) { m.className = "msg err"; m.textContent = fb.error.message; return; }
+      }
+      saveWorkflowMeta(orderId, { order_placed: true, delivery_mode: mode });
+      await renderSellerDashboard();
+      document.querySelector('.tab-btn[data-stab="tracking"]')?.click();
+      m.className = "msg ok"; m.textContent = `ऑर्डर ${o.invoice_number || orderId.slice(0,8)} प्लेस हो गया और ट्रैकिंग में जुड़ गया है।`;
+    };
+
+    window.markSelfOrderDelivered = async (orderId) => {
+      const o = allOrders.find((x) => x.id === orderId); if (!o || isOrderDelivered(o) || getOrderDeliveryMode(o) !== "self_delivery") return;
+      if (!confirm("क्या कस्टमर को प्रोडक्ट डिलीवर हो गया है? एक बार डिलीवर्ड होने के बाद बदलाव नहीं होगा।")) return;
+      const res = await runDbAction(sb.from("orders").update({ status: "delivered", delivered_at: new Date().toISOString() }).eq("id", orderId), "ऑर्डर Delivered मार्क हो गया है।", "seller-tracking-msg");
+      if (!res.ok) return;
+      saveWorkflowMeta(orderId, { delivered: true, order_placed: true });
+      await renderSellerDashboard();
+    };
+
+    window.updateStock = async (id) => {
+      const stock = Number($("stk-" + id).value);
+      const res = await runDbAction(sb.from("products").update({ stock }).eq("id", id), "स्टॉक अपडेट हो गया है।", "seller-new-orders-msg");
+      if (!res.ok) return alert(res.error.message);
+      await loadProducts(); await renderSellerDashboard();
+    };
     window.deleteSellerProduct = async (id) => {
       if (!confirm("क्या आप इस प्रोडक्ट को डिलीट करना चाहते हैं?")) return;
-      const { error } = await sb.from("products").delete().eq("id", id).eq("seller_id", currentUser.id);
-      if (error) return alert(error.message);
-      await loadProducts();
-      await renderSellerDashboard();
+      const res = await runDbAction(sb.from("products").delete().eq("id", id).eq("seller_id", currentUser.id), "प्रोडक्ट डिलीट हो गया है।", "seller-new-orders-msg");
+      if (!res.ok) return alert(res.error.message);
+      await loadProducts(); await renderSellerDashboard();
     };
 
     $("open-camera-btn").onclick = () => $("p-camera").click();
     function handlePhotoPicked(file) { if (!file) return; selectedPhotoFile = file; const img = $("photo-preview"); img.src = URL.createObjectURL(file); img.classList.remove("hidden"); }
     $("p-photo").onchange = (e) => handlePhotoPicked(e.target.files?.[0]); $("p-camera").onchange = (e) => handlePhotoPicked(e.target.files?.[0]);
     $("add-product-btn").onclick = async () => {
-      const title = $("p-title").value.trim(), category = $("p-category").value.trim();
-      const price = Number($("p-price").value), mrp = Number($("p-mrp").value || price);
+      const title = $("p-title").value.trim(), category = $("p-category").value.trim(), price = Number($("p-price").value), mrp = Number($("p-mrp").value || price);
+      const msg = $("add-msg");
       if (!title || !category || isNaN(price)) return alert("Item Name, Category और Price ज़रूरी है।");
       let imageUrl = null;
       const file = selectedPhotoFile || $("p-photo").files[0] || $("p-camera").files[0];
-      if (file) { const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`; const up = await sb.storage.from("product-images").upload(path, file); if (!up.error) imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl; }
-      const qty = Number($("p-stock").value || 0);
-      const { error } = await sb.from("products").insert({
-        seller_id: currentUser.id,
-        title,
-        category,
-        model_number: $("p-model").value.trim() || null,
-        spec_unit: $("p-spec-unit").value || "PIECES",
-        spec_value: String(qty),
-        description: $("p-desc").value.trim() || null,
-        price,
-        mrp,
-        stock: qty,
-        image_url: imageUrl
-      });
-      const m = $("add-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "Listing published!";
-      if (!error) {
-        ["p-title", "p-model", "p-price", "p-mrp", "p-desc"].forEach((id) => { if ($(id)) $(id).value = ""; });
-        selectedPhotoFile = null; $("photo-preview").classList.add("hidden");
-        await loadProducts();
+      if (file) {
+        const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const up = await sb.storage.from("product-images").upload(path, file);
+        if (up.error) {
+          msg.classList.remove("hidden");
+          msg.className = "msg err";
+          msg.textContent = "फ़ोटो अपलोड नहीं हो सकी (" + up.error.message + ")। कृपया बकेट/पॉलिसी चेक करें या बिना फ़ोटो के दोबारा कोशिश करें।";
+          return;
+        }
+        imageUrl = sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
       }
+      const qty = Number($("p-stock").value || 0);
+      const res = await runDbAction(sb.from("products").insert({ seller_id: currentUser.id, title, category, model_number: $("p-model").value.trim() || null, spec_unit: $("p-spec-unit").value || "PIECES", spec_value: String(qty), description: $("p-desc").value.trim() || null, price, mrp, stock: qty, image_url: imageUrl }), "Listing published!", "add-msg");
+      if (res.ok) { ["p-title", "p-model", "p-price", "p-mrp", "p-desc"].forEach((id) => { if ($(id)) $(id).value = ""; }); selectedPhotoFile = null; $("photo-preview").classList.add("hidden"); await loadProducts(); }
     };
 
-    // Admin
-    window.setAdminSellerTypeFilter = (stype) => {
-      adminSellerTypeFilter = stype;
-      document.querySelectorAll(".seller-group-btn").forEach((b) => b.classList.toggle("active", b.dataset.stype === stype));
-      renderAdminApprovals();
-    };
+    window.setAdminSellerTypeFilter = (stype) => { adminSellerTypeFilter = stype; document.querySelectorAll(".seller-group-btn").forEach((b) => b.classList.toggle("active", b.dataset.stype === stype)); renderAdminApprovals(); };
     window.autoCalcPayoutRow = () => {
       const shopName = ($("pay-seller-name")?.value || "").trim();
       const row = ledgerRows.find((r) => (r.shop_name || "").toLowerCase() === shopName.toLowerCase());
+      const modeSel = $("pay-comm-mode")?.value || "auto";
       const gross = Number($("pay-gross").value || 0);
-      const effectiveRate = row && row.gross_sales > 0 ? (row.commission_amount / row.gross_sales) : COMMISSION_SELF_DELIVERY;
+      let effectiveRate = COMMISSION_SELF_DELIVERY;
+      if (modeSel === "admin_delivery") effectiveRate = COMMISSION_ADMIN_DELIVERY;
+      else if (modeSel === "self") effectiveRate = COMMISSION_SELF_DELIVERY;
+      else if (row && row.gross_sales > 0) effectiveRate = row.commission_amount / row.gross_sales;
       const comm = +(gross * effectiveRate).toFixed(2);
       const net = +(gross - comm).toFixed(2);
-      $("pay-commission").value = comm ? String(comm) : "";
+      $("pay-commission").value = gross > 0 ? String(comm) : "";
       if (gross > 0) $("pay-amount").value = String(net);
     };
-
-    function renderAdminApprovals() {
-      const pendingList = allSellers.filter((s) =>
-        (s.status || "pending") === "pending" &&
-        (adminSellerTypeFilter === "ALL" || (s.shop_type || "electronics").toLowerCase() === adminSellerTypeFilter)
-      );
-      const area = $("admin-approvals-area");
-      if (!area) return;
-      if (!pendingList.length) { area.innerHTML = ""; return; }
-      area.innerHTML = `<table><thead><tr><th>Shop / Owner</th><th>Shop Type</th><th>Email / Phone</th><th>GST</th><th>Actions</th></tr></thead><tbody>` + pendingList.map((s) => {
-        const stype = (s.shop_type || "electronics").toLowerCase();
-        return `<tr>
-          <td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td>
-          <td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td>
-          <td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td>
-          <td>${escapeHtml(s.gst_number || "-")}</td>
-          <td style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="btn-ok btn-sm" type="button" onclick="setSellerStatus('${s.user_id}','approved',false)">Approve</button>
-            <button class="btn-danger btn-sm" type="button" onclick="setSellerStatus('${s.user_id}','rejected',true)">Reject</button>
-          </td>
-        </tr>`;
-      }).join("") + `</tbody></table>`;
-    }
-
-    function renderAdminApprovedSellers() {
-      const approvedList = allSellers.filter((s) => s.status === "approved");
-      const area = $("admin-stock-matrix-area");
-      if (!area) return;
-      if (!approvedList.length) { area.innerHTML = `<div class="warn-bar">अभी कोई अप्रूव्ड सेलर नहीं है।</div>`; return; }
-      area.innerHTML = `<table><thead><tr><th>Seller / Shop</th><th>Shop Type</th><th>Email / Phone</th><th>State</th><th>Action</th></tr></thead><tbody>` + approvedList.map((s) => {
-        const isDisabled = Boolean(s.disabled);
-        const stype = (s.shop_type || "electronics").toLowerCase();
-        return `<tr>
-          <td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td>
-          <td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td>
-          <td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td>
-          <td><span class="badge" style="background:${isDisabled ? "#fee2e2" : "#dcfce7"};color:#0f1111;">${isDisabled ? "DISABLED (Products Hidden)" : "ENABLED (Live)"}</span></td>
-          <td><button class="${isDisabled ? "btn-ok" : "btn-danger"} btn-sm" type="button" onclick="toggleSellerDisabled('${s.user_id}',${!isDisabled})">${isDisabled ? "Enable" : "Disable"}</button></td>
-        </tr>`;
-      }).join("") + `</tbody></table>`;
-    }
-
+    function renderAdminApprovals() { const pendingList = allSellers.filter((s) => (s.status || "pending") === "pending" && (adminSellerTypeFilter === "ALL" || (s.shop_type || "electronics").toLowerCase() === adminSellerTypeFilter)), area = $("admin-approvals-area"); if (!area) return; if (!pendingList.length) { area.innerHTML = ""; return; } area.innerHTML = `<table><thead><tr><th>Shop / Owner</th><th>Shop Type</th><th>Email / Phone</th><th>GST</th><th>Actions</th></tr></thead><tbody>` + pendingList.map((s) => { const stype = (s.shop_type || "electronics").toLowerCase(); return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td>${escapeHtml(s.gst_number || "-")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-ok btn-sm" type="button" onclick="setSellerStatus('${escapeAttr(s.user_id)}','approved',false)">Approve</button><button class="btn-danger btn-sm" type="button" onclick="setSellerStatus('${escapeAttr(s.user_id)}','rejected',true)">Reject</button></td></tr>`; }).join("") + `</tbody></table>`; }
+    function renderAdminApprovedSellers() { const approvedList = allSellers.filter((s) => s.status === "approved"), area = $("admin-stock-matrix-area"); if (!area) return; if (!approvedList.length) { area.innerHTML = `<div class="warn-bar">अभी कोई अप्रूव्ड सेलर नहीं है।</div>`; return; } area.innerHTML = `<table><thead><tr><th>Seller / Shop</th><th>Shop Type</th><th>Email / Phone</th><th>State</th><th>Action</th></tr></thead><tbody>` + approvedList.map((s) => { const isDisabled = Boolean(s.disabled), stype = (s.shop_type || "electronics").toLowerCase(); return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td><span class="badge" style="background:${isDisabled ? "#fee2e2" : "#dcfce7"};color:#0f1111;">${isDisabled ? "DISABLED" : "ENABLED"}</span></td><td><button class="${isDisabled ? "btn-ok" : "btn-danger"} btn-sm" type="button" onclick="toggleSellerDisabled('${escapeAttr(s.user_id)}',${!isDisabled})">${isDisabled ? "Enable" : "Disable"}</button></td></tr>`; }).join("") + `</tbody></table>`; }
     window.setSellerStatus = async (userId, status, rejectRoleDowngrade) => {
-      await sb.from("seller_profiles").update({ status, verified: status === "approved", disabled: false }).eq("user_id", userId);
+      const res = await runDbAction(sb.from("seller_profiles").update({ status, verified: status === "approved", disabled: false }).eq("user_id", userId), `सेलर स्टेटस ${status} अपडेट हो गया।`);
+      if (!res.ok) return;
       try { await sb.from("profiles").update({ role: rejectRoleDowngrade ? "customer" : "seller" }).eq("id", userId); } catch {}
       await loadAdmin();
     };
     window.toggleSellerDisabled = async (userId, disabled) => {
-      await sb.from("seller_profiles").update({ disabled, verified: !disabled }).eq("user_id", userId);
+      const res = await runDbAction(sb.from("seller_profiles").update({ disabled, verified: !disabled }).eq("user_id", userId), disabled ? "सेलर Disabled हो गया।" : "सेलर Enabled हो गया।");
+      if (!res.ok) return;
       try { await sb.from("profiles").update({ role: disabled ? "customer" : "seller" }).eq("id", userId); } catch {}
-      await loadProducts();
-      await loadAdmin();
+      await loadProducts(); await loadAdmin();
     };
+    function renderAdminDeliveryBoys() { $("admin-delivery-boys-area").innerHTML = !deliveryBoys.length ? `<div class="warn-bar">अभी कोई डिलीवरी बॉय नहीं जोड़ा गया है।</div>` : `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Zone</th><th>State</th><th>Actions</th></tr></thead><tbody>` + deliveryBoys.map((d) => { const active = d.active !== false; return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted btn-sm" type="button" onclick="toggleDeliveryBoy('${escapeAttr(d.id)}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger btn-sm" type="button" onclick="deleteDeliveryBoy('${escapeAttr(d.id)}')">Delete</button></td></tr>`; }).join("") + `</tbody></table>`; }
+    $("add-delivery-boy-btn").onclick = async () => { const name = $("db-name").value.trim(), email = $("db-email").value.trim(), phone = $("db-phone").value.trim(), zone = $("db-zone").value.trim(); if (!name || !email) return alert("नाम और ईमेल ज़रूरी है।"); const res = await runDbAction(sb.from("delivery_boys").insert({ name, email, phone, zone, active: true }), "डिलीवरी बॉय जुड़ गया है!"); if (res.ok) { $("db-name").value = ""; $("db-email").value = ""; $("db-phone").value = ""; $("db-zone").value = ""; await loadAdmin(); } };
+    window.toggleDeliveryBoy = async (id, active) => { const res = await runDbAction(sb.from("delivery_boys").update({ active }).eq("id", id), active ? "डिलीवरी बॉय Enabled है।" : "डिलीवरी बॉय Disabled है।"); if (res.ok) await loadAdmin(); };
+    window.deleteDeliveryBoy = async (id) => { if (!confirm("क्या आप इस डिलीवरी बॉय को हटाना चाहते हैं?")) return; const res = await runDbAction(sb.from("delivery_boys").delete().eq("id", id), "डिलीवरी बॉय हट गया है।"); if (res.ok) await loadAdmin(); };
 
-    function renderAdminDeliveryBoys() {
-      $("admin-delivery-boys-area").innerHTML = !deliveryBoys.length ? `<div class="warn-bar">अभी कोई डिलीवरी बॉय नहीं जोड़ा गया है।</div>` : `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Zone</th><th>State</th><th>Actions</th></tr></thead><tbody>` + deliveryBoys.map((d) => {
-        const active = d.active !== false;
-        return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted btn-sm" type="button" onclick="toggleDeliveryBoy('${d.id}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger btn-sm" type="button" onclick="deleteDeliveryBoy('${d.id}')">Delete</button></td></tr>`;
-      }).join("") + `</tbody></table>`;
-    }
-    $("add-delivery-boy-btn").onclick = async () => { const name = $("db-name").value.trim(), email = $("db-email").value.trim(), phone = $("db-phone").value.trim(), zone = $("db-zone").value.trim(); if (!name || !email) return alert("नाम और ईमेल ज़रूरी है।"); const { error } = await sb.from("delivery_boys").insert({ name, email, phone, zone, active: true }); const m = $("admin-msg"); m.classList.remove("hidden"); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "डिलीवरी बॉय जुड़ गया है!"; if (!error) { $("db-name").value = ""; $("db-email").value = ""; $("db-phone").value = ""; $("db-zone").value = ""; await loadAdmin(); } };
-    window.toggleDeliveryBoy = async (id, active) => { await sb.from("delivery_boys").update({ active }).eq("id", id); await loadAdmin(); };
-    window.deleteDeliveryBoy = async (id) => { if (!confirm("क्या आप इस डिलीवरी बॉय को हटाना चाहते हैं?")) return; await sb.from("delivery_boys").delete().eq("id", id); await loadAdmin(); };
+    window.adminAssignDeliveryOrder = async (orderId) => {
+      const email = ($(`adm-db-${orderId}`)?.value || "").trim();
+      const db = deliveryBoys.find((d) => (d.email || "").toLowerCase() === email.toLowerCase());
+      const payload = db
+        ? { delivery_mode: "admin_delivery", commission_rate: COMMISSION_ADMIN_DELIVERY, assigned_delivery_email: db.email, assigned_delivery_name: db.name, assigned_delivery_phone: db.phone || null }
+        : { delivery_mode: "self_delivery", commission_rate: COMMISSION_SELF_DELIVERY, assigned_delivery_email: null, assigned_delivery_name: null, assigned_delivery_phone: null };
+      const res = await runDbAction(sb.from("orders").update(payload).eq("id", orderId), db ? `डिलीवरी बॉय ${db.name} असाइन हो गया (4% कमीशन)।` : "Self Delivery मोड सेट हो गया (1.8% कमीशन)।");
+      if (res.ok) { saveWorkflowMeta(orderId, { delivery_mode: payload.delivery_mode }); await loadAdmin(); }
+    };
 
     window.renderAdminLedgerAndFolders = () => {
       const daysVal = $("ledger-days-filter")?.value || "ALL", fromStr = $("admin-date-from")?.value || "", toStr = $("admin-date-to")?.value || "", sellerFilter = $("admin-seller-filter")?.value || "ALL";
-      const filteredOrders = filterOrdersByMode(allOrders, daysVal, fromStr, toStr), filteredPayouts = filterOrdersByMode(allPayoutsAdmin, daysVal, fromStr, toStr);
-      const sellerSelect = $("admin-seller-filter");
+      const filteredOrders = filterOrdersByMode(allOrders, daysVal, fromStr, toStr), filteredPayouts = filterOrdersByMode(allPayoutsAdmin, daysVal, fromStr, toStr), sellerSelect = $("admin-seller-filter");
       if (sellerSelect) { const prev = sellerSelect.value; sellerSelect.innerHTML = `<option value="ALL">All Sellers / सभी सेलर</option>` + allSellers.map((s) => `<option value="${escapeAttr(s.user_id)}">${escapeHtml(s.shop_name || s.owner_name || s.email)}</option>`).join(""); if (prev && [...sellerSelect.options].some((o) => o.value === prev)) sellerSelect.value = prev; }
       ledgerRows = allSellers.filter((s) => sellerFilter === "ALL" || s.user_id === sellerFilter).map((s) => {
         const sOrders = filteredOrders.filter((o) => o.seller_id === s.user_id || (o.items || []).some((it) => it.seller_id === s.user_id));
-        const gross = sOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-        const commission = +sOrders.reduce((sum, o) => sum + getOrderCommissionAmount(o), 0).toFixed(2);
-        const netPayout = +(gross - commission).toFixed(2);
-        const sellerPays = (daysVal === "ALL" ? allPayoutsAdmin : filteredPayouts).filter((p) => p.seller_id === s.user_id);
-        const paidOut = sellerPays.reduce((sum, p) => sum + Number(p.payout_amount || 0), 0), pendingPayout = Math.max(0, +(netPayout - paidOut).toFixed(2));
+        const gross = sOrders.reduce((sum, o) => sum + Number(o.total || 0), 0), commission = +sOrders.reduce((sum, o) => sum + getOrderCommissionAmount(o), 0).toFixed(2), netPayout = +(gross - commission).toFixed(2);
+        const sellerPays = (daysVal === "ALL" ? allPayoutsAdmin : filteredPayouts).filter((p) => p.seller_id === s.user_id), paidOut = sellerPays.reduce((sum, p) => sum + Number(p.payout_amount || 0), 0), pendingPayout = Math.max(0, +(netPayout - paidOut).toFixed(2));
         return { seller_id: s.user_id, shop_name: s.shop_name || s.owner_name || s.email, gst_number: s.gst_number || "-", account_number: s.account_number || "-", gross_sales: gross, commission_amount: commission, net_payout: netPayout, paid_out: paidOut, pending_payout: pendingPayout, payouts: sellerPays };
       });
       syncSellerDatalist();
@@ -1829,19 +1595,22 @@
     $("record-payout-btn").onclick = async () => {
       const shopName = $("pay-seller-name").value.trim(), row = ledgerRows.find((r) => (r.shop_name || "").toLowerCase() === shopName.toLowerCase());
       const periodFrom = $("pay-period-from").value, periodTo = $("pay-period-to").value;
+      const modeSel = $("pay-comm-mode")?.value || "auto";
       const gross = Number($("pay-gross").value || row?.gross_sales || 0);
-      const comm = Number($("pay-commission").value || row?.commission_amount || (gross * COMMISSION_SELF_DELIVERY).toFixed(2));
+      let comm = Number($("pay-commission").value || 0);
+      if (!comm && gross > 0) {
+        const rate = modeSel === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : modeSel === "self" ? COMMISSION_SELF_DELIVERY : (row && row.gross_sales > 0 ? (row.commission_amount / row.gross_sales) : COMMISSION_SELF_DELIVERY);
+        comm = +(gross * rate).toFixed(2);
+      }
       const amt = Number($("pay-amount").value || 0), utr = $("pay-utr").value.trim();
       if (!row || !amt || !utr) return alert("सेलर, राशि और UTR नंबर भरें।");
-      if (periodFrom && periodTo && periodFrom > periodTo) return alert("'किस तारीख से' की तारीख 'किस तारीख तक' से बड़ी नहीं हो सकती।");
-      const paidAt = new Date().toISOString();
-      const basePayload = { seller_id: row.seller_id, shop_name: row.shop_name, gross_sales: gross, commission_amount: comm, payout_amount: amt, utr_number: utr, paid_at: paidAt };
+      if (periodFrom && periodTo && periodFrom > periodTo) return alert("Period From तारीख Period To से बड़ी नहीं हो सकती।");
+      const paidAt = new Date().toISOString(), basePayload = { seller_id: row.seller_id, shop_name: row.shop_name, gross_sales: gross, commission_amount: comm, payout_amount: amt, utr_number: utr, paid_at: paidAt };
       let res = await sb.from("payouts").insert({ ...basePayload, period_from: periodFrom || null, period_to: periodTo || null }).select().maybeSingle();
       if (res.error) res = await sb.from("payouts").insert(basePayload).select().maybeSingle();
       const m = $("admin-msg"); m.classList.remove("hidden");
       if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-      const savedId = res.data?.id ? String(res.data.id) : `${row.seller_id}_${paidAt}_${utr}`;
-      savePayoutMeta(savedId, { periodFrom, periodTo, utr });
+      savePayoutMeta(res.data?.id ? String(res.data.id) : `${row.seller_id}_${paidAt}_${utr}`, { periodFrom, periodTo, utr });
       m.className = "msg ok"; m.textContent = `Payout सेव हो गया! (UTR: ${utr})`; $("pay-utr").value = ""; await loadAdmin();
     };
 
@@ -1851,10 +1620,11 @@
       allSellers = sellers; allOrders = orders; allPayoutsAdmin = payouts; deliveryBoys = dBoys;
       disabledSellerIds = new Set(sellers.filter((s) => Boolean(s.disabled) || s.status === "rejected").map((s) => s.user_id).filter(Boolean));
       renderAdminApprovals(); renderAdminDeliveryBoys();
-      $("admin-order-assign-area").innerHTML = !allOrders.length ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>Mode</th><th>Comm</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => {
+      const activeBoys = deliveryBoys.filter((d) => d.active !== false);
+      $("admin-order-assign-area").innerHTML = !allOrders.length ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>` : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>Mode</th><th>Delivery Boy</th><th>Comm</th><th>Status</th><th>Action</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => {
         const amt = Number(o.total || 0), rate = getOrderCommissionRate(o), comm = +(amt * rate).toFixed(2);
-        const modeText = rate === COMMISSION_ADMIN_DELIVERY ? "Delivery Boy (4%)" : "Self (1.8%)";
-        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</td><td>₹${fmtMoney(amt)}</td><td>${modeText}</td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`;
+        const opts = `<option value="">Self Delivery (1.8%)</option>` + activeBoys.map((d) => `<option value="${escapeAttr(d.email)}" ${(o.assigned_delivery_email || "").toLowerCase() === (d.email || "").toLowerCase() ? "selected" : ""}>${escapeHtml(d.name)} (4%)</option>`).join("");
+        return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td>${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</td><td>₹${fmtMoney(amt)}</td><td>${rate === COMMISSION_ADMIN_DELIVERY ? "Delivery Boy (4%)" : "Self (1.8%)"}</td><td><select id="adm-db-${escapeAttr(o.id)}" class="field" style="width:auto;padding:5px 8px;">${opts}</select></td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td><button class="btn-ok btn-sm" type="button" onclick="adminAssignDeliveryOrder('${escapeAttr(o.id)}')">Assign</button></td></tr>`;
       }).join("") + `</tbody></table>`;
       renderAdminLedgerAndFolders(); renderAdminCategories(); renderAdminApprovedSellers();
     }
@@ -1867,7 +1637,7 @@
     $("drawer-seller-reg-btn").onclick = () => { setPolicyDrawer(false); showView("seller-reg"); };
     $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); $("logout-btn").click(); };
     $("search-input").oninput = renderProducts;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const tab = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== tab)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === tab)); });
+    document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const tab = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "tracking", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== tab)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === tab)); });
     $("open-login").onclick = () => { $("auth-msg").classList.add("hidden"); $("login-modal").classList.remove("hidden"); };
     $("close-login").onclick = () => { pendingAuthAction = null; $("login-modal").classList.add("hidden"); };
     $("send-otp").onclick = async () => { const email = $("email").value.trim(), m = $("auth-msg"); m.classList.remove("hidden"); if (!email) { m.className = "msg err"; m.textContent = "Enter email."; return; } const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.href.split("#")[0] } }); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "OTP sent."; if (!error) $("step-otp").classList.remove("hidden"); };
@@ -1881,8 +1651,8 @@
 
     const BANNER_STORAGE_KEY = "hb_slim_banner_v1";
     let pendingBannerDataUrl = null;
-    function loadSlimBanner() { let cfg = null; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {} const el = $("slim-promo-banner"); if (!el) return; if (cfg && (cfg.imageUrl || cfg.text)) { el.classList.remove("hidden"); el.innerHTML = cfg.imageUrl ? `<img src="${cfg.imageUrl}" alt="Promo Banner" />` : `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`; } else { el.classList.add("hidden"); el.innerHTML = ""; } }
-    function renderBannerPreview(cfg) { const box = $("banner-preview-box"); if (!box) return; box.innerHTML = cfg?.imageUrl ? `<img src="${cfg.imageUrl}" alt="Preview" />` : `<span class="slim-promo-text">${escapeHtml(cfg?.text || "Slim Banner Preview (~0.5 inch height)")}</span>`; }
+    function loadSlimBanner() { let cfg = null; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {} const el = $("slim-promo-banner"); if (!el) return; if (cfg && (cfg.imageUrl || cfg.text)) { el.classList.remove("hidden"); const imgSrc = safeImgSrc(cfg.imageUrl, ""); el.innerHTML = imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt="Promo Banner" />` : `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`; } else { el.classList.add("hidden"); el.innerHTML = ""; } }
+    function renderBannerPreview(cfg) { const box = $("banner-preview-box"); if (!box) return; const imgSrc = safeImgSrc(cfg?.imageUrl, ""); box.innerHTML = imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt="Preview" />` : `<span class="slim-promo-text">${escapeHtml(cfg?.text || "Slim Banner Preview (~0.5 inch height)")}</span>`; }
     $("drawer-banner-btn").onclick = () => { setPolicyDrawer(false); let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "{}") || {}; } catch {} pendingBannerDataUrl = cfg.imageUrl || null; $("banner-text-input").value = cfg.text || ""; $("banner-file-input").value = ""; $("banner-msg").classList.add("hidden"); renderBannerPreview(cfg); $("banner-modal").classList.remove("hidden"); };
     $("close-banner-modal").onclick = () => $("banner-modal").classList.add("hidden");
     $("banner-text-input").oninput = () => renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
