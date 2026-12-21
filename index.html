@@ -221,7 +221,7 @@
     .policy-acc .p-body { padding: 10px 12px; font-size: 12.5px; color: #334155; border-top: 1px solid var(--border); }
     .policy-drawer-foot { border-top: 1px solid var(--border); background: #f8fafc; padding: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--brand-dark); }
 
-    /* Wide side page for Admin Delivery Mode & Match Payment */
+    /* Slide-out Side Pages */
     .side-page-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 95; }
     .side-page {
       position: fixed; top: 0; right: 0; width: min(960px, 98vw); height: 100vh;
@@ -572,11 +572,8 @@
       <button id="add-delivery-boy-btn" class="btn-ok" style="margin-top:10px;" type="button" data-i18n="add_db_btn">डिलीवरी बॉय जोड़ें</button>
       <div id="admin-delivery-boys-area" style="margin-top:12px;"></div>
 
-      <h4 style="margin-top:20px;" data-i18n="assign_db">3. ऑर्डर्स, डिलीवरी मोड (1.8% / 4%) व पेमेंट मिलान</h4>
-      <div id="admin-order-assign-area">...</div>
-
       <div id="admin-payout-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px;">
-        <h4 style="margin:0;" data-i18n="seller_folders">4. पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स</h4>
+        <h4 style="margin:0;" data-i18n="seller_folders">3. पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स</h4>
         <div class="filter-toolbar" style="margin:0;">
           <select id="admin-seller-filter" class="field" style="width:auto; padding:6px 10px;" onchange="renderAdminLedgerAndFolders()">
             <option value="ALL">All Sellers / सभी सेलर</option>
@@ -599,25 +596,10 @@
       <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
       <div id="admin-seller-folders" class="folder-list"></div>
 
-      <div id="admin-categories-section" style="margin-top:24px;">
-        <h4>5. कैटेगरी मैनेजमेंट (दुकान टाइप के अनुसार • Delete / Disable / Enable / Approve)</h4>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <input id="new-admin-cat-name" class="field" placeholder="नई कैटेगरी का नाम (उदा. AC, Kurtis, Laddu)" />
-          <select id="new-admin-cat-type" class="field">
-            <option value="electronics">Electronics (इलेक्ट्रॉनिक दुकान)</option>
-            <option value="apparel">Apparel (कपड़े की दुकान)</option>
-            <option value="sweets">Sweets (मिठाई की दुकान)</option>
-            <option value="grocery">Grocery (किराना)</option>
-          </select>
-          <button class="btn-ok" type="button" onclick="adminAddCategory()">+ कैटेगरी जोड़ें</button>
-        </div>
-        <div id="admin-categories-area"></div>
-      </div>
-
-      <h4 style="margin-top:22px;">6. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
+      <h4 style="margin-top:22px;">4. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
       <div id="admin-stock-matrix-area"></div>
 
-      <h4 style="margin-top:22px;">7. Payout Record (Auto-Calc: Self 1.8% / Delivery Boy 4% + Period + UTR)</h4>
+      <h4 style="margin-top:22px;">5. Payout Record (Auto-Calc: Self 1.8% / Delivery Boy 4% + Period + UTR)</h4>
       <div class="form-grid">
         <div><label class="field-label">दुकान का नाम *</label><input id="pay-seller-name" class="field" list="seller-name-list" placeholder="दुकान का नाम *" autocomplete="off" oninput="autoCalcPayoutRow()" /></div>
         <div><label class="field-label">कमीशन मोड (Rate)</label>
@@ -681,8 +663,8 @@
       </div>
       <div id="drawer-role-links" class="drawer-nav-group hidden">
         <button id="drawer-admin-delivery-mode-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminDeliveryModePage()"><span>🚚 डिलीवरी ऑर्डर मोड (Match Payment)</span><span class="badge">Admin</span></button>
+        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()"><span>🗂️ कैटेगरी मैनेजमेंट</span><span class="badge">Admin</span></button>
         <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()"><span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span></button>
-        <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()"><span>🗂️ कैटेगरी (Delete / Disable / Enable)</span><span class="badge">Admin</span></button>
         <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()"><span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span></button>
       </div>
       <div class="policy-contact-box">
@@ -698,7 +680,7 @@
     <div class="policy-drawer-foot">App developed by NEW RK ELECTRONICS HILAULI</div>
   </aside>
 
-  <!-- Slide-out Side Page: Admin Delivery Order Mode & Match Payment -->
+  <!-- Slide-out Side Page 1: Admin Delivery Order Mode & Match Payment -->
   <div id="admin-dm-backdrop" class="side-page-backdrop hidden"></div>
   <section id="admin-delivery-mode-page" class="side-page hidden" aria-label="Delivery Order Mode & Match Payment">
     <div class="side-page-head">
@@ -733,6 +715,37 @@
         <div id="dm-orders-table"></div>
       </div>
       <div id="dm-invoice-box" class="card hidden"></div>
+    </div>
+  </section>
+
+  <!-- Slide-out Side Page 2: Admin Category Management -->
+  <div id="admin-cat-backdrop" class="side-page-backdrop hidden"></div>
+  <section id="admin-categories-page" class="side-page hidden" aria-label="Category Management">
+    <div class="side-page-head">
+      <div>
+        <div style="font-weight:900; font-size:16px;">🗂️ कैटेगरी मैनेजमेंट</div>
+        <div style="font-size:12px; color:#fde047;">दुकान टाइप के अनुसार • Approve / Enable / Disable / Delete</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-muted btn-sm" type="button" onclick="renderAdminCategories()">↻ Refresh</button>
+        <button id="close-admin-cat-page" class="btn-white btn-sm" type="button">✕ बंद करें</button>
+      </div>
+    </div>
+    <div class="side-page-body">
+      <div class="card">
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input id="new-admin-cat-name" class="field" placeholder="नई कैटेगरी का नाम (उदा. AC, Kurtis, Laddu)" />
+          <select id="new-admin-cat-type" class="field">
+            <option value="electronics">Electronics (इलेक्ट्रॉनिक दुकान)</option>
+            <option value="apparel">Apparel (कपड़े की दुकान)</option>
+            <option value="sweets">Sweets (मिठाई की दुकान)</option>
+            <option value="grocery">Grocery (किराना)</option>
+          </select>
+          <button class="btn-ok" type="button" onclick="adminAddCategory()">+ कैटेगरी जोड़ें</button>
+        </div>
+        <div id="admin-cat-msg" class="msg hidden"></div>
+        <div id="admin-categories-area"></div>
+      </div>
     </div>
   </section>
 
@@ -863,7 +876,7 @@
         tab_dash: "डैशबोर्ड व सेल", tab_inv: "इन्वेंटरी", tab_pay: "Payouts", tab_orders: "न्यू ऑर्डर", tab_tracking: "ट्रैकिंग", tab_prods: "मेरे प्रोडक्ट्स", tab_add: "नई लिस्टिंग",
         total_sales: "कुल सेल (₹)", today_sales: "आज की सेल (₹)", rem_qty: "बची क्वांटिटी", rec_pay: "आया हुआ पेमेंट",
         save_serial: "सीरियल सेव करें", add_db: "डिलीवरी बॉय जोड़ें", add_db_btn: "डिलीवरी बॉय जोड़ें",
-        assign_db: "ऑर्डर्स, डिलीवरी मोड (1.8% / 4%) व पेमेंट मिलान", seller_folders: "पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स",
+        seller_folders: "पे-आउट डिटेल (1-साल / तारीख-से-तारीख + UTR) व सेलर फ़ोल्डर्स",
         save_utr: "Payout सेव करें", login_otp: "लॉगिन (OTP)", close: "बंद करें", send_otp: "OTP भेजें", verify_otp: "वेरिफ़ाई करें",
         inv_brand: "HILAULI BAZAAR", seller_details: "सेलर विवरण", shop_name: "दुकान का नाम", phone: "मोबाइल नंबर", email: "ईमेल आईडी", gst: "GST नंबर",
         if_return: "If Return (रिटर्न पता)", address: "पता", buyer_details: "कस्टमर विवरण", name: "नाम", district: "जिला", pincode: "पिन कोड",
@@ -899,7 +912,7 @@
         tab_dash: "Dashboard & Sales", tab_inv: "Inventory", tab_pay: "Payouts", tab_orders: "New Orders", tab_tracking: "Tracking", tab_prods: "My Products", tab_add: "Add Listing",
         total_sales: "Total Sales (₹)", today_sales: "Today's Sales (₹)", rem_qty: "Remaining Qty", rec_pay: "Received Payout",
         save_serial: "Save Serial", add_db: "Add Delivery Boy", add_db_btn: "Add Delivery Boy",
-        assign_db: "Orders, Delivery Mode (1.8% / 4%) & Match Payment", seller_folders: "Payout Details (1-Year / Date-Wise + UTR) & Seller Folders",
+        seller_folders: "Payout Details (1-Year / Date-Wise + UTR) & Seller Folders",
         save_utr: "Save Payout", login_otp: "Login (OTP)", close: "Close", send_otp: "Send OTP", verify_otp: "Verify OTP",
         inv_brand: "HILAULI BAZAAR", seller_details: "Seller Details", shop_name: "Shop Name", phone: "Phone", email: "Email", gst: "GST Number",
         if_return: "If Return (Return Address)", address: "Address", buyer_details: "Customer Details", name: "Name", district: "District", pincode: "Pincode",
@@ -1031,26 +1044,26 @@
       const name = ($("new-admin-cat-name")?.value || "").trim(), shopType = $("new-admin-cat-type")?.value || "electronics";
       if (!name) return alert("कैटेगरी का नाम डालें।");
       const newCat = { id: "cat_" + Date.now(), name, label: name, icon: "🏷️", shop_type: shopType, status: "approved", enabled: true, is_default: false, requested_by: currentUser?.email || "Admin", image_url: "" };
-      const res = await runDbAction(sb.from("categories").upsert(newCat), "कैटेगरी जुड़ गई है।");
+      const res = await runDbAction(sb.from("categories").upsert(newCat), "कैटेगरी जुड़ गई है।", "admin-cat-msg");
       if (!res.ok) return;
       categoriesCache = [...getCategories(), newCat]; saveCategoriesLocal(categoriesCache);
       $("new-admin-cat-name").value = ""; renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminApproveCategory = async (id) => {
-      const res = await runDbAction(sb.from("categories").update({ status: "approved", enabled: true }).eq("id", id), "कैटेगरी अप्रूव हो गई है।");
+      const res = await runDbAction(sb.from("categories").update({ status: "approved", enabled: true }).eq("id", id), "कैटेगरी अप्रूव हो गई है।", "admin-cat-msg");
       if (!res.ok) return;
       categoriesCache = getCategories().map((c) => c.id === id ? { ...c, status: "approved", enabled: true } : c); saveCategoriesLocal(categoriesCache);
       renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminToggleCategory = async (id, enabled) => {
-      const res = await runDbAction(sb.from("categories").update({ enabled }).eq("id", id), enabled ? "कैटेगरी Enabled है।" : "कैटेगरी Disabled है।");
+      const res = await runDbAction(sb.from("categories").update({ enabled }).eq("id", id), enabled ? "कैटेगरी Enabled है।" : "कैटेगरी Disabled है।", "admin-cat-msg");
       if (!res.ok) return;
       categoriesCache = getCategories().map((c) => c.id === id ? { ...c, enabled } : c); saveCategoriesLocal(categoriesCache);
       renderCategoryNavigation(); renderAdminCategories();
     };
     window.adminDeleteCategory = async (id) => {
       if (!confirm("क्या आप इस कैटेगरी को डिलीट करना चाहते हैं?")) return;
-      const res = await runDbAction(sb.from("categories").delete().eq("id", id), "कैटेगरी डिलीट हो गई है।");
+      const res = await runDbAction(sb.from("categories").delete().eq("id", id), "कैटेगरी डिलीट हो गई है।", "admin-cat-msg");
       if (!res.ok) return;
       categoriesCache = getCategories().filter((c) => c.id !== id); saveCategoriesLocal(categoriesCache);
       renderCategoryNavigation(); renderAdminCategories();
@@ -1080,17 +1093,17 @@
         r.readAsDataURL(file);
       } else await saveReq("");
     };
-    window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
-    window.openAdminCategoriesFromDrawer = () => { setPolicyDrawer(false); showView("admin"); $("admin-categories-section")?.scrollIntoView({ behavior: "smooth" }); };
+    window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); setAdminDeliveryModePage(false); setAdminCategoriesPage(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
     window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
 
-    // Side Page controls for Admin Delivery Mode & Match Payment
+    // Side Page 1: Admin Delivery Mode & Match Payment
     function setAdminDeliveryModePage(open) {
       $("admin-dm-backdrop")?.classList.toggle("hidden", !open);
       $("admin-delivery-mode-page")?.classList.toggle("hidden", !open);
     }
     window.openAdminDeliveryModePage = async () => {
       setPolicyDrawer(false);
+      setAdminCategoriesPage(false);
       if (!allSellers.length || !allOrders.length) {
         const [sellers, orders, prods] = await Promise.all([
           safeSelect("seller_profiles"),
@@ -1114,6 +1127,21 @@
     };
     $("close-admin-dm-page").onclick = () => setAdminDeliveryModePage(false);
     $("admin-dm-backdrop").onclick = () => setAdminDeliveryModePage(false);
+
+    // Side Page 2: Admin Categories
+    function setAdminCategoriesPage(open) {
+      $("admin-cat-backdrop")?.classList.toggle("hidden", !open);
+      $("admin-categories-page")?.classList.toggle("hidden", !open);
+    }
+    window.openAdminCategoriesFromDrawer = async () => {
+      setPolicyDrawer(false);
+      setAdminDeliveryModePage(false);
+      await syncCategoriesFromDb();
+      renderAdminCategories();
+      setAdminCategoriesPage(true);
+    };
+    $("close-admin-cat-page").onclick = () => setAdminCategoriesPage(false);
+    $("admin-cat-backdrop").onclick = () => setAdminCategoriesPage(false);
 
     function orderMatchesSeller(o, sellerId) {
       if (sellerId === "ALL") return true;
@@ -1323,8 +1351,8 @@
       $("drawer-banner-btn").classList.toggle("hidden", !(isSellerUser() || isAdminUser()));
       $("drawer-role-links").classList.toggle("hidden", !(isAdminUser() || isSellerUser()));
       $("drawer-admin-delivery-mode-btn").classList.toggle("hidden", !isAdminUser());
-      $("drawer-admin-payouts-btn").classList.toggle("hidden", !isAdminUser());
       $("drawer-admin-cats-btn").classList.toggle("hidden", !isAdminUser());
+      $("drawer-admin-payouts-btn").classList.toggle("hidden", !isAdminUser());
       $("drawer-seller-payouts-btn").classList.toggle("hidden", !isSellerUser());
       if (isSellerUser() && sellerProfile && sellerProfile.status === "approved" && !sellerProfile.congrats_seen) $("congrats-banner").classList.remove("hidden"); else $("congrats-banner").classList.add("hidden");
       if (isAdminUser()) { try { const { count } = await sb.from("seller_profiles").select("*", { count: "exact", head: true }).eq("status", "pending"); $("pending-badge").textContent = count || 0; $("pending-badge").classList.toggle("hidden", !(count > 0)); } catch {} }
@@ -1750,14 +1778,6 @@
       disabledSellerIds = new Set(sellers.filter((s) => Boolean(s.disabled) || s.status === "rejected").map((s) => s.user_id).filter(Boolean));
       renderAdminApprovals(); renderAdminDeliveryBoys();
 
-      // Read-only Orders & Payment Matching table (No Assign dropdown/button)
-      $("admin-order-assign-area").innerHTML = !allOrders.length
-        ? `<div class="warn-bar">कोई ऑर्डर नहीं है।</div>`
-        : `<table><thead><tr><th>Invoice</th><th>Razorpay ID</th><th>Amount</th><th>Mode (Seller Selected)</th><th>Delivery Boy</th><th>Comm</th><th>Status</th></tr></thead><tbody>` + allOrders.slice(0, 30).map((o) => {
-          const amt = Number(o.total || 0), rate = getOrderCommissionRate(o), comm = +(amt * rate).toFixed(2);
-          return `<tr><td>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</td><td><span class="utr-pill">${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</span></td><td>₹${fmtMoney(amt)}</td><td>${rate === COMMISSION_ADMIN_DELIVERY ? "Delivery Boy (4%)" : "Self (1.8%)"}</td><td>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email || "-")}</td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td></tr>`;
-        }).join("") + `</tbody></table>`;
-
       if (!$("admin-delivery-mode-page").classList.contains("hidden")) {
         const sel = $("dm-seller-select");
         if (sel) {
@@ -1769,7 +1789,10 @@
         }
         renderAdminDeliveryModePage();
       }
-      renderAdminLedgerAndFolders(); renderAdminCategories(); renderAdminApprovedSellers();
+      if (!$("admin-categories-page").classList.contains("hidden")) {
+        renderAdminCategories();
+      }
+      renderAdminLedgerAndFolders(); renderAdminApprovedSellers();
     }
 
     $("go-home").onclick = redirectToRoleHome; $("cart-continue-bottom-btn").onclick = redirectToRoleHome;
