@@ -221,7 +221,6 @@
     .policy-acc .p-body { padding: 10px 12px; font-size: 12.5px; color: #334155; border-top: 1px solid var(--border); }
     .policy-drawer-foot { border-top: 1px solid var(--border); background: #f8fafc; padding: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--brand-dark); }
 
-    /* Slide-out Side Pages */
     .side-page-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 95; }
     .side-page {
       position: fixed; top: 0; right: 0; width: min(960px, 98vw); height: 100vh;
@@ -680,7 +679,6 @@
     <div class="policy-drawer-foot">App developed by NEW RK ELECTRONICS HILAULI</div>
   </aside>
 
-  <!-- Slide-out Side Page 1: Admin Delivery Order Mode & Match Payment -->
   <div id="admin-dm-backdrop" class="side-page-backdrop hidden"></div>
   <section id="admin-delivery-mode-page" class="side-page hidden" aria-label="Delivery Order Mode & Match Payment">
     <div class="side-page-head">
@@ -718,7 +716,6 @@
     </div>
   </section>
 
-  <!-- Slide-out Side Page 2: Admin Category Management -->
   <div id="admin-cat-backdrop" class="side-page-backdrop hidden"></div>
   <section id="admin-categories-page" class="side-page hidden" aria-label="Category Management">
     <div class="side-page-head">
@@ -1096,7 +1093,6 @@
     window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); setAdminDeliveryModePage(false); setAdminCategoriesPage(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
     window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
 
-    // Side Page 1: Admin Delivery Mode & Match Payment
     function setAdminDeliveryModePage(open) {
       $("admin-dm-backdrop")?.classList.toggle("hidden", !open);
       $("admin-delivery-mode-page")?.classList.toggle("hidden", !open);
@@ -1128,7 +1124,6 @@
     $("close-admin-dm-page").onclick = () => setAdminDeliveryModePage(false);
     $("admin-dm-backdrop").onclick = () => setAdminDeliveryModePage(false);
 
-    // Side Page 2: Admin Categories
     function setAdminCategoriesPage(open) {
       $("admin-cat-backdrop")?.classList.toggle("hidden", !open);
       $("admin-categories-page")?.classList.toggle("hidden", !open);
@@ -1466,12 +1461,51 @@
     const getOrderStageLabel = (o) => isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : o.seller_confirmed ? "Confirmed" : o.status === "paid_pending_webhook" ? "Paid (Syncing)" : "Ordered";
 
     async function renderCustomerOrders() {
-      const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
-      allOrders = orders; allSellers = sellers;
-      $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : allOrders.map((o) => {
-        const meta = extractOrderMeta(o), otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !isOrderDelivered(o)), modeLbl = getOrderDeliveryMode(o) === "admin_delivery" ? "Delivery Boy (4%)" : "Self Delivery (1.8%)";
-        return `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • <span class="badge">${getOrderStageLabel(o)}</span> • <span class="badge">${escapeHtml(modeLbl)}</span></div><div><strong>₹${fmtMoney(o.total)}</strong> • <button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button></div></div>${renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>Razorpay: <strong>${escapeHtml(meta.utr)}</strong></span><span>Tracking ID: <strong>${escapeHtml(o.tracking_id || "Pending Confirm")}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${isOrderDelivered(o) ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span></div></div>`;
-      }).join("");
+      const [orders, sellers] = await Promise.all([
+        safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })),
+        safeSelect("seller_profiles")
+      ]);
+      allOrders = orders;
+      allSellers = sellers;
+
+      $("my-orders-area").innerHTML = !allOrders.length
+        ? "No orders."
+        : allOrders.map((o) => {
+            const meta = extractOrderMeta(o);
+            const delivered = isOrderDelivered(o);
+            const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered);
+            const stage = getOrderStageLabel(o);
+            const stageBg = delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#f1f5f9";
+            const stageColor = delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f172a";
+
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(o.invoice_number || o.id.slice(0, 8))}</strong>
+                    • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <strong>₹${fmtMoney(o.total)}</strong>
+                    ${delivered
+                      ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>`
+                      : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`
+                    }
+                  </div>
+                </div>
+                ${renderOrderDotTracker(o)}
+                <div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;">
+                  <span>Razorpay: <strong>${escapeHtml(meta.utr)}</strong></span>
+                  <span>Tracking ID: <strong>${escapeHtml(o.tracking_id || "Pending Confirm")}</strong></span>
+                  <span>Delivery OTP: ${
+                    otpReady
+                      ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>`
+                      : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`
+                  }</span>
+                </div>
+              </div>
+            `;
+          }).join("");
     }
 
     function buildInvoiceHtml(o, sellerOnly, targetId) {
@@ -1504,7 +1538,20 @@
       window.print();
       sheet.classList.remove("print-invoice-only");
     };
-    window.openInvoice = (orderId, targetId, sellerOnly = false) => { const o = allOrders.find((x) => x.id === orderId); if (!o) return; const box = $(targetId); box.classList.remove("hidden"); box.innerHTML = buildInvoiceHtml(o, sellerOnly, targetId); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    window.openInvoice = (orderId, targetId, sellerOnly = false) => {
+      const o = allOrders.find((x) => x.id === orderId);
+      if (!o) return;
+      const box = $(targetId);
+      if (targetId === "invoice-box" && !isOrderDelivered(o)) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="msg err">ऑर्डर डिलीवर होने के बाद ही इनवॉइस / PDF डाउनलोड होगा।</div>`;
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = buildInvoiceHtml(o, sellerOnly, targetId);
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
 
     async function renderDeliveryDashboard() {
       const myEmail = (currentUser?.email || "").trim().toLowerCase(), orders = await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
