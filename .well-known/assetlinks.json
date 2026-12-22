@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.apnihilauli_afk.twa",
+    "sha256_cert_fingerprints": ["59:6B:18:FD:1B:70:7E:89:1F:3D:1B:18:C8:9C:D6:E6:7C:A8:A3:8E:D4:FD:38:2B:0D:14:E4:1E:6D:3D:F4:3C"]
+  }
+}]
