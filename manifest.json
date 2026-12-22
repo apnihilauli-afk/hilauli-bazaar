@@ -1,6 +1,7 @@
 {
   "name": "Hilauli Bazaar",
   "short_name": "Hilauli Bazaar",
+  "description": "Hilauli Bazaar online store for electronics, clothing, and sweets.",
   "start_url": "/hilauli-bazaar/",
   "scope": "/hilauli-bazaar/",
   "display": "standalone",
