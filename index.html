@@ -110,8 +110,21 @@
     .prod-cat { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); margin-top: 7px; }
     .prod-title { font-weight: 700; font-size: 13.5px; line-height: 1.25; margin: 2px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
     .prod-title:hover { color: var(--brand-dark); }
-    .prod-rating { font-size: 11px; color: #b45309; font-weight: 700; }
-    .prod-seller-line { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prod-rating-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; font-size: 11px; }
+    .prod-rating { color: #b45309; font-weight: 800; }
+    .prod-rating-empty { color: var(--muted); font-weight: 600; }
+    .verified-seller-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      color: #15803d; font-weight: 800; font-size: 10.5px;
+      background: #f0fdf4; border: 1px solid #bbf7d0;
+      padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+    }
+    .verified-tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 14px; height: 14px; border-radius: 999px;
+      background: #1d9bf0; color: #fff; font-size: 9px; font-weight: 900; line-height: 1;
+    }
+    .prod-seller-line { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prod-seller-line strong { color: #0f766e; font-weight: 800; }
     .prod-spec { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prod-price-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
@@ -120,6 +133,13 @@
     .prod-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
     @media (min-width: 480px) { .prod-actions { grid-template-columns: 1fr 1fr; } }
     .prod-actions button { width: 100%; padding: 7px 6px; font-size: 11.5px; }
+
+    .star-picker { display: inline-flex; gap: 4px; align-items: center; }
+    .star-btn {
+      background: #fff; color: #cbd5e1; border: 1px solid #cbd5e1;
+      padding: 3px 7px; border-radius: 6px; font-size: 15px; line-height: 1;
+    }
+    .star-btn.active { color: #f59e0b; border-color: #f59e0b; background: #fffbeb; }
 
     .slim-promo-banner {
       width: 100%; height: 42px; max-height: 46px; border-radius: 8px; overflow: hidden;
@@ -232,48 +252,76 @@
     .serial-row-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; align-items: center; }
     .serial-save-pair { display: flex; gap: 6px; align-items: center; }
 
-    /* Amazon/Flipkart Product Detail + Multi-Image Slider Styles */
+    /* Amazon-Style PDP (Style Only) */
+    .az-pdp { position:fixed; inset:0; z-index:9999; background:#fff; color:#0f1111; overflow-y:auto; font-family:system-ui,-apple-system,sans-serif; }
+    .az-hidden { display:none !important; }
+    .az-top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:8px; padding:8px 10px; background:linear-gradient(90deg,#88f0e6,#a6d8ff,#f5b8ff); border-bottom:1px solid #d5d9d9; }
+    .az-icon-btn { width:36px; height:36px; border-radius:999px; border:none; background:rgba(255,255,255,0.88); font-size:18px; font-weight:700; cursor:pointer; color:#0f1111; }
+    .az-search { flex:1; display:flex; align-items:center; background:#fff; border:1.5px solid #0f1111; border-radius:10px; padding:0 10px; height:38px; gap:6px; }
+    .az-search input { flex:1; border:none; outline:none; font-size:14px; background:transparent; }
+
+    .az-wrap { max-width:680px; margin:0 auto; padding-bottom:72px; }
+    .az-meta-row { display:flex; justify-content:space-between; align-items:center; padding:8px 12px 0; font-size:12.5px; }
+    .az-store-link { color:#007185; font-weight:600; text-decoration:none; }
+    .az-rating { font-weight:700; }
+    .az-rating span { color:#de7921; }
+    .az-title { padding:4px 12px 8px; font-size:14.5px; line-height:1.38; }
+
+    .az-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; }
+    .az-track::-webkit-scrollbar { display:none; }
+    .az-slide { flex:0 0 100%; scroll-snap-align:start; height:320px; display:flex; align-items:center; justify-content:center; padding:12px; box-sizing:border-box; }
+    .az-slide img { max-width:100%; max-height:100%; object-fit:contain; }
+    .az-dots { display:flex; justify-content:center; gap:6px; padding:8px 0 10px; }
+    .az-dot { width:7px; height:7px; border-radius:999px; background:#cbd5e1; border:none; padding:0; cursor:pointer; }
+    .az-dot.active { width:16px; background:#0f1111; }
+
+    .az-chips { display:flex; gap:8px; overflow-x:auto; padding:0 12px 10px; scrollbar-width:none; }
+    .az-chips::-webkit-scrollbar { display:none; }
+    .az-chip { flex:0 0 auto; border:1px solid #d5d9d9; background:#fff; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; color:#0f1111; cursor:pointer; }
+
+    .az-sec { padding:12px; border-top:5px solid #e3e6e6; }
+    .az-sec-title { font-size:16px; font-weight:800; margin:0 0 10px; }
+    .az-price-big { font-size:24px; font-weight:800; }
+    .az-mrp { font-size:12.5px; color:#565959; text-decoration:line-through; }
+    .az-disc { color:#cc0c39; font-weight:700; font-size:13px; }
+    .az-btn { width:100%; padding:11px; border-radius:999px; border:1px solid #888c8c; background:#fff; color:#0f1111; font-weight:700; font-size:14px; cursor:pointer; margin-top:8px; }
+    .az-btn-cart { background:#ffd814; border-color:#fcd200; }
+    .az-btn-buy { background:#ffa41c; border-color:#ff8f00; }
+
+    .az-trust { display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12.5px; }
+    .az-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .az-card { border:1px solid #e2e8f0; border-radius:8px; padding:8px; cursor:pointer; background:#fff; }
+    .az-card img { width:100%; height:118px; object-fit:contain; }
+    .az-card-t { font-size:12.5px; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .az-card-p { font-size:15px; font-weight:800; margin-top:4px; }
+
+    .az-acc details { border-bottom:1px solid #e2e8f0; padding:12px 0; }
+    .az-acc summary { list-style:none; font-size:16px; font-weight:800; display:flex; justify-content:space-between; cursor:pointer; }
+    .az-acc summary::after { content:"⌄"; font-size:18px; }
+    .az-acc details[open] summary::after { content:"⌃"; }
+    .az-strip { display:flex; gap:8px; overflow-x:auto; padding-top:8px; }
+    .az-strip img { width:110px; height:90px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1; flex:0 0 auto; }
+    .az-mfg img { width:100%; display:block; margin-bottom:6px; border-radius:6px; }
+
+    .az-qa { display:flex; align-items:center; border:1px solid #888c8c; border-radius:10px; padding:4px 6px 4px 12px; }
+    .az-qa input { flex:1; border:none; outline:none; font-size:13.5px; }
+    .az-qa button { width:34px; height:34px; border-radius:999px; border:none; background:#111; color:#fff; font-weight:800; cursor:pointer; }
+
+    .az-bnav { position:fixed; left:0; right:0; bottom:0; z-index:25; display:grid; grid-template-columns:repeat(6,1fr); background:#fff; border-top:1px solid #d5d9d9; padding:6px 0; font-size:10.5px; text-align:center; }
+    .az-bnav button { border:none; background:transparent; color:#0f1111; cursor:pointer; font-size:10.5px; font-weight:600; }
+
+    /* Seller multi-photo upload helper */
     .hb-multi-wrap { margin-top: 12px; padding: 12px; background: #fff; border: 1.5px dashed #93c5fd; border-radius: 10px; }
     .hb-multi-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .hb-multi-title { font-size: 13px; font-weight: 800; color: var(--nav-dark); }
     .hb-multi-count { font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e3a8a; padding: 2px 8px; border-radius: 999px; }
     .hb-multi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 8px; }
     .hb-multi-slot { position: relative; height: 92px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; color: #475569; font-weight: 700; text-align: center; padding: 4px; }
-    .hb-multi-slot:hover { border-color: var(--brand); background: #eff6ff; }
     .hb-multi-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .hb-slot-badge { position: absolute; top: 4px; left: 4px; background: var(--ok); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; z-index: 2; }
     .hb-slot-del { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 0; border-radius: 999px; background: rgba(177, 39, 4, 0.9); color: #fff; font-size: 11px; line-height: 1; z-index: 2; border: none; }
     .hb-slot-main-btn { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 9px; padding: 3px 2px; border: none; border-radius: 0; z-index: 2; }
     .hb-img-count-pill { position: absolute; bottom: 6px; right: 6px; background: rgba(15, 23, 42, 0.76); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; pointer-events: none; }
-
-    .hb-gal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 10px; }
-    .hb-gal-modal { background: #fff; width: min(980px, 98vw); max-height: 94vh; overflow-y: auto; border-radius: 14px; padding: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); position: relative; }
-    .hb-gal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; }
-    .hb-pdp-main { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    @media (min-width: 768px) { .hb-pdp-main { grid-template-columns: 1.05fr 0.95fr; align-items: start; } }
-    .hb-gal-stage { position: relative; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; height: min(390px, 50vh); display: flex; align-items: center; justify-content: center; overflow: hidden; user-select: none; touch-action: pan-y; }
-    .hb-gal-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .hb-gal-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: #0f1111; border: 1px solid #cbd5e1; font-size: 20px; font-weight: 900; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); z-index: 3; }
-    .hb-gal-prev { left: 10px; }
-    .hb-gal-next { right: 10px; }
-    .hb-gal-counter { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-    .hb-gal-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; }
-    .hb-gal-thumb { width: 64px; height: 64px; flex-shrink: 0; border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; padding: 2px; }
-    .hb-gal-thumb.active { border-color: var(--amazon-orange); box-shadow: 0 0 0 2px rgba(255, 164, 28, 0.35); }
-    .hb-gal-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .hb-pdp-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .hb-seller-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
-    .hb-seller-box strong { color: #0f766e; }
-    .hb-related-section { margin-top: 18px; padding-top: 14px; border-top: 2px solid #e2e8f0; }
-    .hb-related-title { font-size: 15px; font-weight: 800; margin: 0 0 10px; color: var(--nav-dark); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .hb-related-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    @media (min-width: 640px) { .hb-related-grid { grid-template-columns: repeat(4, 1fr); } }
-    .hb-rel-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: border-color 0.15s ease; }
-    .hb-rel-card:hover { border-color: var(--amazon-orange); }
-    .hb-rel-card img { width: 100%; height: 112px; object-fit: contain; background: #f8fafc; border-radius: 6px; padding: 4px; }
-    .hb-rel-title { font-size: 12.5px; font-weight: 700; margin-top: 6px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .hb-rel-price { font-size: 14px; font-weight: 900; margin-top: 4px; }
-    .hb-rel-seller { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -414,6 +462,7 @@
 
     <section id="view-orders" class="card hidden">
       <h3 data-i18n="my_orders_title">मेरे ऑर्डर्स (लाइव ट्रैकिंग व डिलीवरी OTP)</h3>
+      <div id="orders-review-msg" class="msg hidden"></div>
       <div id="my-orders-area">...</div>
       <div id="invoice-box" class="card hidden" style="margin-top:14px;"></div>
     </section>
@@ -830,64 +879,105 @@
     </div>
   </div>
 
-  <!-- Amazon/Flipkart Style Product Detail Page Modal (Slide Gallery + Seller + Related Products) -->
-  <div id="hb-gallery-modal" class="hb-gal-bg hidden" role="dialog" aria-modal="true" aria-label="Product Details">
-    <div class="hb-gal-modal">
-      <div class="hb-gal-top">
-        <div>
-          <span id="hb-gal-cat" class="badge" style="background:#dbeafe;color:#1e3a8a;margin-bottom:4px;"></span>
-          <div id="hb-gal-title" style="font-weight:900; font-size:17px; color:#0f1111; line-height:1.3;"></div>
-          <div id="hb-gal-meta" style="font-size:12px; color:#565959; margin-top:2px;"></div>
+  <!-- Customer Rating Modal (Only after Delivery) -->
+  <div id="rating-modal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Rate Product">
+    <div class="modal" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">प्रोडक्ट स्टार रेटिंग दें</h3>
+        <button id="close-rating-modal" class="btn-muted btn-sm" type="button">✕</button>
+      </div>
+      <div id="rating-prod-title" style="font-weight:800; color:var(--brand-dark); margin-top:8px;"></div>
+      <div style="margin-top:12px;">
+        <label class="field-label">कितने स्टार देना चाहते हैं? (1 से 5)</label>
+        <div id="rating-star-picker" class="star-picker"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <label class="field-label">रिव्यू / टिप्पणी (वैकल्पिक)</label>
+        <textarea id="rating-comment" class="field" placeholder="प्रोडक्ट की क्वालिटी और डिलीवरी के बारे में लिखें..."></textarea>
+      </div>
+      <button id="submit-rating-btn" class="btn-ok" style="width:100%; margin-top:12px;" type="button">रेटिंग सेव करें</button>
+      <div id="rating-modal-msg" class="msg hidden"></div>
+    </div>
+  </div>
+
+  <!-- Amazon-Style Full-Screen Product Detail Page (Style Only) -->
+  <div id="az-pdp" class="az-pdp az-hidden">
+    <div class="az-top">
+      <button type="button" class="az-icon-btn" id="az-back">←</button>
+      <div class="az-search"><span>🔍</span><input id="az-q" type="search" placeholder="Search or ask a question" /></div>
+      <button type="button" class="az-icon-btn" id="az-share">⎋</button>
+    </div>
+
+    <div class="az-wrap">
+      <div class="az-meta-row">
+        <a href="javascript:void(0)" class="az-store-link" id="az-store">Visit Store</a>
+        <div class="az-rating" id="az-rating"></div>
+      </div>
+      <div class="az-title" id="az-title"></div>
+
+      <div class="az-track" id="az-track"></div>
+      <div class="az-dots" id="az-dots"></div>
+      <div class="az-chips" id="az-chips"></div>
+
+      <div class="az-sec">
+        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+          <span class="az-disc" id="az-disc"></span>
+          <span class="az-price-big" id="az-price"></span>
+          <span class="az-mrp" id="az-mrp"></span>
         </div>
-        <button id="hb-gal-close" class="btn-muted btn-sm" type="button">✕ बंद करें</button>
+        <button type="button" class="az-btn az-btn-cart" id="az-cart">Add to Cart</button>
+        <button type="button" class="az-btn az-btn-buy" id="az-buy">Buy Now</button>
+        <button type="button" class="az-btn" id="az-wish">Add to Wish List</button>
       </div>
 
-      <div class="hb-pdp-main">
-        <div>
-          <div id="hb-gal-stage" class="hb-gal-stage">
-            <button id="hb-gal-prev" class="hb-gal-arrow hb-gal-prev" type="button" aria-label="Previous">‹</button>
-            <img id="hb-gal-main-img" src="" alt="Product Photo" />
-            <button id="hb-gal-next" class="hb-gal-arrow hb-gal-next" type="button" aria-label="Next">›</button>
-            <div id="hb-gal-counter" class="hb-gal-counter">1 / 1</div>
-          </div>
-          <div id="hb-gal-thumbs" class="hb-gal-thumbs"></div>
-        </div>
-
-        <div class="hb-pdp-info">
-          <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-            <span id="hb-gal-price" style="font-size:24px; font-weight:900; color:#0f1111;"></span>
-            <span id="hb-gal-mrp" style="font-size:13.5px; color:#565959; text-decoration:line-through;"></span>
-            <span id="hb-gal-disc" class="badge" style="background:#fee2e2;color:#991b1b;"></span>
-          </div>
-
-          <div class="hb-seller-box">
-            <div>विक्रेता / दुकान: <strong id="hb-gal-seller">Hilauli Bazaar Seller</strong></div>
-            <div id="hb-gal-seller-loc" style="font-size:11.5px; color:#565959; margin-top:2px;"></div>
-          </div>
-
-          <div id="hb-gal-desc" style="font-size:13px; color:#334155; line-height:1.5; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px;"></div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
-            <button id="hb-gal-cart-btn" type="button">कार्ट में डालें</button>
-            <button id="hb-gal-buy-btn" class="btn-amz" type="button">अभी खरीदें</button>
-          </div>
-
-          <div style="font-size:11.5px; color:#565959; display:flex; flex-wrap:wrap; gap:10px;">
-            <span>🔒 Razorpay Secure</span>
-            <span>↩ 7-Day Return</span>
-            <span>🧾 GST Invoice</span>
-          </div>
+      <div class="az-sec">
+        <div class="az-sec-title">Shop with confidence</div>
+        <div class="az-trust">
+          <div>↩ Returns Policy</div><div>🛡 Warranty Care</div>
+          <div>🏆 Top Brand</div><div>🔒 Secure transaction</div>
         </div>
       </div>
 
-      <div class="hb-related-section">
-        <div class="hb-related-title">
-          <span>इससे जुड़े अन्य प्रोडक्ट्स (Related Products)</span>
-          <span id="hb-related-sub" style="font-size:12px; color:#565959; font-weight:600;"></span>
-        </div>
-        <div id="hb-related-grid" class="hb-related-grid"></div>
+      <div class="az-sec">
+        <div class="az-sec-title">You might also like</div>
+        <div class="az-grid-2" id="az-like"></div>
+      </div>
+
+      <div class="az-sec az-acc">
+        <div class="az-sec-title">Product details</div>
+        <details open><summary>Top highlights</summary><div id="az-hi" style="padding-top:8px;font-size:13.5px;"></div></details>
+        <details><summary>Product specifications</summary><div id="az-spec" style="padding-top:8px;font-size:13px;"></div></details>
+        <details><summary>About the Brand</summary><div id="az-brand" style="padding-top:8px;font-size:13px;"></div></details>
+        <details><summary>Videos</summary><div class="az-strip" id="az-vid"></div></details>
+        <details><summary>Warranty details</summary><div id="az-war" style="padding-top:8px;font-size:13px;"></div></details>
+        <details><summary>Product image gallery</summary><div class="az-strip" id="az-gal"></div></details>
+      </div>
+
+      <div class="az-sec">
+        <div class="az-sec-title">From the manufacturer</div>
+        <div class="az-mfg" id="az-mfg"></div>
+      </div>
+
+      <div class="az-sec">
+        <div class="az-sec-title">Looking for specific info?</div>
+        <div class="az-qa"><input id="az-qa-in" placeholder="Ask or search reviews and Q&A" /><button type="button" id="az-qa-go">→</button></div>
+        <div id="az-qa-out" style="font-size:12.5px;color:#007185;margin-top:8px;"></div>
+      </div>
+
+      <div class="az-sec">
+        <div class="az-sec-title">Based on your recent views</div>
+        <div class="az-grid-2" id="az-recent"></div>
       </div>
     </div>
+
+    <nav class="az-bnav">
+      <button type="button" onclick="document.getElementById('az-pdp').classList.add('az-hidden')">🏠<br/>Home</button>
+      <button type="button" id="az-n-you">👤<br/>You</button>
+      <button type="button" id="az-n-wal">👛<br/>Wallet</button>
+      <button type="button" id="az-n-cart">🛒<br/>Cart</button>
+      <button type="button" id="az-n-menu">☰<br/>Menu</button>
+      <button type="button" id="az-n-more">⋯<br/>More</button>
+    </nav>
   </div>
 
   <script>
@@ -901,6 +991,7 @@
     const COMMISSION_SELF_DELIVERY = 0.018;
     const COMMISSION_ADMIN_DELIVERY = 0.04;
     const ORDER_WORKFLOW_KEY = "hb_order_workflow_v1";
+    const REVIEWS_STORAGE_KEY = "hb_product_reviews_v1";
 
     const safeImgSrc = (url, fallback) => {
       const s = String(url || "").trim();
@@ -914,6 +1005,67 @@
     function getOrderDeliveryMode(o) { const wf = loadWorkflowMap()[o.id] || {}; return o.delivery_mode || wf.delivery_mode || (o.assigned_delivery_email ? "admin_delivery" : "self_delivery"); }
     function getOrderCommissionRate(order) { return getOrderDeliveryMode(order) === "admin_delivery" ? COMMISSION_ADMIN_DELIVERY : COMMISSION_SELF_DELIVERY; }
     function getOrderCommissionAmount(order) { return +(Number(order?.total || 0) * getOrderCommissionRate(order)).toFixed(2); }
+
+    /* Customer Reviews & Star Rating Storage (Delivered Orders Only) */
+    function loadReviewsMap() {
+      try { const m = JSON.parse(localStorage.getItem(REVIEWS_STORAGE_KEY) || "{}"); return m && typeof m === "object" ? m : {}; } catch { return {}; }
+    }
+    function saveReviewsMap(map) {
+      try { localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(map)); } catch {}
+    }
+    function getProductReviews(productId) {
+      if (!productId) return [];
+      const map = loadReviewsMap();
+      return Array.isArray(map[productId]) ? map[productId] : [];
+    }
+    function getProductRatingStats(productId) {
+      const list = getProductReviews(productId);
+      if (!list.length) return { avg: 0, count: 0 };
+      const sum = list.reduce((acc, r) => acc + Math.min(5, Math.max(1, Number(r.rating || 0))), 0);
+      return { avg: +(sum / list.length).toFixed(1), count: list.length };
+    }
+    function hasUserReviewedOrderProduct(orderId, productId, email) {
+      const list = getProductReviews(productId);
+      const em = (email || "").trim().toLowerCase();
+      return list.some((r) => String(r.order_id) === String(orderId) && (!em || (r.reviewer_email || "").toLowerCase() === em));
+    }
+
+    let ratingTarget = null, selectedRatingStars = 5;
+    window.openProductRatingModal = (orderId, productId, title) => {
+      ratingTarget = { orderId, productId, title };
+      const existing = getProductReviews(productId).find((r) => String(r.order_id) === String(orderId) && (r.reviewer_email || "").toLowerCase() === (currentUser?.email || "").toLowerCase());
+      selectedRatingStars = existing ? Number(existing.rating || 5) : 5;
+      $("rating-prod-title").textContent = title || "Product";
+      $("rating-comment").value = existing?.comment || "";
+      $("rating-modal-msg").classList.add("hidden");
+      renderRatingStarPicker();
+      $("rating-modal").classList.remove("hidden");
+    };
+    function renderRatingStarPicker() {
+      const picker = $("rating-star-picker");
+      if (!picker) return;
+      picker.innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn ${n <= selectedRatingStars ? "active" : ""}" onclick="window._pickRatingStar(${n})">★</button>`).join("");
+    }
+    window._pickRatingStar = (n) => { selectedRatingStars = n; renderRatingStarPicker(); };
+    $("close-rating-modal").onclick = () => $("rating-modal").classList.add("hidden");
+    $("submit-rating-btn").onclick = () => {
+      if (!ratingTarget || !currentUser) return;
+      const { orderId, productId } = ratingTarget;
+      const comment = ($("rating-comment")?.value || "").trim();
+      const map = loadReviewsMap();
+      const list = Array.isArray(map[productId]) ? [...map[productId]] : [];
+      const reviewerEmail = (currentUser.email || "").trim().toLowerCase();
+      const idx = list.findIndex((r) => String(r.order_id) === String(orderId) && (r.reviewer_email || "").toLowerCase() === reviewerEmail);
+      const entry = { order_id: orderId, reviewer_email: reviewerEmail, rating: selectedRatingStars, comment, created_at: new Date().toISOString() };
+      if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+      map[productId] = list;
+      saveReviewsMap(map);
+      $("rating-modal").classList.add("hidden");
+      const msg = $("orders-review-msg");
+      if (msg) { msg.className = "msg ok"; msg.classList.remove("hidden"); msg.textContent = `आपकी ${selectedRatingStars}★ रेटिंग सेव हो गई है और प्रोडक्ट डिस्प्ले पर दिख रही है।`; }
+      renderProducts();
+      renderCustomerOrders();
+    };
 
     const DEFAULT_CATEGORIES = [
       { id: "cat_tv", name: "TV", label: "LED TV", icon: "📺", shop_type: "electronics", status: "approved", enabled: true, is_default: true, image_url: "" },
@@ -1029,11 +1181,19 @@
 
     function getSellerMetaById(sellerId) {
       if (!sellerId) return null;
-      return allSellers.find((s) => s.user_id === sellerId) || null;
+      return allSellers.find((s) => s.user_id === sellerId || s.id === sellerId) || null;
     }
     function getSellerShopNameForProduct(p) {
+      const directName = String(p?.shop_name || p?.seller_shop_name || "").trim();
       const s = getSellerMetaById(p?.seller_id);
-      return (s?.shop_name || s?.owner_name || "Hilauli Bazaar Seller").trim();
+      if (s) return (s.shop_name || s.owner_name || directName || "Hilauli Bazaar Seller").trim();
+      if (directName) return directName;
+      if (sellerProfile && p?.seller_id === sellerProfile.user_id) return (sellerProfile.shop_name || sellerProfile.owner_name || "Hilauli Bazaar Seller").trim();
+      return "Hilauli Bazaar Seller";
+    }
+    function renderVerifiedSellerBadgeHtml() {
+      const label = currentLang === "en" ? "Verified Seller" : "वेरीफाइड सेलर";
+      return `<span class="verified-seller-badge"><span class="verified-tick">✓</span> ${escapeHtml(label)}</span>`;
     }
 
     async function runDbAction(promise, okMsg, targetId = "admin-msg") {
@@ -1412,7 +1572,11 @@
         const specClean = (p.spec_value ? `${escapeHtml(p.spec_value)} ${escapeHtml(p.spec_unit || "")}` : "").trim();
         const imgSrc = safeImgSrc(p.image_url, "https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
         const sellerName = getSellerShopNameForProduct(p);
-        return `<div class="prod"><div><div class="prod-img-wrap" onclick="openProductGallery('${escapeAttr(p.id)}')"><span class="disc-pill" style="${hasDisc ? "" : "display:none;"}">${discPct}% OFF</span><img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title" onclick="openProductGallery('${escapeAttr(p.id)}')">${escapeHtml(p.title)}</div><div class="prod-rating">★ 4.5 <span style="color:var(--muted);font-weight:500;">(Trusted)</span></div><div class="prod-seller-line">Sold by: <strong>${escapeHtml(sellerName)}</strong></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${escapeAttr(p.id)}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${escapeAttr(p.id)}')">${t("buy_now")}</button></div></div>`;
+        const rStats = getProductRatingStats(p.id);
+        const ratingHtml = rStats.count > 0
+          ? `<span class="prod-rating">★ ${rStats.avg} (${rStats.count})</span>`
+          : `<span class="prod-rating-empty">${currentLang === "en" ? "No ratings yet" : "अभी रेटिंग नहीं"}</span>`;
+        return `<div class="prod"><div><div class="prod-img-wrap" onclick="openProductGallery('${escapeAttr(p.id)}')"><span class="disc-pill" style="${hasDisc ? "" : "display:none;"}">${discPct}% OFF</span><img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title" onclick="openProductGallery('${escapeAttr(p.id)}')">${escapeHtml(p.title)}</div><div class="prod-rating-row">${ratingHtml} ${renderVerifiedSellerBadgeHtml()}</div><div class="prod-seller-line">Sold by: <strong>${escapeHtml(sellerName)}</strong></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${escapeAttr(p.id)}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${escapeAttr(p.id)}')">${t("buy_now")}</button></div></div>`;
       }).join("");
     }
 
@@ -1569,7 +1733,15 @@
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
         const stageBg = isPendingPay ? "#fef3c7" : delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#e2e8f0";
         const stageColor = isPendingPay ? "#78350f" : delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f1111";
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div></div>`;
+        const orderItems = Array.isArray(o.items) && o.items.length ? o.items : (o.product_id ? [{ id: o.product_id, title: o.title || "Product" }] : []);
+        const ratingActionsHtml = delivered ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">` + orderItems.map((it) => {
+          const pid = it.id || o.product_id;
+          if (!pid) return "";
+          const doneReview = hasUserReviewedOrderProduct(o.id, pid, currentUser?.email);
+          const existingRev = getProductReviews(pid).find((r) => String(r.order_id) === String(o.id) && (r.reviewer_email || "").toLowerCase() === (currentUser?.email || "").toLowerCase());
+          return `<button class="${doneReview ? "btn-white" : "btn-amz"} btn-sm" type="button" onclick="openProductRatingModal('${escapeAttr(o.id)}','${escapeAttr(pid)}','${escapeAttr(it.title || o.title || "Product")}')">${doneReview ? `★ ${existingRev?.rating || 5} रेटिंग बदली जा सकती है` : `★ रेटिंग दें (${escapeHtml(it.title || "Product")})`}</button>`;
+        }).join("") + `</div>` : "";
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${ratingActionsHtml}</div>`;
       }).join("");
     }
 
@@ -1852,10 +2024,10 @@
     $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() }; try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } catch { cfg.imageUrl = null; localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर सेव हो गया है!"; };
     $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; renderBannerPreview(null); loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर हटा दिया गया है।"; };
 
-    /* Pro Multi-Image Slider + Product Detail + Related Products Module */
+    /* Amazon-Style PDP Controller (Wired to Hilauli Bazaar Storefront) */
     (function () {
       const MAX_TOTAL_PHOTOS = 7, EXTRA_IMAGES_STORE_KEY = "hb_product_extra_images_v1";
-      let hbExtraFiles = [], hbGalImages = [], hbGalIndex = 0, hbGalProdId = null;
+      let hbExtraFiles = [];
 
       const loadExtraImagesMap = () => { try { return JSON.parse(localStorage.getItem(EXTRA_IMAGES_STORE_KEY) || "{}") || {}; } catch { return {}; } };
       const saveExtraImagesMap = (map) => { try { localStorage.setItem(EXTRA_IMAGES_STORE_KEY, JSON.stringify(map)); } catch {} };
@@ -1876,7 +2048,7 @@
         if (!descEl || document.getElementById("hb-multi-photo-box")) return;
         const wrap = document.createElement("div");
         wrap.id = "hb-multi-photo-box"; wrap.className = "hb-multi-wrap";
-        wrap.innerHTML = `<div class="hb-multi-head"><div><div class="hb-multi-title">📸 प्रोडक्ट की अतिरिक्त फोटो (Amazon/Flipkart स्लाइडर के लिए)</div><div style="font-size:11px; color:#565959;">ऊपर वाली फोटो <b>मेन (Front)</b> है। यहाँ <b>6 और फोटो</b> (कुल 7) जोड़ें।</div></div><span id="hb-multi-count" class="hb-multi-count">0 / 6 अतिरिक्त</span></div><input id="hb-extra-input" type="file" accept="image/*" multiple class="hidden" /><div id="hb-multi-grid" class="hb-multi-grid"></div>`;
+        wrap.innerHTML = `<div class="hb-multi-head"><div><div class="hb-multi-title">📸 प्रोडक्ट की अतिरिक्त फोटो (स्लाइडर के लिए)</div><div style="font-size:11px; color:#565959;">ऊपर वाली फोटो <b>मेन</b> है। यहाँ <b>6 और फोटो</b> जोड़ें।</div></div><span id="hb-multi-count" class="hb-multi-count">0 / 6 अतिरिक्त</span></div><input id="hb-extra-input" type="file" accept="image/*" multiple class="hidden" /><div id="hb-multi-grid" class="hb-multi-grid"></div>`;
         descEl.parentNode.insertBefore(wrap, descEl);
         const fileInput = document.getElementById("hb-extra-input");
         fileInput.addEventListener("change", (e) => {
@@ -1929,98 +2101,112 @@
         });
       }
 
-      function renderRelatedProducts(currentProd) {
-        const grid = document.getElementById("hb-related-grid"), sub = document.getElementById("hb-related-sub");
-        if (!grid || !currentProd) return;
-        const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
-        const candidates = allProducts.filter((p) => {
-          if (p.id === currentProd.id) return false;
-          if (p.seller_id && disabledSellerIds.has(p.seller_id)) return false;
-          if (disabledCats.has((p.category || "").toLowerCase())) return false;
-          return Number(p.price) > 1 && (p.title || "").toLowerCase() !== "test";
+      const pdp = document.getElementById("az-pdp"), track = document.getElementById("az-track"), dots = document.getElementById("az-dots");
+      const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+      function paintCards(el, items, all) {
+        if (!el) return;
+        el.innerHTML = items.map((p) => `<div class="az-card" data-id="${escapeAttr(p.id)}"><img src="${escapeAttr(safeImgSrc((p.images && p.images[0]) || p.image_url, "https://via.placeholder.com/200x120?text=Hilauli+Bazaar"))}" alt="${escapeAttr(p.title || "")}" /><div class="az-card-t">${escapeHtml(p.title || "")}</div><div class="az-card-p">${rs(p.price)}</div></div>`).join("");
+        el.querySelectorAll(".az-card").forEach((c) => {
+          c.onclick = () => { const n = all.find((x) => String(x.id) === String(c.dataset.id)); if (n) window.openAmazonPDP(n, all); };
         });
-        const sameCat = candidates.filter((p) => (p.category || "").toLowerCase() === (currentProd.category || "").toLowerCase());
-        const sameSeller = candidates.filter((p) => p.seller_id && p.seller_id === currentProd.seller_id && !sameCat.some((x) => x.id === p.id));
-        const others = candidates.filter((p) => !sameCat.some((x) => x.id === p.id) && !sameSeller.some((x) => x.id === p.id));
-        const related = [...sameCat, ...sameSeller, ...others].slice(0, 8);
-        if (sub) sub.textContent = sameCat.length ? `${currentProd.category || ""} से जुड़े` : "और भी विकल्प";
-        if (!related.length) { grid.innerHTML = `<div style="font-size:12.5px;color:#565959;">अभी इससे जुड़े अन्य प्रोडक्ट उपलब्ध नहीं हैं।</div>`; return; }
-        grid.innerHTML = related.map((p) => {
-          const img = safeImgSrc(p.image_url, "https://via.placeholder.com/200x120?text=Hilauli+Bazaar");
-          return `<div class="hb-rel-card" onclick="openProductGallery('${escapeAttr(p.id)}')"><img src="${escapeAttr(img)}" alt="${escapeAttr(p.title)}" /><div class="hb-rel-title">${escapeHtml(p.title)}</div><div class="hb-rel-seller">Sold by: ${escapeHtml(getSellerShopNameForProduct(p))}</div><div class="hb-rel-price">₹${fmtMoney(p.price)}</div></div>`;
-        }).join("");
       }
 
-      function updateGalleryView() {
-        const mainImg = document.getElementById("hb-gal-main-img"), counter = document.getElementById("hb-gal-counter"), thumbs = document.getElementById("hb-gal-thumbs");
-        if (!hbGalImages.length) return;
-        mainImg.src = hbGalImages[hbGalIndex]; counter.textContent = `${hbGalIndex + 1} / ${hbGalImages.length}`;
-        document.getElementById("hb-gal-prev").classList.toggle("hidden", hbGalImages.length <= 1);
-        document.getElementById("hb-gal-next").classList.toggle("hidden", hbGalImages.length <= 1);
-        thumbs.innerHTML = hbGalImages.map((src, i) => `<div class="hb-gal-thumb ${i === hbGalIndex ? "active" : ""}" onclick="window._hbGalJump(${i})"><img src="${src}" alt="Thumb ${i + 1}" /></div>`).join("");
-      }
+      window.openAmazonPDP = function (p, all = allProducts) {
+        if (!p || !pdp) return;
+        const imgs = getProductAllImages(p);
+        const shopName = getSellerShopNameForProduct(p);
+        const rStats = getProductRatingStats(p.id);
+        document.getElementById("az-store").textContent = `Visit ${shopName}`;
+        document.getElementById("az-rating").innerHTML = rStats.count > 0 ? `${rStats.avg} <span>★★★★☆</span> (${rStats.count})` : "";
+        document.getElementById("az-title").textContent = p.title || "";
+        track.innerHTML = imgs.map((u) => `<div class="az-slide"><img src="${escapeAttr(safeImgSrc(u, "https://via.placeholder.com/300x240?text=Product"))}" alt="${escapeAttr(p.title || "")}" /></div>`).join("");
+        dots.innerHTML = imgs.map((_, i) => `<button type="button" class="az-dot ${i === 0 ? "active" : ""}" data-i="${i}"></button>`).join("");
+        dots.querySelectorAll(".az-dot").forEach((d) => { d.onclick = () => track.scrollTo({ left: Number(d.dataset.i) * track.clientWidth, behavior: "smooth" }); });
+        track.onscroll = () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); dots.querySelectorAll(".az-dot").forEach((d, idx) => d.classList.toggle("active", idx === i)); };
 
-      window._hbGalJump = (i) => { hbGalIndex = i; updateGalleryView(); };
-      window.openProductGallery = (prodId) => {
-        const p = allProducts.find((x) => x.id === prodId); if (!p) return;
-        hbGalProdId = prodId; hbGalImages = getProductAllImages(p); hbGalIndex = 0;
-        const price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0;
-        const sellerMeta = getSellerMetaById(p.seller_id);
-        document.getElementById("hb-gal-cat").textContent = p.category || "Store";
-        document.getElementById("hb-gal-title").textContent = p.title || "";
-        document.getElementById("hb-gal-meta").textContent = `${p.model_number ? "Model: " + p.model_number + " • " : ""}${p.spec_value ? p.spec_value + " " + (p.spec_unit || "") : ""}`;
-        document.getElementById("hb-gal-price").textContent = `₹${fmtMoney(price)}`;
-        document.getElementById("hb-gal-mrp").textContent = hasDisc ? `₹${fmtMoney(mrp)}` : "";
-        const discEl = document.getElementById("hb-gal-disc");
-        if (hasDisc) { discEl.textContent = `${Math.round(((mrp - price) / mrp) * 100)}% OFF`; discEl.classList.remove("hidden"); } else discEl.classList.add("hidden");
-        document.getElementById("hb-gal-seller").textContent = getSellerShopNameForProduct(p);
-        document.getElementById("hb-gal-seller-loc").textContent = sellerMeta?.address ? `📍 ${sellerMeta.address}` : "📍 Hilauli Bazaar Verified Seller";
-        document.getElementById("hb-gal-desc").textContent = p.description || "ओरिजिनल और वेरिफ़ाइड प्रोडक्ट। सुरक्षित पैकेजिंग और तेज़ डिलीवरी।";
-        const out = Number(p.stock ?? 1) <= 0, cartBtn = document.getElementById("hb-gal-cart-btn"), buyBtn = document.getElementById("hb-gal-buy-btn");
+        const chips = p.quick_questions || ["Specs?", "Warranty?", "Return?"];
+        document.getElementById("az-chips").innerHTML = chips.map((q) => `<button type="button" class="az-chip">${escapeHtml(q)}</button>`).join("");
+        document.querySelectorAll("#az-chips .az-chip").forEach((b) => {
+          b.onclick = () => { document.getElementById("az-qa-in").value = b.textContent; document.getElementById("az-qa-go").click(); };
+        });
+
+        const price = Number(p.price || 0), mrp = Number(p.mrp || 0);
+        document.getElementById("az-disc").textContent = mrp > price && price > 0 ? `-${Math.round(((mrp - price) / mrp) * 100)}%` : "";
+        document.getElementById("az-price").textContent = rs(price);
+        document.getElementById("az-mrp").textContent = mrp > price ? `M.R.P.: ${rs(mrp)}` : "";
+
+        const highlights = Array.isArray(p.highlights) && p.highlights.length ? p.highlights : (p.description ? [p.description] : ["Original product from Hilauli Bazaar"]);
+        document.getElementById("az-hi").innerHTML = highlights.map((x) => `<div>• ${escapeHtml(x)}</div>`).join("");
+        document.getElementById("az-spec").textContent = p.specs || p.model_number || (p.spec_value ? `${p.spec_value} ${p.spec_unit || ""}` : "-");
+        document.getElementById("az-brand").textContent = p.brand_about || shopName;
+        document.getElementById("az-war").textContent = p.warranty || "7-Day Return / Seller & Manufacturer terms apply.";
+        document.getElementById("az-vid").innerHTML = (p.videos || []).map((v) => `<img src="${escapeAttr(v.thumb || v)}" alt="Video" />`).join("");
+        document.getElementById("az-gal").innerHTML = imgs.map((u, i) => `<img src="${escapeAttr(u)}" onclick="document.getElementById('az-track').scrollTo({left:${i}*document.getElementById('az-track').clientWidth,behavior:'smooth'})" />`).join("");
+        document.getElementById("az-mfg").innerHTML = (p.manufacturer_images || imgs).map((u) => `<img src="${escapeAttr(u)}" alt="" />`).join("");
+
+        const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
+        const others = all.filter((x) => x.id !== p.id && !(x.seller_id && disabledSellerIds.has(x.seller_id)) && !disabledCats.has((x.category || "").toLowerCase()));
+        const sameCat = others.filter((x) => (x.category || "").toLowerCase() === (p.category || "").toLowerCase());
+        const related = [...sameCat, ...others].slice(0, 4);
+        paintCards(document.getElementById("az-like"), related, all);
+        paintCards(document.getElementById("az-recent"), others.slice(0, 4), all);
+
+        const out = Number(p.stock ?? 1) <= 0;
+        const cartBtn = document.getElementById("az-cart"), buyBtn = document.getElementById("az-buy"), wishBtn = document.getElementById("az-wish");
         cartBtn.disabled = out; buyBtn.disabled = out;
-        cartBtn.onclick = () => addToCart(hbGalProdId);
-        buyBtn.onclick = () => { document.getElementById("hb-gallery-modal").classList.add("hidden"); buyNowGate(hbGalProdId); };
-        updateGalleryView(); renderRelatedProducts(p);
-        const modal = document.getElementById("hb-gallery-modal"); modal.classList.remove("hidden"); modal.querySelector(".hb-gal-modal").scrollTop = 0;
+        cartBtn.onclick = () => { if (typeof window.onHbAddToCart === "function") window.onHbAddToCart(p); else addToCart(p.id); };
+        buyBtn.onclick = () => { pdp.classList.add("az-hidden"); if (typeof window.onHbBuyNow === "function") window.onHbBuyNow(p); else buyNowGate(p.id); };
+        wishBtn.onclick = () => { if (typeof window.onHbWishlist === "function") window.onHbWishlist(p); else addToCart(p.id); };
+        document.getElementById("az-qa-out").textContent = "";
+        document.getElementById("az-qa-go").onclick = () => {
+          const q = (document.getElementById("az-qa-in")?.value || "").trim();
+          document.getElementById("az-qa-out").textContent = q ? (p.description || "Product details available above.") : "";
+        };
+
+        pdp.classList.remove("az-hidden");
+        pdp.scrollTop = 0;
+        track.scrollLeft = 0;
       };
 
-      document.getElementById("hb-gal-close").onclick = () => document.getElementById("hb-gallery-modal").classList.add("hidden");
-      document.getElementById("hb-gallery-modal").onclick = (e) => { if (e.target.id === "hb-gallery-modal") document.getElementById("hb-gallery-modal").classList.add("hidden"); };
-      document.getElementById("hb-gal-prev").onclick = () => { hbGalIndex = (hbGalIndex - 1 + hbGalImages.length) % hbGalImages.length; updateGalleryView(); };
-      document.getElementById("hb-gal-next").onclick = () => { hbGalIndex = (hbGalIndex + 1) % hbGalImages.length; updateGalleryView(); };
+      window.openProductGallery = (prodId) => {
+        const p = allProducts.find((x) => x.id === prodId);
+        if (p) window.openAmazonPDP(p, allProducts);
+      };
 
-      let touchStartX = 0;
-      const stage = document.getElementById("hb-gal-stage");
-      stage.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
-      stage.addEventListener("touchend", (e) => { const diff = e.changedTouches[0].screenX - touchStartX; if (Math.abs(diff) > 40 && hbGalImages.length > 1) { hbGalIndex = diff < 0 ? (hbGalIndex + 1) % hbGalImages.length : (hbGalIndex - 1 + hbGalImages.length) % hbGalImages.length; updateGalleryView(); } }, { passive: true });
+      document.getElementById("az-back")?.addEventListener("click", () => pdp.classList.add("az-hidden"));
+      document.getElementById("az-n-cart")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); showView("cart"); });
+      document.getElementById("az-n-you")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); if (currentUser) showView("orders"); else $("login-modal").classList.remove("hidden"); });
+      document.getElementById("az-n-menu")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); setPolicyDrawer(true); });
 
-      function decorateProductCards() {
-        const grid = document.getElementById("product-grid");
-        if (!grid) return;
-        grid.querySelectorAll(".prod").forEach((card) => {
-          const imgWrap = card.querySelector(".prod-img-wrap"), addBtn = card.querySelector(".prod-actions button");
-          if (!imgWrap || !addBtn || imgWrap.dataset.hbGalReady) return;
-          const m = (addBtn.getAttribute("onclick") || "").match(/addToCart\('([^']+)'\)/); if (!m) return;
-          const p = allProducts.find((x) => x.id === m[1]); if (!p) return;
-          imgWrap.dataset.hbGalReady = "1";
-          const imgs = getProductAllImages(p);
-          if (imgs.length > 1) { const pill = document.createElement("span"); pill.className = "hb-img-count-pill"; pill.textContent = `📷 ${imgs.length}`; imgWrap.appendChild(pill); }
+      function decorateProductCardsWithCounts() {
+        const localMap = loadExtraImagesMap();
+        document.querySelectorAll("#product-grid .prod").forEach((card, idx) => {
+          const wrap = card.querySelector(".prod-img-wrap"), titleEl = card.querySelector(".prod-title");
+          if (!wrap || !titleEl) return;
+          const match = allProducts.find((p) => (p.title || "").trim() === titleEl.textContent.trim()) || allProducts[idx];
+          if (!match) return;
+          const totalImgs = getProductAllImages(match).length;
+          let pill = wrap.querySelector(".hb-img-count-pill");
+          if (totalImgs > 1) { if (!pill) { pill = document.createElement("span"); pill.className = "hb-img-count-pill"; wrap.appendChild(pill); } pill.textContent = `📷 ${totalImgs}`; } else if (pill) pill.remove();
+          wrap.onclick = () => openProductGallery(match.id);
+          titleEl.onclick = () => openProductGallery(match.id);
+          if (Array.isArray(match.images) && match.images.length > 1 && match.id) { localMap[match.id] = match.images; saveExtraImagesMap(localMap); }
         });
       }
 
-      injectMultiPhotoUI(); hookSellerPublish(); decorateProductCards();
-      const prodGrid = document.getElementById("product-grid");
-      if (prodGrid && window.MutationObserver) new MutationObserver(() => decorateProductCards()).observe(prodGrid, { childList: true });
+      const origRenderProducts = window.renderProducts;
+      window.renderProducts = function () { if (typeof origRenderProducts === "function") origRenderProducts(); decorateProductCardsWithCounts(); };
+      const gridObs = new MutationObserver(() => decorateProductCardsWithCounts());
+      const startObs = () => { const g = document.getElementById("product-grid"); if (g) gridObs.observe(g, { childList: true, subtree: true }); injectMultiPhotoUI(); hookSellerPublish(); };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startObs); else startObs();
     })();
 
-    loadSlimBanner();
-    (async () => {
-      categoriesCache = loadCategoriesLocal();
-      applyTranslations(); syncCartBadge();
-      try { const { data } = await sb.auth.getSession(); await loadContext(data?.session?.user || null); } catch {}
-      await syncCategoriesFromDb();
-      await syncNavAndBanner(); await redirectToRoleHome();
-      if (!isStaffUser()) renderCart();
+    (async function init() {
+      applyTranslations(); syncCartBadge(); loadSlimBanner(); await syncCategoriesFromDb();
+      const { data: { session } } = await sb.auth.getSession();
+      await loadContext(session?.user || null); await syncNavAndBanner(); await loadProducts();
+      if (isAdminUser()) showView("admin"); else if (isSellerUser()) showView("seller"); else if (isDeliveryUser()) showView("delivery"); else showView("store");
     })();
   </script>
 </body>
