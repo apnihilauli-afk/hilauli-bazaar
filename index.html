@@ -1148,13 +1148,41 @@
     const isDeliveryUser = () => Boolean(currentUser && currentRole === "delivery");
     const isStaffUser = () => isSellerUser() || isAdminUser() || isDeliveryUser();
 
+    function normalizeIdKey(val) {
+      return String(val || "").trim().toLowerCase();
+    }
     function getSellerMetaById(sellerId) {
-      if (!sellerId) return null;
-      return allSellers.find((s) => s.user_id === sellerId) || null;
+      const key = normalizeIdKey(sellerId);
+      if (!key) return null;
+      return (
+        allSellers.find((s) =>
+          [s.user_id, s.id, s.seller_id, s.auth_user_id, s.email]
+            .map(normalizeIdKey)
+            .filter(Boolean)
+            .includes(key)
+        ) || null
+      );
     }
     function getSellerShopNameForProduct(p) {
-      const s = getSellerMetaById(p?.seller_id);
-      return (s?.shop_name || s?.owner_name || "Hilauli Bazaar Seller").trim();
+      if (!p) return "Hilauli Bazaar Seller";
+      const s =
+        getSellerMetaById(p.seller_id) ||
+        getSellerMetaById(p.seller_email) ||
+        getSellerMetaById(p.user_id);
+      const shopName = String(
+        s?.shop_name ||
+        s?.store_name ||
+        s?.business_name ||
+        p.seller_shop_name ||
+        p.shop_name ||
+        s?.owner_name ||
+        ""
+      ).trim();
+      if (shopName) return shopName;
+      if (currentUser && normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id) && sellerProfile?.shop_name) {
+        return String(sellerProfile.shop_name).trim();
+      }
+      return "Hilauli Bazaar Seller";
     }
 
     async function runDbAction(promise, okMsg, targetId = "admin-msg") {
@@ -1510,7 +1538,12 @@
     async function loadProducts() {
       const [prods, sellers] = await Promise.all([safeSelect("products", (q) => q.order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allProducts = prods; allSellers = sellers;
-      disabledSellerIds = new Set(sellers.filter((s) => Boolean(s.disabled) || s.status === "rejected").map((s) => s.user_id).filter(Boolean));
+      disabledSellerIds = new Set(
+        sellers
+          .filter((s) => Boolean(s.disabled) || s.status === "rejected")
+          .flatMap((s) => [s.user_id, s.id, s.seller_id])
+          .filter(Boolean)
+      );
       syncProductDatalist(); renderProducts();
     }
 
@@ -1519,7 +1552,7 @@
       const qVal = $("search-input").value.trim().toLowerCase(), showTest = $("show-test-toggle")?.checked;
       const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
       const rows = allProducts.filter((p) => {
-        if (p.seller_id && disabledSellerIds.has(p.seller_id)) return false;
+        if (p.seller_id && (disabledSellerIds.has(p.seller_id) || [...disabledSellerIds].some((id) => normalizeIdKey(id) === normalizeIdKey(p.seller_id)))) return false;
         const catLower = (p.category || "").toLowerCase();
         if (disabledCats.has(catLower)) return false;
         const titleLower = (p.title || "").toLowerCase();
