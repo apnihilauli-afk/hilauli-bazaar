@@ -239,7 +239,6 @@
     .serial-row-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; align-items: center; }
     .serial-save-pair { display: flex; gap: 6px; align-items: center; }
 
-    /* Seller Multi-Image Uploader Styles */
     .hb-multi-wrap { margin-top: 12px; padding: 12px; background: #fff; border: 1.5px dashed #93c5fd; border-radius: 10px; }
     .hb-multi-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .hb-multi-title { font-size: 13px; font-weight: 800; color: var(--nav-dark); }
@@ -253,9 +252,6 @@
     .hb-slot-main-btn { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 9px; padding: 3px 2px; border: none; border-radius: 0; z-index: 2; }
     .hb-img-count-pill { position: absolute; bottom: 6px; right: 6px; background: rgba(15, 23, 42, 0.76); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; pointer-events: none; }
 
-    /* ======================================================
-       AMAZON-STYLE FULL-SCREEN MOBILE PRODUCT DETAIL WINDOW
-       ====================================================== */
     .pd-window { position: fixed; inset: 0; background: #fff; z-index: 150; display: flex; flex-direction: column; overflow-y: auto; }
     .pd-window.hidden { display: none !important; }
     .pd-topbar { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
@@ -270,7 +266,6 @@
     .pd-title { font-size: 16px; line-height: 1.4; font-weight: 700; color: #0f1111; }
     .pd-meta-line { font-size: 12px; color: #565959; margin-top: 3px; }
 
-    /* Swipeable Image Slider + Dots */
     .pd-slider-wrap { position: relative; width: 100%; background: #fff; padding: 8px 0 6px; }
     .pd-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
     .pd-slider::-webkit-scrollbar { display: none; }
@@ -280,7 +275,6 @@
     .pd-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; cursor: pointer; transition: 0.2s; }
     .pd-dot.active { background: #111827; width: 20px; border-radius: 99px; }
 
-    /* Price & Action Buttons */
     .pd-section { padding: 14px; border-top: 8px solid #f1f5f9; }
     .pd-price-box { padding: 8px 14px 16px; }
     .pd-disc { color: #cc0c39; font-size: 21px; font-weight: 600; margin-right: 6px; }
@@ -294,12 +288,10 @@
     .btn-pd-buy { background: #ffa41c; color: #0f1111; border: 1px solid #ff8f00; padding: 13px; border-radius: 99px; font-size: 15px; font-weight: 800; cursor: pointer; width: 100%; }
     .btn-pd-buy:hover { background: #fa8900; }
 
-    /* Shop with confidence (2x2 Grid) */
     .pd-conf-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; color: #0f1111; }
     .pd-conf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .pd-conf-item { font-size: 12.5px; color: #007185; font-weight: 700; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
 
-    /* Related Products Horizontal Slider */
     .pd-rel-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; color: #0f1111; display: flex; justify-content: space-between; align-items: center; }
     .pd-rel-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
     .pd-rel-row::-webkit-scrollbar { display: none; }
@@ -311,8 +303,6 @@
     .pd-rel-price { font-size: 14.5px; font-weight: 900; margin-top: 2px; color: #0f1111; }
     .pd-rel-disc { color: #cc0c39; font-weight: 700; font-size: 11.5px; margin-right: 4px; }
 
-    
-    /* Buyer Slider Counter, Arrows & Thumbnail Strip */
     .pd-counter {
       position: absolute; top: 12px; right: 14px; z-index: 6;
       background: rgba(15, 23, 42, 0.78); color: #fff;
@@ -343,12 +333,10 @@
     .pd-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; }
     .pd-thumb.active { border-color: #ffa41c; box-shadow: 0 0 0 2px rgba(255,164,28,0.28); transform: scale(1.03); }
 
-    /* Seller My Products Photo Thumbnail & Badge */
     .sp-photo-cell { display: flex; align-items: center; gap: 8px; }
     .sp-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; flex-shrink: 0; }
     .sp-photo-badge { background: #dbeafe; color: #1e3a8a; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
 
-    /* Product Details Accordion */
     .pd-acc-item { border-bottom: 1px solid #e5e7eb; }
     .pd-acc-head { width: 100%; background: none; border: none; color: #0f1111; padding: 14px 0; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; cursor: pointer; text-align: left; }
     .pd-acc-head:hover { background: none; color: #0f1111; }
@@ -937,7 +925,6 @@
     </div>
   </div>
 
-  <!-- SELLER PHOTO MANAGER MODAL (Old & New Products) -->
   <div id="seller-photo-modal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Manage Product Photos">
     <div class="modal" style="max-width:560px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -964,7 +951,6 @@
     </div>
   </div>
 
-  <!-- AMAZON-STYLE FULL-SCREEN MOBILE PRODUCT DETAIL WINDOW -->
   <div id="pd-window" class="pd-window hidden" role="dialog" aria-modal="true" aria-label="Product Details">
     <div class="pd-topbar">
       <button class="pd-back" type="button" onclick="closeProductWindow()" aria-label="Back">←</button>
@@ -981,7 +967,6 @@
         <div class="pd-meta-line" id="pd-meta-line"></div>
       </div>
 
-      <!-- Swipeable Image Slider + Counter + Arrows + Dots + Thumbnail Strip -->
       <div class="pd-slider-wrap">
         <div id="pd-counter" class="pd-counter hidden">1 / 1</div>
         <button id="pd-prev" class="pd-arrow left hidden" type="button" aria-label="Previous photo" onclick="stepPdSlide(-1)">‹</button>
@@ -991,7 +976,6 @@
         <div id="pd-thumbs" class="pd-thumbs"></div>
       </div>
 
-      <!-- Price & Buttons -->
       <div class="pd-price-box">
         <div>
           <span class="pd-disc" id="pd-disc"></span>
@@ -1005,7 +989,6 @@
         </div>
       </div>
 
-      <!-- Shop with confidence -->
       <div class="pd-section">
         <div class="pd-conf-title">Shop with confidence</div>
         <div class="pd-conf-grid">
@@ -1016,7 +999,6 @@
         </div>
       </div>
 
-      <!-- You might also like (Related Products Slider) -->
       <div class="pd-section">
         <div class="pd-rel-title">
           <span>You might also like</span>
@@ -1025,7 +1007,6 @@
         <div id="pd-rel-row" class="pd-rel-row"></div>
       </div>
 
-      <!-- Product Details Accordion -->
       <div class="pd-section" style="padding-bottom:32px;">
         <div class="pd-rel-title">Product details</div>
         <div class="pd-acc-item">
@@ -1385,10 +1366,12 @@
 
     function orderMatchesSeller(o, sellerId) {
       if (sellerId === "ALL") return true;
-      if (o.seller_id === sellerId) return true;
-      if ((o.items || []).some((it) => it.seller_id === sellerId)) return true;
-      const prodIds = new Set(allProducts.filter((p) => p.seller_id === sellerId).map((p) => p.id));
-      return (o.items || []).some((it) => prodIds.has(it.id));
+      const target = normalizeIdKey(sellerId);
+      if (!target) return false;
+      if (normalizeIdKey(o.seller_id) === target) return true;
+      if ((o.items || []).some((it) => normalizeIdKey(it.seller_id) === target)) return true;
+      const prodIds = new Set(allProducts.filter((p) => normalizeIdKey(p.seller_id) === target).map((p) => p.id));
+      return (o.product_id && prodIds.has(o.product_id)) || (o.items || []).some((it) => prodIds.has(it.id));
     }
 
     window.renderAdminDeliveryModePage = () => {
@@ -1397,9 +1380,9 @@
       const totalAmt = rows.reduce((s, o) => s + Number(o.total || 0), 0), totalComm = rows.reduce((s, o) => s + getOrderCommissionAmount(o), 0);
       const selfCount = rows.filter((o) => getOrderDeliveryMode(o) === "self_delivery").length, boyCount = rows.filter((o) => getOrderDeliveryMode(o) === "admin_delivery").length;
       $("dm-kpis").innerHTML = `<div class="kpi"><small>कुल ऑर्डर्स</small><strong>${rows.length}</strong></div><div class="kpi"><small>Self (1.8%) / Boy (4%)</small><strong>${selfCount} / ${boyCount}</strong></div><div class="kpi"><small>कुल पेमेंट राशि</small><strong>₹${fmtMoney(totalAmt)}</strong></div><div class="kpi"><small>कुल कमीशन</small><strong>₹${fmtMoney(totalComm)}</strong></div>`;
-      const sellerMap = new Map(allSellers.map((s) => [s.user_id, s.shop_name || s.owner_name || s.email || s.user_id]));
+      const sellerMap = new Map(allSellers.map((s) => [normalizeIdKey(s.user_id), s.shop_name || s.owner_name || s.email || s.user_id]));
       $("dm-orders-table").innerHTML = !rows.length ? `<div class="warn-bar">इस फ़िल्टर के लिए कोई ऑर्डर नहीं मिला।</div>` : `<table><thead><tr><th>Invoice</th><th>Seller</th><th>Razorpay ID</th><th>Amount</th><th>Delivery Mode</th><th>Delivery Boy</th><th>Comm</th><th>Status</th><th>Bill</th></tr></thead><tbody>` + rows.map((o) => {
-        const amt = Number(o.total || 0), mode = getOrderDeliveryMode(o), comm = getOrderCommissionAmount(o), sid = o.seller_id || (o.items || []).find((it) => it.seller_id)?.seller_id, shopName = sellerMap.get(sid) || getSellerInfoForOrder(o).shop_name;
+        const amt = Number(o.total || 0), mode = getOrderDeliveryMode(o), comm = getOrderCommissionAmount(o), sid = o.seller_id || (o.items || []).find((it) => it.seller_id)?.seller_id, shopName = sellerMap.get(normalizeIdKey(sid)) || getSellerInfoForOrder(o).shop_name;
         const modeBadge = mode === "admin_delivery" ? `<span class="badge" style="background:#dbeafe;color:#1e3a8a;">Delivery Boy (4%)</span>` : `<span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span>`;
         return `<tr><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(shopName)}</td><td><span class="utr-pill">${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</span></td><td><strong>₹${fmtMoney(amt)}</strong></td><td>${modeBadge}</td><td>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email || "-")}</td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td><button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','dm-invoice-box', false)">Bill</button></td></tr>`;
       }).join("") + `</tbody></table>`;
@@ -1472,14 +1455,10 @@
     function getActiveAddress() { const book = loadAddressBook(); return book.addresses.length ? (book.addresses.find((a) => a.id === book.selectedId) || book.addresses[0]) : null; }
     const PIN_CACHE_KEY = "hb_pin_cache_v1";
     let pinLookupTimer = null;
-    let verifiedPinData = null; // { pincode, district, state, areas: [...] }
+    let verifiedPinData = null;
 
-    function loadPinCache() {
-      try { return JSON.parse(localStorage.getItem(PIN_CACHE_KEY) || "{}") || {}; } catch { return {}; }
-    }
-    function savePinCache(cache) {
-      try { localStorage.setItem(PIN_CACHE_KEY, JSON.stringify(cache)); } catch {}
-    }
+    function loadPinCache() { try { return JSON.parse(localStorage.getItem(PIN_CACHE_KEY) || "{}") || {}; } catch { return {}; } }
+    function savePinCache(cache) { try { localStorage.setItem(PIN_CACHE_KEY, JSON.stringify(cache)); } catch {} }
 
     function setPincodeStatus(type, text) {
       const el = $("c-pincode-status");
@@ -1489,14 +1468,11 @@
     }
 
     function populateAreaDropdown(areas, selectedArea = "") {
-      const sel = $("c-area-select");
-      const chips = $("c-area-chips");
+      const sel = $("c-area-select"), chips = $("c-area-chips");
       if (!sel || !chips) return;
       if (!Array.isArray(areas) || !areas.length) {
         sel.innerHTML = `<option value="">-- पहले सही पिन कोड डालें --</option>`;
-        sel.disabled = true;
-        chips.innerHTML = "";
-        return;
+        sel.disabled = true; chips.innerHTML = ""; return;
       }
       sel.disabled = false;
       sel.innerHTML = `<option value="">-- अपना एरिया चुनें (${areas.length} उपलब्ध) --</option>` + areas.map((po) => {
@@ -1510,23 +1486,11 @@
       }).join("");
     }
 
-    window.selectAreaChip = (areaName) => {
-      const sel = $("c-area-select");
-      if (sel) { sel.value = areaName; onAreaSelectChange(); }
-    };
-
+    window.selectAreaChip = (areaName) => { const sel = $("c-area-select"); if (sel) { sel.value = areaName; onAreaSelectChange(); } };
     window.onAreaSelectChange = () => {
-      const sel = $("c-area-select");
-      const chosen = (sel?.value || "").trim();
-      const chips = $("c-area-chips");
-      if (chips) {
-        chips.querySelectorAll(".area-chip").forEach((b) => {
-          b.classList.toggle("active", b.textContent.trim().toLowerCase() === chosen.toLowerCase());
-        });
-      }
-      if (chosen && verifiedPinData) {
-        setPincodeStatus("ok", `✓ मान्य पिन कोड ${verifiedPinData.pincode} • एरिया: ${chosen} (${verifiedPinData.district}, ${verifiedPinData.state})`);
-      }
+      const sel = $("c-area-select"), chosen = (sel?.value || "").trim(), chips = $("c-area-chips");
+      if (chips) chips.querySelectorAll(".area-chip").forEach((b) => b.classList.toggle("active", b.textContent.trim().toLowerCase() === chosen.toLowerCase()));
+      if (chosen && verifiedPinData) setPincodeStatus("ok", `✓ मान्य पिन कोड ${verifiedPinData.pincode} • एरिया: ${chosen} (${verifiedPinData.district}, ${verifiedPinData.state})`);
     };
 
     async function lookupValidPincode(pin, preferredArea = "") {
@@ -1547,8 +1511,7 @@
           const json = await resp.json();
           const root = Array.isArray(json) ? json[0] : null;
           if (root && root.Status === "Success" && Array.isArray(root.PostOffice) && root.PostOffice.length) {
-            const seen = new Set();
-            const areas = [];
+            const seen = new Set(), areas = [];
             for (const po of root.PostOffice) {
               const name = String(po.Name || "").trim();
               if (!name || seen.has(name.toLowerCase())) continue;
@@ -1557,15 +1520,11 @@
             }
             const first = root.PostOffice[0];
             entry = { valid: true, pincode: cleanPin, district: first.District || "", state: first.State || "", areas };
-          } else {
-            entry = { valid: false, pincode: cleanPin, areas: [] };
-          }
-          cache[cleanPin] = entry;
-          savePinCache(cache);
+          } else { entry = { valid: false, pincode: cleanPin, areas: [] }; }
+          cache[cleanPin] = entry; savePinCache(cache);
         } catch {
           setPincodeStatus("err", "पिन कोड वेरिफ़ाई करने में नेटवर्क समस्या आई। कृपया इंटरनेट चेक करें।");
-          populateAreaDropdown([]);
-          return null;
+          populateAreaDropdown([]); return null;
         }
       }
       if (!entry.valid || !entry.areas.length) {
@@ -1575,9 +1534,7 @@
         return null;
       }
       verifiedPinData = entry;
-      if ($("c-district")) {
-        $("c-district").value = entry.state ? `${entry.district}, ${entry.state}` : entry.district;
-      }
+      if ($("c-district")) $("c-district").value = entry.state ? `${entry.district}, ${entry.state}` : entry.district;
       const matchArea = preferredArea && entry.areas.some((a) => a.Name.toLowerCase() === preferredArea.toLowerCase()) ? preferredArea : "";
       populateAreaDropdown(entry.areas, matchArea);
       setPincodeStatus("ok", `✓ सही पिन कोड (${entry.pincode}) — ${entry.areas.length} एरिया मिले, अपना एरिया चुनें।`);
@@ -1585,8 +1542,7 @@
     }
 
     window.onPincodeInput = () => {
-      const inp = $("c-pincode");
-      if (!inp) return;
+      const inp = $("c-pincode"); if (!inp) return;
       const clean = inp.value.replace(/\D/g, "").slice(0, 6);
       if (inp.value !== clean) inp.value = clean;
       if (pinLookupTimer) clearTimeout(pinLookupTimer);
@@ -1594,13 +1550,9 @@
     };
 
     const getAddressPayload = () => ({
-      name: $("c-name").value.trim(),
-      phone: $("c-phone").value.trim(),
-      alt_phone: $("c-alt-phone").value.trim(),
-      pincode: $("c-pincode").value.trim(),
-      area: ($("c-area-select")?.value || "").trim(),
-      district: $("c-district").value.trim(),
-      address: $("c-address").value.trim()
+      name: $("c-name").value.trim(), phone: $("c-phone").value.trim(), alt_phone: $("c-alt-phone").value.trim(),
+      pincode: $("c-pincode").value.trim(), area: ($("c-area-select")?.value || "").trim(),
+      district: $("c-district").value.trim(), address: $("c-address").value.trim()
     });
     const hasCompleteAddress = (a) => Boolean(a && a.name && a.phone && a.alt_phone && /^\d{6}$/.test(String(a.pincode || "")) && a.area && a.district && a.address);
     const formatAddressHtml = (a) => `<strong>${escapeHtml(a.name)}</strong> • ${escapeHtml(a.phone)} / ${escapeHtml(a.alt_phone)}<br/>${escapeHtml(a.address)}${a.area ? `, एरिया: <strong>${escapeHtml(a.area)}</strong>` : ""}, ${t("district")}: <strong>${escapeHtml(a.district)}</strong> — ${t("pincode")}: <strong>${escapeHtml(a.pincode)}</strong>`;
@@ -1761,11 +1713,27 @@
     function unlockPaymentButton() { paymentBusy = false; if (paymentUnlockTimer) { clearTimeout(paymentUnlockTimer); paymentUnlockTimer = null; } const btn = $("pay-razorpay-btn"); if (btn) btn.disabled = false; }
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && paymentBusy) setTimeout(() => { if (paymentBusy) unlockPaymentButton(); }, 1500); });
 
+    async function resolveSellerIdForCartItem(item, prod, validSellerIds) {
+      const rawSid = item?.seller_id || prod?.seller_id || null;
+      if (!rawSid) return null;
+      if (!validSellerIds.size) return rawSid;
+      const matched = [...validSellerIds].find((id) => normalizeIdKey(id) === normalizeIdKey(rawSid));
+      return matched || rawSid;
+    }
+
     async function createPendingOrderRecord(refOrderId) {
-      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
+      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles");
+      const validSellerIds = new Set(sellers.flatMap((s) => [s.user_id, s.id, s.seller_id]).filter(Boolean));
       const fullAddressText = `${addr.address}${addr.area ? ', ' + addr.area : ''}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, order_ref: refOrderId }; });
-      const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null;
+      const enrichedItems = await Promise.all(cart.map(async (x) => {
+        const prod = allProducts.find((p) => p.id === x.id);
+        const sellerIdForItem = await resolveSellerIdForCartItem(x, prod, validSellerIds);
+        return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: sellerIdForItem, delivery_meta: deliveryMeta, order_ref: refOrderId };
+      }));
+      const orderSellerId =
+        enrichedItems.find((x) => x.seller_id)?.seller_id ||
+        allProducts.find((p) => p.id === cart[0]?.id)?.seller_id ||
+        null;
       const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
 
       const { data: insertedOrder, error } = await sb.from("orders").insert({
@@ -1786,9 +1754,21 @@
       let targetOrder = orderId ? allOrders.find((o) => o.id === orderId) : null;
       if (!targetOrder && refOrderId) { const rows = await safeSelect("orders", (q) => q.eq("order_code", refOrderId).limit(1)); targetOrder = rows[0] || null; }
       if (targetOrder) {
-        const { error } = await sb.from("orders").update({ invoice_number: inv, payment_status: "razorpay_paid", customer_utr: paymentRef, razorpay_payment_id: paymentRef, status: "ordered" }).eq("id", targetOrder.id);
+        const fallbackSellerId =
+          targetOrder.seller_id ||
+          (targetOrder.items || []).find((it) => it?.seller_id)?.seller_id ||
+          allProducts.find((p) => p.id === targetOrder.product_id)?.seller_id ||
+          null;
+        const { error } = await sb.from("orders").update({
+          seller_id: fallbackSellerId,
+          invoice_number: inv,
+          payment_status: "razorpay_paid",
+          customer_utr: paymentRef,
+          razorpay_payment_id: paymentRef,
+          status: "ordered"
+        }).eq("id", targetOrder.id);
         if (error) return { error };
-        const sellerObj = sellers.find((s) => s.user_id === targetOrder.seller_id);
+        const sellerObj = sellers.find((s) => normalizeIdKey(s.user_id) === normalizeIdKey(fallbackSellerId));
         await Promise.all([
           triggerEmailNotification({ type: "order_placed_seller", invoice: inv, utr: paymentRef, total: targetOrder.total, seller_email: sellerObj?.email || null, customer_email: currentUser.email, items: targetOrder.items || [] }),
           triggerEmailNotification({ type: "payment_received_admin", invoice: inv, utr: paymentRef, total: targetOrder.total, admin_email: ADMIN_NOTIFY_EMAIL, customer_email: currentUser.email })
@@ -1800,10 +1780,19 @@
     }
 
     async function createOrderRecord({ paymentRef }) {
-      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
+      const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles");
+      const validSellerIds = new Set(sellers.flatMap((s) => [s.user_id, s.id, s.seller_id]).filter(Boolean));
       const fullAddressText = `${addr.address}${addr.area ? ', ' + addr.area : ''}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
-      const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null, sellerObj = sellers.find((s) => s.user_id === orderSellerId);
+      const enrichedItems = await Promise.all(cart.map(async (x) => {
+        const prod = allProducts.find((p) => p.id === x.id);
+        const sellerIdForItem = await resolveSellerIdForCartItem(x, prod, validSellerIds);
+        return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: sellerIdForItem, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef };
+      }));
+      const orderSellerId =
+        enrichedItems.find((x) => x.seller_id)?.seller_id ||
+        allProducts.find((p) => p.id === cart[0]?.id)?.seller_id ||
+        null;
+      const sellerObj = sellers.find((s) => normalizeIdKey(s.user_id) === normalizeIdKey(orderSellerId));
       const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
       const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
 
@@ -1881,7 +1870,7 @@
     };
 
     function extractOrderMeta(o) { const first = (o.items || [])[0] || {}, dm = first.delivery_meta || {}; return { name: o.customer_name || dm.name || o.customer_email || "-", phone: o.customer_phone || dm.phone || "-", altPhone: o.customer_alt_phone || dm.alt_phone || "-", district: dm.district || "-", pincode: o.customer_pincode || dm.pincode || "-", address: o.customer_address || dm.address || "-", utr: o.customer_utr || o.razorpay_payment_id || first.razorpay_payment_id || "-" }; }
-    function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => s.user_id === sid) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (sid === currentUser?.id ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
+    function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => normalizeIdKey(s.user_id) === normalizeIdKey(sid)) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (normalizeIdKey(sid) === normalizeIdKey(currentUser?.id) ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
     const isOrderConfirmed = (o) => Boolean(o.seller_confirmed || o.delivery_accepted_by_boy || isOrderPlaced(o) || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status));
     const getOrderStageLabel = (o) => o.status === "pending_payment" ? "Payment Pending" : isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
 
@@ -1970,11 +1959,22 @@
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
-    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
+
+    const isItemForSeller = (item) =>
+      Boolean(currentUser) &&
+      ((item?.seller_id && normalizeIdKey(item.seller_id) === normalizeIdKey(currentUser.id)) ||
+        Boolean(allProducts.find((p) => p.id === item?.id && normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id))));
+
+    const isOrderForCurrentSeller = (o) =>
+      Boolean(currentUser) &&
+      o.status !== "pending_payment" &&
+      ((o.seller_id && normalizeIdKey(o.seller_id) === normalizeIdKey(currentUser.id)) ||
+        (o.product_id && allProducts.some((p) => p.id === o.product_id && normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id))) ||
+        (o.items || []).some(isItemForSeller));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
-      const myOrdersAll = allOrders.filter((o) => o.status !== "pending_payment" && (o.items || []).some(isItemForSeller)), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
+      const myOrdersAll = allOrders.filter(isOrderForCurrentSeller), filteredOrders = filterOrdersByMode(myOrdersAll, mode, fromStr, toStr);
       const gross = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0), commission = +filteredOrders.reduce((s, o) => s + getOrderCommissionAmount(o), 0).toFixed(2), netPayable = +(gross - commission).toFixed(2);
       const totalPaidAllTime = sellerPayoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0), filteredPayouts = filterOrdersByMode(sellerPayoutRows, mode, fromStr, toStr), paidInFilter = filteredPayouts.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       const pendingWithAdmin = Math.max(0, +(netPayable - paidInFilter).toFixed(2));
@@ -1989,7 +1989,7 @@
       await syncCategoriesFromDb();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
-      const myOrders = allOrders.filter((o) => o.status !== "pending_payment" && (o.items || []).some(isItemForSeller)), mineProds = allProducts.filter((p) => p.seller_id === currentUser.id);
+      const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id));
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
       const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
@@ -2117,7 +2117,7 @@
       if (sellerSelect) { const prev = sellerSelect.value; sellerSelect.innerHTML = `<option value="ALL">All Sellers / सभी सेलर</option>` + allSellers.map((s) => `<option value="${escapeAttr(s.user_id)}">${escapeHtml(s.shop_name || s.owner_name || s.email)}</option>`).join(""); if (prev && [...sellerSelect.options].some((o) => o.value === prev)) sellerSelect.value = prev; }
       ledgerRows = allSellers.filter((s) => sellerFilter === "ALL" || s.user_id === sellerFilter).map((s) => {
         const sOrders = filteredOrders.filter((o) => orderMatchesSeller(o, s.user_id)), gross = sOrders.reduce((sum, o) => sum + Number(o.total || 0), 0), commission = +sOrders.reduce((sum, o) => sum + getOrderCommissionAmount(o), 0).toFixed(2), netPayout = +(gross - commission).toFixed(2);
-        const sellerPays = (daysVal === "ALL" ? allPayoutsAdmin : filteredPayouts).filter((p) => p.seller_id === s.user_id), paidOut = sellerPays.reduce((sum, p) => sum + Number(p.payout_amount || 0), 0), pendingPayout = Math.max(0, +(netPayout - paidOut).toFixed(2));
+        const sellerPays = (daysVal === "ALL" ? allPayoutsAdmin : filteredPayouts).filter((p) => normalizeIdKey(p.seller_id) === normalizeIdKey(s.user_id)), paidOut = sellerPays.reduce((sum, p) => sum + Number(p.payout_amount || 0), 0), pendingPayout = Math.max(0, +(netPayout - paidOut).toFixed(2));
         return { seller_id: s.user_id, shop_name: s.shop_name || s.owner_name || s.email, gst_number: s.gst_number || "-", account_number: s.account_number || "-", gross_sales: gross, commission_amount: commission, net_payout: netPayout, paid_out: paidOut, pending_payout: pendingPayout, payouts: sellerPays };
       });
       syncSellerDatalist();
@@ -2191,357 +2191,241 @@
     $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() }; try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } catch { cfg.imageUrl = null; localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर सेव हो गया है!"; };
     $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; renderBannerPreview(null); loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर हटा दिया गया है।"; };
 
-    /* =====================================================================
-       AMAZON-STYLE FULL-SCREEN PRODUCT DETAIL WINDOW + MULTI-IMAGE SLIDER
-       ===================================================================== */
-    window.closeProductWindow = () => {
-      const win = $("pd-window");
-      if (win) win.classList.add("hidden");
-    };
+    window.closeProductWindow = () => { const win = $("pd-window"); if (win) win.classList.add("hidden"); };
     let pdSlideCount = 1, pdCurrentIdx = 0;
     function syncPdSliderUI(idx) {
       pdCurrentIdx = Math.max(0, Math.min(idx, pdSlideCount - 1));
-      const counter = $("pd-counter");
-      if (counter) counter.textContent = `${pdCurrentIdx + 1} / ${pdSlideCount}`;
-      const dots = $("pd-dots");
-      if (dots) dots.querySelectorAll(".pd-dot").forEach((d, i) => d.classList.toggle("active", i === pdCurrentIdx));
+      const counter = $("pd-counter"); if (counter) counter.textContent = `${pdCurrentIdx + 1} / ${pdSlideCount}`;
+      const dots = $("pd-dots"); if (dots) dots.querySelectorAll(".pd-dot").forEach((d, i) => d.classList.toggle("active", i === pdCurrentIdx));
       const thumbs = $("pd-thumbs");
-      if (thumbs) {
-        thumbs.querySelectorAll(".pd-thumb").forEach((th, i) => {
-          th.classList.toggle("active", i === pdCurrentIdx);
-          if (i === pdCurrentIdx) th.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-        });
-      }
+      if (thumbs) thumbs.querySelectorAll(".pd-thumb").forEach((th, i) => { th.classList.toggle("active", i === pdCurrentIdx); if (i === pdCurrentIdx) th.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); });
     }
-    window.slidePdTo = (index) => {
-      const slider = $("pd-slider");
-      if (!slider) return;
-      const clamped = Math.max(0, Math.min(index, pdSlideCount - 1));
-      slider.scrollTo({ left: clamped * slider.clientWidth, behavior: "smooth" });
-      syncPdSliderUI(clamped);
+    window.slidePdTo = (index) => { const slider = $("pd-slider"); if (!slider) return; const clamped = Math.max(0, Math.min(index, pdSlideCount - 1)); slider.scrollTo({ left: clamped * slider.clientWidth, behavior: "smooth" }); syncPdSliderUI(clamped); };
+    window.stepPdSlide = (delta) => window.slidePdTo((pdCurrentIdx + delta + pdSlideCount) % pdSlideCount);
+    window.togglePdAcc = (id, btn) => { const body = $(id); if (!body || !btn) return; const isHidden = body.classList.toggle("hidden"); const arrow = btn.querySelector("span:last-child"); if (arrow) arrow.textContent = isHidden ? "▼" : "▲"; };
+
+    window.openProductGallery = (prodId) => {
+      const p = allProducts.find((x) => x.id === prodId); if (!p) return;
+      const win = $("pd-window"), slider = $("pd-slider"), dots = $("pd-dots"), thumbs = $("pd-thumbs"), counter = $("pd-counter"), prevBtn = $("pd-prev"), nextBtn = $("pd-next");
+      if (!win || !slider || !dots) return;
+      const fallbackImg = "https://via.placeholder.com/420x320?text=Hilauli+Bazaar";
+      let rawImgs = (window.hbGetProductImages ? window.hbGetProductImages(p) : [p.image_url]).map((u) => safeImgSrc(u, "")).filter(Boolean);
+      const imgs = rawImgs.length ? [...new Set(rawImgs)] : [fallbackImg];
+      pdSlideCount = imgs.length; pdCurrentIdx = 0;
+      slider.innerHTML = imgs.map((url, i) => `<div class="pd-slide"><img src="${escapeAttr(url)}" alt="${escapeAttr(p.title)} photo ${i + 1}" /></div>`).join("");
+      dots.innerHTML = imgs.map((_, i) => `<span class="pd-dot ${i === 0 ? "active" : ""}" onclick="slidePdTo(${i})"></span>`).join("");
+      if (thumbs) thumbs.innerHTML = imgs.length > 1 ? imgs.map((url, i) => `<div class="pd-thumb ${i === 0 ? "active" : ""}" onclick="slidePdTo(${i})"><img src="${escapeAttr(url)}" alt="Thumb ${i + 1}" /></div>`).join("") : "";
+      if (counter) { counter.classList.toggle("hidden", imgs.length <= 1); counter.textContent = `1 / ${imgs.length}`; }
+      if (prevBtn) prevBtn.classList.toggle("hidden", imgs.length <= 1);
+      if (nextBtn) nextBtn.classList.toggle("hidden", imgs.length <= 1);
+      slider.onscroll = () => { const w = slider.clientWidth || 1; const idx = Math.round(slider.scrollLeft / w); if (idx !== pdCurrentIdx && idx >= 0 && idx < pdSlideCount) syncPdSliderUI(idx); };
+      slider.scrollLeft = 0;
+
+      const sellerName = getSellerShopNameForProduct(p);
+      $("pd-seller").textContent = "Visit the " + sellerName + " Store";
+      $("pd-title").textContent = p.title || "Product";
+      $("pd-meta-line").textContent = `${p.category || "Store"}${p.model_number ? " • Model: " + p.model_number : ""}${p.spec_unit ? " • Unit: " + p.spec_unit : ""}`;
+      const price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0, discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
+      $("pd-disc").textContent = hasDisc ? `-${discPct}%` : ""; $("pd-disc").style.display = hasDisc ? "inline" : "none";
+      $("pd-price").textContent = `₹${fmtMoney(price)}`; $("pd-mrp").innerHTML = hasDisc ? `M.R.P.: <s>₹${fmtMoney(mrp)}</s>` : "";
+      const out = Number(p.stock ?? 1) <= 0, stockEl = $("pd-stock-badge");
+      stockEl.textContent = out ? "Out of Stock" : `In Stock (${p.stock} ${p.spec_unit || "units"} available)`; stockEl.style.color = out ? "#b12704" : "#067d62";
+
+      const cartBtn = $("pd-cart-btn"), buyBtn = $("pd-buy-btn");
+      cartBtn.disabled = out; buyBtn.disabled = out;
+      cartBtn.onclick = () => { if (out) return; addToCart(p.id); closeProductWindow(); };
+      buyBtn.onclick = () => { if (out) return; closeProductWindow(); buyNowGate(p.id); };
+
+      const hlEl = $("acc-highlights"), descText = (p.description || "").trim();
+      hlEl.innerHTML = [`Authentic product from ${sellerName}`, `Category: ${p.category || "Store"}`, p.model_number ? `Model Number: ${p.model_number}` : null, descText || "Verified quality & local support in Hilauli, Unnao"].filter(Boolean).map((line) => `<div class="pd-highlight-li"><span>•</span><span>${escapeHtml(line)}</span></div>`).join("");
+      $("acc-specs").innerHTML = `<table style="width:100%;border-collapse:collapse;"><tr><td style="padding:6px 0;color:#565959;width:40%;">Seller</td><td style="padding:6px 0;font-weight:700;">${escapeHtml(sellerName)}</td></tr><tr><td style="padding:6px 0;color:#565959;">Brand / Model</td><td style="padding:6px 0;font-weight:700;">${escapeHtml(p.model_number || "Standard")}</td></tr><tr><td style="padding:6px 0;color:#565959;">Category</td><td style="padding:6px 0;font-weight:700;">${escapeHtml(p.category || "Store")}</td></tr><tr><td style="padding:6px 0;color:#565959;">Unit</td><td style="padding:6px 0;font-weight:700;">${escapeHtml(p.spec_unit || "PIECES")}</td></tr></table>`;
+
+      const relRow = $("pd-rel-row"), relSub = $("pd-rel-sub");
+      const sameCat = allProducts.filter((x) => x.id !== p.id && (x.category || "").toLowerCase() === (p.category || "").toLowerCase() && !disabledSellerIds.has(x.seller_id));
+      const others = allProducts.filter((x) => x.id !== p.id && !sameCat.includes(x) && !disabledSellerIds.has(x.seller_id));
+      const related = [...sameCat, ...others].slice(0, 10);
+      if (relSub) relSub.textContent = sameCat.length ? `More in ${p.category}` : "Popular picks";
+      relRow.innerHTML = !related.length ? `<div style="color:#64748b;font-size:13px;">No related products right now.</div>` : related.map((r) => {
+        const rp = Number(r.price || 0), rm = Number(r.mrp || 0), rd = rm > rp && rp > 0 ? Math.round(((rm - rp) / rm) * 100) : 0;
+        const rImgs = window.hbGetProductImages ? window.hbGetProductImages(r) : [r.image_url];
+        return `<div class="pd-rel-card" onclick="openProductGallery('${escapeAttr(r.id)}')"><img src="${escapeAttr(safeImgSrc(rImgs[0], fallbackImg))}" alt="${escapeAttr(r.title)}" /><div class="pd-rel-name">${escapeHtml(r.title)}</div><div class="pd-rel-rate">★ 4.5</div><div class="pd-rel-price">${rd > 0 ? `<span class="pd-rel-disc">-${rd}%</span>` : ""}₹${fmtMoney(rp)}</div></div>`;
+      }).join("");
+      win.classList.remove("hidden"); win.scrollTop = 0;
     };
-    window.stepPdSlide = (delta) => {
-      const next = (pdCurrentIdx + delta + pdSlideCount) % pdSlideCount;
-      window.slidePdTo(next);
-    };
-    window.togglePdAcc = (id, btn) => {
-      const body = $(id);
-      if (!body || !btn) return;
-      const isHidden = body.classList.toggle("hidden");
-      const icon = btn.querySelector("span:last-child");
-      if (icon) icon.textContent = isHidden ? "▼" : "▲";
-    };
 
-    (function () {
-      const MAX_TOTAL_PHOTOS = 7, EXTRA_IMAGES_STORE_KEY = "hb_product_extra_images_v1";
-      let hbExtraFiles = [];
-
-      const loadExtraImagesMap = () => { try { return JSON.parse(localStorage.getItem(EXTRA_IMAGES_STORE_KEY) || "{}") || {}; } catch { return {}; } };
-      const saveExtraImagesMap = (map) => { try { localStorage.setItem(EXTRA_IMAGES_STORE_KEY, JSON.stringify(map)); } catch {} };
-
-      function getProductAllImages(p) {
-        const list = [], addUnique = (u) => { const s = String(u || "").trim(); if (s && !list.includes(s)) list.push(s); };
-        addUnique(p?.image_url);
-        if (Array.isArray(p?.images)) p.images.forEach(addUnique);
-        if (Array.isArray(p?.extra_images)) p.extra_images.forEach(addUnique);
-        const localMap = loadExtraImagesMap();
-        if (p?.id && Array.isArray(localMap[p.id])) localMap[p.id].forEach(addUnique);
-        if (!list.length) list.push("https://via.placeholder.com/500x380?text=Hilauli+Bazaar");
-        return list;
-      }
-
-      function injectMultiPhotoUI() {
-        const descEl = document.getElementById("p-desc");
-        if (!descEl || document.getElementById("hb-multi-photo-box")) return;
-        const wrap = document.createElement("div");
-        wrap.id = "hb-multi-photo-box"; wrap.className = "hb-multi-wrap";
-        wrap.innerHTML = `<div class="hb-multi-head"><div><div class="hb-multi-title">📸 प्रोडक्ट की अतिरिक्त फोटो (Amazon/Flipkart स्लाइडर के लिए)</div><div style="font-size:11px; color:#565959;">ऊपर वाली फोटो <b>मेन (Front)</b> है। यहाँ <b>6 और फोटो</b> (कुल 7) जोड़ें।</div></div><span id="hb-multi-count" class="hb-multi-count">0 / 6 अतिरिक्त</span></div><input id="hb-extra-input" type="file" accept="image/*" multiple class="hidden" /><div id="hb-multi-grid" class="hb-multi-grid"></div>`;
-        descEl.parentNode.insertBefore(wrap, descEl);
-        const fileInput = document.getElementById("hb-extra-input");
-        fileInput.addEventListener("change", (e) => {
-          for (const f of Array.from(e.target.files || [])) { if (hbExtraFiles.length >= MAX_TOTAL_PHOTOS - 1) break; hbExtraFiles.push({ file: f, previewUrl: URL.createObjectURL(f) }); }
-          fileInput.value = ""; renderSellerMultiGrid();
-        });
-        renderSellerMultiGrid();
-      }
-
-      function renderSellerMultiGrid() {
-        const grid = document.getElementById("hb-multi-grid"), countEl = document.getElementById("hb-multi-count");
-        if (!grid || !countEl) return;
-        countEl.textContent = `${hbExtraFiles.length} / 6 अतिरिक्त`;
-        const html = hbExtraFiles.map((item, idx) => `<div class="hb-multi-slot" style="padding:0;"><span class="hb-slot-badge">#${idx + 2}</span><button type="button" class="hb-slot-del" title="हटाएं" onclick="window._hbRemoveExtra(${idx})">✕</button><img src="${item.previewUrl}" alt="Extra ${idx + 2}" /><button type="button" class="hb-slot-main-btn" onclick="window._hbMakeMain(${idx})">मेन बनाएं</button></div>`);
-        if (hbExtraFiles.length < MAX_TOTAL_PHOTOS - 1) html.push(`<div class="hb-multi-slot" onclick="document.getElementById('hb-extra-input').click()"><span style="font-size:22px; line-height:1;">+</span><span>फोटो जोड़ें<br/>(${MAX_TOTAL_PHOTOS - 1 - hbExtraFiles.length} बाकी)</span></div>`);
-        grid.innerHTML = html.join("");
-      }
-
-      window._hbRemoveExtra = (idx) => { const item = hbExtraFiles[idx]; if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl); hbExtraFiles.splice(idx, 1); renderSellerMultiGrid(); };
-      window._hbMakeMain = (idx) => { const item = hbExtraFiles[idx]; if (!item) return; const prevMain = selectedPhotoFile; handlePhotoPicked(item.file); hbExtraFiles.splice(idx, 1); if (prevMain) hbExtraFiles.unshift({ file: prevMain, previewUrl: URL.createObjectURL(prevMain) }); renderSellerMultiGrid(); };
-
-      function hookSellerPublish() {
-        const btn = document.getElementById("add-product-btn");
-        if (!btn || btn.dataset.hbMultiHooked) return;
-        btn.dataset.hbMultiHooked = "1";
-        btn.addEventListener("click", () => {
-          const filesToUpload = hbExtraFiles.map((x) => x.file);
-          if (!filesToUpload.length || !currentUser) return;
-          const targetTitle = (document.getElementById("p-title")?.value || "").trim();
-          setTimeout(async () => {
-            const msg = document.getElementById("add-msg");
-            if (!msg || !msg.classList.contains("ok")) return;
-            const uploadedUrls = [];
-            for (const file of filesToUpload) {
-              const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-              const up = await sb.storage.from("product-images").upload(path, file);
-              if (!up.error) uploadedUrls.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl);
-            }
-            if (!uploadedUrls.length) return;
-            const rows = await safeSelect("products", (q) => q.eq("seller_id", currentUser.id).order("created_at", { ascending: false }).limit(5));
-            const prod = rows.find((r) => (r.title || "").trim() === targetTitle) || rows[0];
-            if (prod?.id) {
-              const allImgs = [prod.image_url, ...uploadedUrls].filter(Boolean), map = loadExtraImagesMap();
-              map[prod.id] = allImgs; saveExtraImagesMap(map);
-              try { await sb.from("products").update({ images: allImgs }).eq("id", prod.id); } catch {}
-            }
-            hbExtraFiles.forEach((x) => { if (x.previewUrl) URL.revokeObjectURL(x.previewUrl); });
-            hbExtraFiles = []; renderSellerMultiGrid();
-          }, 1200);
+    (function initMultiPhotoFeature() {
+      const MAX_PHOTOS = 7, EXTRA_KEY = "hb_product_extra_photos_v1";
+      let pendingNewPhotos = [], spmProductId = null, spmDraftPhotos = [];
+      function loadExtraMap() { try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || "{}") || {}; } catch { return {}; } }
+      function saveExtraMap(m) { try { localStorage.setItem(EXTRA_KEY, JSON.stringify(m)); } catch {} }
+      window.hbGetProductImages = function (p) {
+        if (!p) return [];
+        const list = [], extra = loadExtraMap()[p.id] || [];
+        if (Array.isArray(p.images)) p.images.forEach((u) => { if (u && !list.includes(u)) list.push(u); });
+        if (p.image_url && !list.includes(p.image_url)) list.unshift(p.image_url);
+        extra.forEach((u) => { if (u && !list.includes(u)) list.push(u); });
+        return list.slice(0, MAX_PHOTOS);
+      };
+      function readFileCompressed(file, maxW = 1000, quality = 0.78) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxW / (img.width || maxW));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext("2d"); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = () => resolve(String(ev.target.result || "")); img.src = String(ev.target.result || "");
+          };
+          reader.onerror = () => resolve(""); reader.readAsDataURL(file);
         });
       }
-
-      function renderRelatedProducts(currentProd) {
-        const row = $("pd-rel-row"), sub = $("pd-rel-sub");
-        if (!row || !currentProd) return;
-        const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
-        const candidates = allProducts.filter((p) => {
-          if (p.id === currentProd.id) return false;
-          if (p.seller_id && disabledSellerIds.has(p.seller_id)) return false;
-          if (disabledCats.has((p.category || "").toLowerCase())) return false;
-          return Number(p.price) > 1 && (p.title || "").toLowerCase() !== "test";
-        });
-        const sameCat = candidates.filter((p) => (p.category || "").toLowerCase() === (currentProd.category || "").toLowerCase());
-        const sameSeller = candidates.filter((p) => p.seller_id && p.seller_id === currentProd.seller_id && !sameCat.some((x) => x.id === p.id));
-        const others = candidates.filter((p) => !sameCat.some((x) => x.id === p.id) && !sameSeller.some((x) => x.id === p.id));
-        const related = [...sameCat, ...sameSeller, ...others].slice(0, 12);
-        if (sub) sub.textContent = sameCat.length ? `${currentProd.category || ""} से जुड़े` : "और भी विकल्प";
-        if (!related.length) {
-          row.innerHTML = `<div style="font-size:12.5px;color:#565959;">अभी इससे जुड़े अन्य प्रोडक्ट उपलब्ध नहीं हैं।</div>`;
-          return;
-        }
-        row.innerHTML = related.map((r) => {
-          const rPrice = Number(r.price || 0), rMrp = Number(r.mrp || 0);
-          const rDisc = rMrp > rPrice && rPrice > 0 ? Math.round(((rMrp - rPrice) / rMrp) * 100) : 0;
-          const img = safeImgSrc(r.image_url, "https://via.placeholder.com/200x120?text=Hilauli+Bazaar");
-          return `<div class="pd-rel-card" onclick="openProductGallery('${escapeAttr(r.id)}')">
-            <img src="${escapeAttr(img)}" alt="${escapeAttr(r.title)}" />
-            <div class="pd-rel-name">${escapeHtml(r.title)}</div>
-            <div class="pd-rel-rate">★ 4.5 (Trusted)</div>
-            <div class="pd-rel-price">${rDisc ? `<span class="pd-rel-disc">-${rDisc}%</span>` : ""}₹${fmtMoney(rPrice)}</div>
-          </div>`;
-        }).join("");
-      }
-
-      window.openProductGallery = (prodId) => {
-        const p = allProducts.find((x) => x.id === prodId);
-        if (!p) return;
-        const imgs = getProductAllImages(p).map((u) => safeImgSrc(u, "https://via.placeholder.com/500x380?text=Hilauli+Bazaar"));
-        const price = Number(p.price || 0), mrp = Number(p.mrp || 0);
-        const disc = mrp > price && price > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
-        const out = Number(p.stock ?? 1) <= 0;
-        const sellerMeta = getSellerMetaById(p.seller_id);
-        const sellerName = getSellerShopNameForProduct(p);
-
-        $("pd-seller").textContent = "Visit " + sellerName;
-        $("pd-rating").textContent = "★ 4.5 (Trusted)";
-        $("pd-title").textContent = p.title || "";
-        const specClean = (p.spec_value ? `${p.spec_value} ${p.spec_unit || ""}` : "").trim();
-        $("pd-meta-line").textContent = `${p.category || "Store"}${p.model_number ? " • Model: " + p.model_number : ""}${specClean ? " • " + specClean : ""}`;
-
-        // Swipeable Image Slider + Counter + Arrows + Dots + Thumbnail Strip
-        const slider = $("pd-slider"), dots = $("pd-dots"), thumbs = $("pd-thumbs");
-        const counter = $("pd-counter"), prevBtn = $("pd-prev"), nextBtn = $("pd-next");
-        const multi = imgs.length > 1;
-        pdSlideCount = imgs.length;
-        pdCurrentIdx = 0;
-
-        slider.innerHTML = imgs.map((src) => `<div class="pd-slide"><img src="${escapeAttr(src)}" alt="${escapeAttr(p.title)}" /></div>`).join("");
-        counter.classList.toggle("hidden", !multi);
-        prevBtn.classList.toggle("hidden", !multi);
-        nextBtn.classList.toggle("hidden", !multi);
-        counter.textContent = `1 / ${imgs.length}`;
-        dots.innerHTML = multi
-          ? imgs.map((_, i) => `<span class="pd-dot ${i === 0 ? "active" : ""}" onclick="slidePdTo(${i})"></span>`).join("")
-          : "";
-        thumbs.innerHTML = multi
-          ? imgs.map((src, i) => `<div class="pd-thumb ${i === 0 ? "active" : ""}" onclick="slidePdTo(${i})"><img src="${escapeAttr(src)}" alt="Thumb ${i + 1}" /></div>`).join("")
-          : "";
-        slider.scrollLeft = 0;
-        slider.onscroll = () => {
-          if (!slider.clientWidth) return;
-          const idx = Math.round(slider.scrollLeft / slider.clientWidth);
-          syncPdSliderUI(idx);
+      function mountMultiPhotoUploader() {
+        const addTab = $("stab-add"), pubBtn = $("add-product-btn");
+        if (!addTab || !pubBtn || $("hb-multi-photo-box")) return;
+        const box = document.createElement("div");
+        box.id = "hb-multi-photo-box"; box.className = "hb-multi-wrap";
+        box.innerHTML = `<div class="hb-multi-head"><div><div class="hb-multi-title">📸 अतिरिक्त फ़ोटो जोड़ें (अधिकतम ${MAX_PHOTOS} फ़ोटो)</div><div style="font-size:11.5px;color:#565959;">पहली फ़ोटो मेन फ़ोटो होगी। बायर स्वाइप करके सभी फ़ोटो देख पाएंगे।</div></div><span id="hb-multi-count" class="hb-multi-count">0 / ${MAX_PHOTOS} फ़ोटो</span></div><input id="hb-multi-file-input" type="file" accept="image/*" multiple class="hidden" /><div id="hb-multi-grid" class="hb-multi-grid"></div>`;
+        pubBtn.parentNode.insertBefore(box, pubBtn);
+        const fileInp = $("hb-multi-file-input");
+        fileInp.onchange = async (e) => {
+          const files = Array.from(e.target.files || []); if (!files.length) return;
+          const mainHas = Boolean(selectedPhotoFile || $("p-photo")?.files?.[0] || $("p-camera")?.files?.[0]);
+          const slotsLeft = MAX_PHOTOS - (mainHas ? 1 : 0) - pendingNewPhotos.length;
+          if (slotsLeft <= 0) { alert(`अधिकतम ${MAX_PHOTOS} फ़ोटो ही जोड़ सकते हैं।`); fileInp.value = ""; return; }
+          for (const f of files.slice(0, slotsLeft)) { const dataUrl = await readFileCompressed(f); if (dataUrl) pendingNewPhotos.push({ file: f, dataUrl }); }
+          fileInp.value = ""; renderMultiGrid();
         };
-
-        // Price, MRP, Discount & Stock
-        $("pd-disc").textContent = disc ? `-${disc}%` : "";
-        $("pd-price").textContent = `₹${fmtMoney(price)}`;
-        $("pd-mrp").innerHTML = disc ? `M.R.P.: <s>₹${fmtMoney(mrp)}</s>` : "";
-        const stkEl = $("pd-stock-badge");
-        stkEl.textContent = out ? "फिलहाल स्टॉक खत्म (Out of Stock)" : `In Stock (${Number(p.stock ?? 1)} उपलब्ध)`;
-        stkEl.style.color = out ? "#b12704" : "#067d62";
-
-        // Action Buttons wired to real Cart & Buy Now
-        const cartBtn = $("pd-cart-btn"), buyBtn = $("pd-buy-btn");
-        cartBtn.disabled = out; buyBtn.disabled = out;
-        cartBtn.textContent = out ? t("out_of_stock") : t("add_to_cart");
-        buyBtn.textContent = t("buy_now");
-        cartBtn.onclick = () => addToCart(p.id);
-        buyBtn.onclick = () => { closeProductWindow(); buyNowGate(p.id); };
-
-        // Related Products
-        renderRelatedProducts(p);
-
-        // Highlights & Specs Accordion
-        const descLines = (p.description || "").split(/\n|•/).map((x) => x.trim()).filter(Boolean);
-        const highlights = descLines.length ? descLines : [
-          "ओरिजिनल और वेरिफ़ाइड प्रोडक्ट — GST बिल के साथ।",
-          "7-Day Return और सुरक्षित पैकेजिंग।",
-          `विक्रेता: ${sellerName}${sellerMeta?.address ? " (" + sellerMeta.address + ")" : ""}`
-        ];
-        $("acc-highlights").innerHTML = highlights.map((h) => `<div class="pd-highlight-li"><span>✓</span><span>${escapeHtml(h)}</span></div>`).join("");
-        $("acc-specs").textContent = `कैटेगरी: ${p.category || "-"} • मॉडल: ${p.model_number || "-"} • यूनिट: ${p.spec_unit || "-"} • विक्रेता: ${sellerName}${sellerMeta?.address ? " • पता: " + sellerMeta.address : ""}`;
-
-        const win = $("pd-window");
-        win.classList.remove("hidden");
-        win.scrollTop = 0;
-      };
-
-      function decorateProductCards() {
-        const grid = document.getElementById("product-grid");
-        if (!grid) return;
-        grid.querySelectorAll(".prod").forEach((card) => {
-          const imgWrap = card.querySelector(".prod-img-wrap"), addBtn = card.querySelector(".prod-actions button");
-          if (!imgWrap || !addBtn || imgWrap.dataset.hbGalReady) return;
-          const m = (addBtn.getAttribute("onclick") || "").match(/addToCart\('([^']+)'\)/); if (!m) return;
-          const p = allProducts.find((x) => x.id === m[1]); if (!p) return;
-          imgWrap.dataset.hbGalReady = "1";
-          const imgs = getProductAllImages(p);
-          if (imgs.length > 1) { const pill = document.createElement("span"); pill.className = "hb-img-count-pill"; pill.textContent = `📷 ${imgs.length}`; imgWrap.appendChild(pill); }
-        });
-      }
-
-      // Expose image getter for My Products tab
-      window.hbGetProductImages = getProductAllImages;
-
-      // Seller Photo Manager Modal Logic
-      let spmProdId = null, spmItems = []; // { type: 'url', url } | { type: 'file', file, previewUrl }
-      window.openSellerPhotoManager = (prodId) => {
-        const p = allProducts.find((x) => x.id === prodId);
-        if (!p) return;
-        spmProdId = prodId;
-        const existing = getProductAllImages(p).filter((u) => !String(u).includes("via.placeholder.com"));
-        spmItems = existing.map((url) => ({ type: "url", url }));
-        $("spm-prod-title").textContent = `${p.title || ""}${p.model_number ? " • " + p.model_number : ""}`;
-        $("spm-msg").classList.add("hidden");
-        $("spm-save-btn").disabled = false;
-        renderSpmGrid();
-        $("seller-photo-modal").classList.remove("hidden");
-      };
-      window.closeSellerPhotoManager = () => {
-        spmItems.forEach((it) => { if (it.type === "file" && it.previewUrl) URL.revokeObjectURL(it.previewUrl); });
-        spmItems = []; spmProdId = null;
-        $("seller-photo-modal").classList.add("hidden");
-      };
-      function renderSpmGrid() {
-        const grid = $("spm-grid"), countEl = $("spm-count");
-        if (!grid || !countEl) return;
-        countEl.textContent = `${spmItems.length} / ${MAX_TOTAL_PHOTOS} फ़ोटो`;
-        const cards = spmItems.map((it, idx) => {
-          const src = it.type === "url" ? safeImgSrc(it.url, "") : it.previewUrl;
-          return `<div class="hb-multi-slot" style="padding:0;">
-            <span class="hb-slot-badge" style="background:${idx === 0 ? "#067d62" : "#1d4ed8"};">${idx === 0 ? "मेन" : "#" + (idx + 1)}</span>
-            <button type="button" class="hb-slot-del" title="हटाएं" onclick="window._spmRemove(${idx})">✕</button>
-            <img src="${escapeAttr(src)}" alt="Photo ${idx + 1}" />
-            ${idx > 0 ? `<button type="button" class="hb-slot-main-btn" onclick="window._spmMakeMain(${idx})">मेन बनाएं</button>` : ""}
-          </div>`;
-        });
-        if (spmItems.length < MAX_TOTAL_PHOTOS) {
-          cards.push(`<div class="hb-multi-slot" onclick="$('spm-file-input').click()"><span style="font-size:22px;line-height:1;">+</span><span>फ़ोटो जोड़ें<br/>(${MAX_TOTAL_PHOTOS - spmItems.length} बाकी)</span></div>`);
+        function renderMultiGrid() {
+          const grid = $("hb-multi-grid"), countEl = $("hb-multi-count"); if (!grid) return;
+          const mainFile = selectedPhotoFile || $("p-photo")?.files?.[0] || $("p-camera")?.files?.[0];
+          const mainUrl = mainFile ? URL.createObjectURL(mainFile) : "";
+          const total = (mainUrl ? 1 : 0) + pendingNewPhotos.length;
+          if (countEl) countEl.textContent = `${total} / ${MAX_PHOTOS} फ़ोटो`;
+          let html = "";
+          if (mainUrl) html += `<div class="hb-multi-slot"><span class="hb-slot-badge">MAIN</span><img src="${escapeAttr(mainUrl)}" alt="Main" /></div>`;
+          pendingNewPhotos.forEach((item, idx) => { html += `<div class="hb-multi-slot"><img src="${escapeAttr(item.dataUrl)}" alt="Extra ${idx + 1}" /><button type="button" class="hb-slot-del" onclick="hbRemovePendingPhoto(${idx})">✕</button></div>`; });
+          if (total < MAX_PHOTOS) html += `<div class="hb-multi-slot" onclick="$('hb-multi-file-input').click()"><div style="font-size:20px;line-height:1;">+</div><div>फ़ोटो जोड़ें</div></div>`;
+          grid.innerHTML = html;
         }
-        grid.innerHTML = cards.join("");
+        window.hbRemovePendingPhoto = (idx) => { pendingNewPhotos.splice(idx, 1); renderMultiGrid(); };
+        const origPhotoChange = $("p-photo")?.onchange;
+        if ($("p-photo")) $("p-photo").onchange = (e) => { if (origPhotoChange) origPhotoChange(e); renderMultiGrid(); };
+        renderMultiGrid();
       }
-      window._spmRemove = (idx) => {
-        const it = spmItems[idx];
-        if (it?.type === "file" && it.previewUrl) URL.revokeObjectURL(it.previewUrl);
-        spmItems.splice(idx, 1);
-        renderSpmGrid();
-      };
-      window._spmMakeMain = (idx) => {
-        if (idx <= 0 || idx >= spmItems.length) return;
-        const [picked] = spmItems.splice(idx, 1);
-        spmItems.unshift(picked);
-        renderSpmGrid();
-      };
-      const spmFileInput = $("spm-file-input");
-      if (spmFileInput) {
-        spmFileInput.addEventListener("change", (e) => {
-          for (const f of Array.from(e.target.files || [])) {
-            if (spmItems.length >= MAX_TOTAL_PHOTOS) break;
-            spmItems.push({ type: "file", file: f, previewUrl: URL.createObjectURL(f) });
-          }
-          spmFileInput.value = "";
-          renderSpmGrid();
-        });
+      async function uploadExtraPhotosToStorage(productId) {
+        if (!pendingNewPhotos.length || !currentUser) return [];
+        const urls = [];
+        for (let i = 0; i < pendingNewPhotos.length; i++) {
+          const item = pendingNewPhotos[i];
+          try {
+            const safeName = (item.file?.name || `extra_${i}.jpg`).replace(/[^a-zA-Z0-9._-]/g, "_");
+            const path = `${currentUser.id}/${Date.now()}_${i}_${safeName}`;
+            const up = await sb.storage.from("product-images").upload(path, item.file);
+            if (!up.error) { urls.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl); continue; }
+          } catch {}
+          if (item.dataUrl) urls.push(item.dataUrl);
+        }
+        if (urls.length) { const map = loadExtraMap(); map[productId] = [...(map[productId] || []), ...urls].slice(0, MAX_PHOTOS - 1); saveExtraMap(map); }
+        return urls;
       }
-      window.saveSellerProductPhotos = async () => {
-        if (!spmProdId || !currentUser) return;
-        const btn = $("spm-save-btn"), msg = $("spm-msg");
-        btn.disabled = true; msg.classList.remove("hidden"); msg.className = "msg ok"; msg.textContent = "फ़ोटो अपलोड और सेव हो रही हैं...";
+      function hookSellerPublish() {
+        const pubBtn = $("add-product-btn"); if (!pubBtn || pubBtn.dataset.hbMultiHooked) return;
+        pubBtn.dataset.hbMultiHooked = "1";
+        pubBtn.addEventListener("click", () => {
+          if (!pendingNewPhotos.length) return;
+          const snapshotUser = currentUser?.id, snapshotTitle = ($("p-title")?.value || "").trim(), snapshotPhotos = [...pendingNewPhotos];
+          setTimeout(async () => {
+            try {
+              const latest = await safeSelect("products", (q) => q.eq("seller_id", snapshotUser).order("created_at", { ascending: false }).limit(5));
+              const created = latest.find((p) => p.title === snapshotTitle) || latest[0];
+              if (created) {
+                const prev = pendingNewPhotos; pendingNewPhotos = snapshotPhotos;
+                const uploaded = await uploadExtraPhotosToStorage(created.id); pendingNewPhotos = prev;
+                if (uploaded.length) {
+                  const allImgs = [created.image_url, ...uploaded].filter(Boolean).slice(0, MAX_PHOTOS);
+                  try { await sb.from("products").update({ images: allImgs }).eq("id", created.id); } catch {}
+                }
+                pendingNewPhotos = []; const grid = $("hb-multi-grid"); if (grid) grid.innerHTML = "";
+                if ($("hb-multi-count")) $("hb-multi-count").textContent = `0 / ${MAX_PHOTOS} फ़ोटो`;
+                await loadProducts(); if (typeof renderSellerDashboard === "function") await renderSellerDashboard();
+              }
+            } catch {}
+          }, 1400);
+        }, true);
+      }
+      window.openSellerPhotoManager = function (prodId) {
+        const p = allProducts.find((x) => x.id === prodId); if (!p) return;
+        spmProductId = prodId; spmDraftPhotos = window.hbGetProductImages(p).slice(0, MAX_PHOTOS);
+        const titleEl = $("spm-prod-title"), msgEl = $("spm-msg");
+        if (titleEl) titleEl.textContent = `${p.title} (${p.category || "Store"})`;
+        if (msgEl) { msgEl.classList.add("hidden"); msgEl.textContent = ""; }
+        renderSpmGrid(); $("seller-photo-modal")?.classList.remove("hidden");
+      };
+      window.closeSellerPhotoManager = function () { $("seller-photo-modal")?.classList.add("hidden"); spmProductId = null; spmDraftPhotos = []; };
+      function renderSpmGrid() {
+        const grid = $("spm-grid"), countEl = $("spm-count"); if (!grid) return;
+        if (countEl) countEl.textContent = `${spmDraftPhotos.length} / ${MAX_PHOTOS} फ़ोटो`;
+        let html = spmDraftPhotos.map((url, idx) => `<div class="hb-multi-slot">${idx === 0 ? `<span class="hb-slot-badge">MAIN</span>` : ""}<img src="${escapeAttr(safeImgSrc(url, "https://via.placeholder.com/120x120?text=Img"))}" alt="Photo ${idx + 1}" /><button type="button" class="hb-slot-del" onclick="spmRemovePhoto(${idx})">✕</button>${idx > 0 ? `<button type="button" class="hb-slot-main-btn" onclick="spmSetMain(${idx})">मेन बनाएं</button>` : ""}</div>`).join("");
+        if (spmDraftPhotos.length < MAX_PHOTOS) html += `<div class="hb-multi-slot" onclick="$('spm-file-input').click()"><div style="font-size:22px;line-height:1;">+</div><div>फ़ोटो जोड़ें</div></div>`;
+        grid.innerHTML = html;
+      }
+      window.spmRemovePhoto = (idx) => { spmDraftPhotos.splice(idx, 1); renderSpmGrid(); };
+      window.spmSetMain = (idx) => { const [picked] = spmDraftPhotos.splice(idx, 1); spmDraftPhotos.unshift(picked); renderSpmGrid(); };
+      $("spm-file-input")?.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []); if (!files.length) return;
+        const left = MAX_PHOTOS - spmDraftPhotos.length;
+        for (const f of files.slice(0, left)) { const dataUrl = await readFileCompressed(f); if (dataUrl) spmDraftPhotos.push(dataUrl); }
+        e.target.value = ""; renderSpmGrid();
+      });
+      window.saveSellerProductPhotos = async function () {
+        if (!spmProductId || !currentUser) return;
+        const btn = $("spm-save-btn"), msg = $("spm-msg"); if (btn) btn.disabled = true;
         try {
           const finalUrls = [];
-          for (const it of spmItems) {
-            if (it.type === "url") {
-              finalUrls.push(it.url);
-            } else {
-              const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${it.file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-              const up = await sb.storage.from("product-images").upload(path, it.file);
-              if (up.error) { msg.className = "msg err"; msg.textContent = "अपलोड एरर: " + up.error.message; btn.disabled = false; return; }
-              finalUrls.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+          for (let i = 0; i < spmDraftPhotos.length; i++) {
+            const u = spmDraftPhotos[i];
+            if (/^data:image\//i.test(u)) {
+              try {
+                const blob = await (await fetch(u)).blob(), path = `${currentUser.id}/${spmProductId}_${Date.now()}_${i}.jpg`;
+                const up = await sb.storage.from("product-images").upload(path, blob, { contentType: "image/jpeg" });
+                if (!up.error) { finalUrls.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl); continue; }
+              } catch {}
             }
+            finalUrls.push(u);
           }
-          const mainUrl = finalUrls[0] || null;
-          const map = loadExtraImagesMap();
-          map[spmProdId] = finalUrls;
-          saveExtraImagesMap(map);
-
-          let dbRes = await sb.from("products").update({ image_url: mainUrl, images: finalUrls }).eq("id", spmProdId);
-          if (dbRes.error && /images/i.test(dbRes.error.message)) {
-            dbRes = await sb.from("products").update({ image_url: mainUrl }).eq("id", spmProdId);
-          }
-          if (dbRes.error) { msg.className = "msg err"; msg.textContent = "डेटाबेस अपडेट एरर: " + dbRes.error.message; btn.disabled = false; return; }
-
-          await loadProducts();
-          await renderSellerDashboard();
-          msg.className = "msg ok"; msg.textContent = `✅ कुल ${finalUrls.length} फ़ोटो सेव हो गईं! अब बायर को स्लाइडर में दिखेंगी।`;
-          setTimeout(() => closeSellerPhotoManager(), 900);
-        } catch (err) {
-          msg.className = "msg err"; msg.textContent = err?.message || "कुछ गड़बड़ हो गई।";
-          btn.disabled = false;
-        }
+          const mainUrl = finalUrls[0] || null, extraUrls = finalUrls.slice(1);
+          const map = loadExtraMap(); if (extraUrls.length) map[spmProductId] = extraUrls; else delete map[spmProductId]; saveExtraMap(map);
+          let { error } = await sb.from("products").update({ image_url: mainUrl, images: finalUrls }).eq("id", spmProductId);
+          if (error) { const fb = await sb.from("products").update({ image_url: mainUrl }).eq("id", spmProductId); error = fb.error; }
+          if (msg) { msg.classList.remove("hidden"); msg.className = "msg " + (error ? "err" : "ok"); msg.textContent = error ? "सेव करने में समस्या: " + error.message : `✓ ${finalUrls.length} फ़ोटो सेव हो गईं!`; }
+          if (!error) { await loadProducts(); if (typeof renderSellerDashboard === "function") await renderSellerDashboard(); setTimeout(() => closeSellerPhotoManager(), 600); }
+        } finally { if (btn) btn.disabled = false; }
       };
-
-      injectMultiPhotoUI(); hookSellerPublish(); decorateProductCards();
-      const prodGrid = document.getElementById("product-grid");
-      if (prodGrid && window.MutationObserver) new MutationObserver(() => decorateProductCards()).observe(prodGrid, { childList: true });
+      function hookGridMultiBadge() {
+        const origRender = window.renderProducts; if (typeof origRender !== "function") return;
+        window.renderProducts = function () {
+          origRender.apply(this, arguments);
+          const grid = $("product-grid"); if (!grid) return;
+          const visibleRows = allProducts.filter((p) => !disabledSellerIds.has(p.seller_id) && (activeCat === "ALL" || (p.category || "").toLowerCase() === activeCat.toLowerCase()));
+          grid.querySelectorAll(".prod-img-wrap").forEach((wrap, idx) => {
+            const p = visibleRows[idx]; if (!p || wrap.querySelector(".hb-img-count-pill")) return;
+            const imgs = window.hbGetProductImages(p);
+            if (imgs.length > 1) { const pill = document.createElement("span"); pill.className = "hb-img-count-pill"; pill.textContent = `📷 ${imgs.length}`; wrap.appendChild(pill); }
+          });
+        };
+      }
+      setTimeout(() => { mountMultiPhotoUploader(); hookSellerPublish(); hookGridMultiBadge(); }, 400);
     })();
 
-    loadSlimBanner();
-    (async () => {
-      categoriesCache = loadCategoriesLocal();
-      applyTranslations(); syncCartBadge();
-      try { const { data } = await sb.auth.getSession(); await loadContext(data?.session?.user || null); } catch {}
-      await syncCategoriesFromDb();
-      await syncNavAndBanner(); await redirectToRoleHome();
-      if (!isStaffUser()) renderCart();
+    (async function boot() {
+      applyTranslations(); syncCartBadge(); loadSlimBanner(); await syncCategoriesFromDb();
+      const { data: { session } } = await sb.auth.getSession();
+      await loadContext(session?.user || null); await syncNavAndBanner(); await loadProducts();
+      if (isAdminUser()) showView("admin"); else if (isSellerUser()) showView("seller"); else if (isDeliveryUser()) showView("delivery"); else { renderCart(); showView("store"); }
     })();
   </script>
 </body>
