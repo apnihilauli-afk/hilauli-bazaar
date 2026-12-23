@@ -142,6 +142,24 @@
     .msg.ok { background: #dcfce7; color: #166534; }
     .msg.err { background: #fee2e2; color: #991b1b; }
 
+    .seller-order-buyer-box {
+      margin-top: 10px; padding: 10px 12px; background: #fff; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 12.5px; line-height: 1.55;
+    }
+    .seller-order-items-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .seller-order-item-chip {
+      display: inline-flex; align-items: center; gap: 8px; background: #fff;
+      border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 12px;
+    }
+    .seller-order-item-chip img {
+      width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; flex-shrink: 0;
+    }
+    .inv-item-thumb {
+      width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; vertical-align: middle; margin-right: 6px;
+    }
+
     .filter-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
     .filter-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--ink); }
     .filter-group input[type="date"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; background: #fff; }
@@ -617,6 +635,7 @@
 
       <div id="stab-orders" class="hidden">
         <div id="seller-delivery-boys-strip" class="card" style="background:#f8fafc; margin-bottom:10px;"></div>
+        <div class="otp-alert" style="margin-bottom:10px;">🔒 प्राइवेसी: सेलर व्यू और प्रिंट इनवॉइस में प्रोडक्ट फ़ोटो, ग्राहक का नाम व पता दिखता है; मोबाइल नंबर गोपनीय है।</div>
         <div id="seller-new-orders-msg" class="msg hidden"></div>
         <div id="seller-serial-orders"></div>
         <div id="seller-invoice-box" class="card hidden" style="margin-top:12px;"></div>
@@ -1434,6 +1453,24 @@
     window.setLanguage = async (lang) => { currentLang = lang === "en" ? "en" : "hi"; localStorage.setItem("hb_lang", currentLang); applyTranslations(); await refreshVisibleViewsForLang(); };
     async function safeSelect(table, builderFn) { try { let q = sb.from(table).select("*"); if (builderFn) q = builderFn(q); const { data, error } = await q; if (error) return []; return data || []; } catch { return []; } }
 
+    // Privacy-safe RPC helper for seller orders (falls back to orders table if RPC not created)
+    async function fetchSellerOrdersSafe() {
+      try {
+        const { data, error } = await sb.rpc("get_seller_orders_safe");
+        if (!error && Array.isArray(data)) {
+          return data.map((o) => {
+            const copy = { ...o };
+            delete copy.customer_phone;
+            delete copy.customer_alt_phone;
+            delete copy.phone;
+            delete copy.mobile;
+            return copy;
+          });
+        }
+      } catch {}
+      return await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
+    }
+
     function addrBookKey() { const email = (currentUser?.email || "").trim().toLowerCase(); return email ? "hb_addrbook_email_" + email : "hb_addrbook_guest"; }
     function loadAddressBook() { let book = { selectedId: null, addresses: [] }; try { const raw = JSON.parse(localStorage.getItem(addrBookKey()) || "null"); if (raw && Array.isArray(raw.addresses)) book = raw; } catch {} return book; }
     function saveAddressBook(book) { localStorage.setItem(addrBookKey(), JSON.stringify(book)); }
@@ -1645,7 +1682,7 @@
 
     async function loadProducts() {
       const [prods, sellers] = await Promise.all([safeSelect("products", (q) => q.order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
-      allProducts = prods; allSellers = sellers;
+      allProducts = prods; window.allProducts = allProducts; allSellers = sellers;
       disabledSellerIds = new Set(
         sellers
           .filter((s) => Boolean(s.disabled) || s.status === "rejected")
@@ -1737,11 +1774,14 @@
       if (!targetOrder && refOrderId) { const rows = await safeSelect("orders", (q) => q.eq("order_code", refOrderId).limit(1)); targetOrder = rows[0] || null; }
       if (targetOrder) {
         const fallbackSellerId = targetOrder.seller_id || (targetOrder.items || []).find((it) => it?.seller_id)?.seller_id || allProducts.find((p) => p.id === targetOrder.product_id)?.seller_id || null;
-        const { error } = await sb.from("orders").update({
+        const { data: updatedRows, error } = await sb.from("orders").update({
           seller_id: fallbackSellerId, invoice_number: inv, payment_status: "razorpay_paid",
           customer_utr: paymentRef, razorpay_payment_id: paymentRef, status: "ordered"
-        }).eq("id", targetOrder.id);
+        }).eq("id", targetOrder.id).select("id, status, payment_status, razorpay_payment_id");
         if (error) return { error };
+        if (!updatedRows || !updatedRows.length) {
+          return { error: { message: "Order update blocked (check RLS UPDATE policy or session)." } };
+        }
         const sellerObj = sellers.find((s) => normalizeIdKey(s.user_id) === normalizeIdKey(fallbackSellerId));
         await Promise.all([
           triggerEmailNotification({ type: "order_placed_seller", invoice: inv, utr: paymentRef, total: targetOrder.total, seller_email: sellerObj?.email || null, customer_email: currentUser.email, items: targetOrder.items || [] }),
@@ -1808,8 +1848,16 @@
           }
         }
       });
-      rzp.on("payment.failed", function (resp) {
+      rzp.on("payment.failed", async function (resp) {
         unlockPaymentButton();
+        if (orderId) {
+          try {
+            await sb.from("orders")
+              .update({ payment_status: "failed" })
+              .eq("id", orderId)
+              .eq("payment_status", "initiated");
+          } catch {}
+        }
         m.classList.remove("hidden"); m.className = "msg err";
         m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
       });
@@ -1834,13 +1882,29 @@
     window.retryPendingOrderPayment = (orderId) => {
       const o = allOrders.find((x) => x.id === orderId);
       if (!o || !currentUser || typeof window.Razorpay !== "function") return alert("Razorpay SDK लोड नहीं हुआ।");
-      const addr = { name: o.customer_name || "", phone: o.customer_phone || "", alt_phone: o.customer_alt_phone || "", pincode: o.customer_pincode || "", address: o.customer_address || "" };
+      const first = (o.items || [])[0] || {};
+      const dm = first.delivery_meta || {};
+      const addr = {
+        name: o.customer_name || dm.name || "",
+        phone: o.customer_phone || dm.phone || "",
+        alt_phone: o.customer_alt_phone || dm.alt_phone || "",
+        pincode: o.customer_pincode || dm.pincode || "",
+        area: dm.area || "",
+        district: dm.district || "",
+        address: o.customer_address || dm.address || ""
+      };
       paymentBusy = true;
       if ($("pay-razorpay-btn")) $("pay-razorpay-btn").disabled = true;
       openRazorpayCheckout({ refOrderId: o.order_code || o.id, orderId: o.id, total: Number(o.total || o.amount || 0), addr });
     };
 
     function extractOrderMeta(o) { const first = (o.items || [])[0] || {}, dm = first.delivery_meta || {}; return { name: o.customer_name || dm.name || o.customer_email || "-", phone: o.customer_phone || dm.phone || "-", altPhone: o.customer_alt_phone || dm.alt_phone || "-", district: dm.district || "-", pincode: o.customer_pincode || dm.pincode || "-", address: o.customer_address || dm.address || "-", utr: o.customer_utr || o.razorpay_payment_id || first.razorpay_payment_id || "-" }; }
+    function getItemPhotoForOrder(it) {
+      const prod = allProducts.find((p) => String(p.id) === String(it?.id || it?.product_id || ""));
+      const imgs = prod && window.hbGetProductImages ? window.hbGetProductImages(prod) : [];
+      const raw = it?.image_url || it?.photo || it?.image || (Array.isArray(it?.images) ? it.images[0] : "") || imgs[0] || prod?.image_url || "";
+      return safeImgSrc(raw, "https://via.placeholder.com/80x80?text=Item");
+    }
     function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => normalizeIdKey(s.user_id) === normalizeIdKey(sid)) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (normalizeIdKey(sid) === normalizeIdKey(currentUser?.id) ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
     const isOrderConfirmed = (o) => Boolean(o.seller_confirmed || o.delivery_accepted_by_boy || isOrderPlaced(o) || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status));
     const getOrderStageLabel = (o) => o.status === "pending_payment" ? "Payment Pending" : isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (["admin_delivery", "custom_delivery"].includes(getOrderDeliveryMode(o)) ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
@@ -1863,19 +1927,22 @@
       const items = (sellerOnly && !matched.length) ? rawItems : matched;
       const itemsHtml = items.map((it, idx) => {
         const prod = allProducts.find((p) => p.id === it.id), modelNo = it.model_number || prod?.model_number || "-";
-        return `<tr><td>${escapeHtml(it.title)}</td><td>${escapeHtml(modelNo)}</td><td>${escapeHtml(serials[`${it.id}_${idx}`] || "-")}</td><td>${it.qty}</td><td>₹${fmtMoney(Number(it.price || 0) * Number(it.qty || 1))}</td></tr>`;
+        const photoUrl = getItemPhotoForOrder(it);
+        return `<tr><td><div style="display:flex;align-items:center;gap:6px;"><img class="inv-item-thumb" src="${escapeAttr(photoUrl)}" alt="${escapeAttr(it.title)}" /><span>${escapeHtml(it.title)}</span></div></td><td>${escapeHtml(modelNo)}</td><td>${escapeHtml(serials[`${it.id}_${idx}`] || "-")}</td><td>${it.qty}</td><td>₹${fmtMoney(Number(it.price || 0) * Number(it.qty || 1))}</td></tr>`;
       }).join("");
       const sumTotal = sellerOnly ? items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) : Number(o.total || 0);
       const invNo = escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8)), invDate = fmtDate(o.created_at), sellerInfo = getSellerInfoForOrder(o), trackingText = o.tracking_id ? escapeHtml(o.tracking_id) : "-";
       const sellerBlock = `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("seller_details")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}<br/>${t("gst")}: ${escapeHtml(sellerInfo.gst_number)}</div><div class="invoice-box-card"><strong>${t("if_return")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("address")}: ${escapeHtml(sellerInfo.address)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}</div></div>`;
       const meta = extractOrderMeta(o), dbBlock = o.assigned_delivery_name || o.assigned_delivery_email ? `<br/>${t("delivery_boy_info")}: <strong>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</strong>${o.assigned_delivery_phone ? ` (${escapeHtml(o.assigned_delivery_phone)})` : ""}` : "", otpShow = (o.delivery_accepted_by_boy && o.delivery_otp) ? escapeHtml(o.delivery_otp) : "Pending Accept";
-      const customerBlock = sellerOnly ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>` : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${otpShow}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
+      const customerBlock = sellerOnly
+        ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: <strong>${escapeHtml(meta.name)}</strong><br/>${t("address")}: ${escapeHtml(meta.address)}<br/>${t("pincode")}: <strong>${escapeHtml(meta.pincode)}</strong><br/><span style="font-size:11.5px;color:#475569;">मोबाइल नंबर गोपनीय (Privacy Protected)</span></div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`
+        : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${otpShow}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
       return `<div class="invoice-sheet"><div class="invoice-top"><div><div class="invoice-brand-mark">${t("inv_brand")}</div><div style="font-size:12.5px;color:var(--muted);">${invNo} • ${invDate}</div></div><div class="no-print"><button type="button" onclick="printInvoiceBox('${targetId}')">${t("print_pdf")}</button></div></div>${sellerBlock}${customerBlock}<table><thead><tr><th>${t("product")}</th><th>${t("model")}</th><th>${t("serial")}</th><th>${t("qty")}</th><th>${t("amount")}</th></tr></thead><tbody>${itemsHtml || `<tr><td colspan="5">-</td></tr>`}</tbody></table><div class="invoice-footer-track"><div><strong>${t("tracking_id")}:</strong> ${trackingText}</div><div><strong>${t("grand_total")}: ₹${fmtMoney(sumTotal)}</strong></div></div></div>`;
     }
     window.printInvoiceBox = (boxId) => {
       const box = $(boxId); if (!box || !box.innerHTML.trim()) return;
       const sheet = box.querySelector(".invoice-sheet") || box, w = window.open("", "_blank", "width=820,height=900");
-      if (w) { const clone = sheet.cloneNode(true); clone.querySelectorAll(".no-print").forEach((el) => el.remove()); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}</style></head><body>${clone.outerHTML}</body></html>`); w.document.close(); w.onload = () => setTimeout(() => { w.print(); w.close(); }, 250); return; }
+      if (w) { const clone = sheet.cloneNode(true); clone.querySelectorAll(".no-print").forEach((el) => el.remove()); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;margin:18px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;}img{max-width:44px;max-height:44px;object-fit:cover;border-radius:6px;}</style></head><body>${clone.outerHTML}</body></html>`); w.document.close(); w.onload = () => setTimeout(() => { w.print(); w.close(); }, 250); return; }
       sheet.classList.add("print-invoice-only"); window.print(); sheet.classList.remove("print-invoice-only");
     };
     window.openInvoice = (orderId, targetId, sellerOnly = false) => {
@@ -1894,7 +1961,10 @@
       $("del-done-count").textContent = mine.filter((o) => isOrderDelivered(o)).length;
       $("delivery-orders-area").innerHTML = !mine.length ? `<div class="warn-bar">No orders for ${escapeHtml(myEmail)}.</div>` : mine.map((o) => {
         const meta = extractOrderMeta(o), done = isOrderDelivered(o), accepted = Boolean(o.delivery_accepted_by_boy);
-        return `<div class="card"><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span><p>${escapeHtml(meta.name)} (${escapeHtml(meta.phone)}) — ${escapeHtml(meta.address)}</p>${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `<button class="btn-amz" type="button" onclick="acceptOutForDelivery('${escapeAttr(o.id)}')">Accept Out for Delivery (Generate OTP)</button>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="del-otp-${escapeAttr(o.id)}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" /><button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${escapeAttr(o.id)}')">Verify & Deliver</button></div>`}</div>`;
+        const itemsText = (o.items || []).map((it) => `${it.title} ×${it.qty || 1}`).join(", ") || (o.title || "-");
+        const phoneText = [meta.phone, meta.altPhone].filter((v) => v && v !== "-").join(" / ") || "-";
+        const telHref = (meta.phone || "").replace(/[^\d+]/g, "");
+        return `<div class="card"><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span><p style="margin:6px 0;"><strong>Products:</strong> ${escapeHtml(itemsText)}</p><p style="margin:6px 0;"><strong>Customer:</strong> ${escapeHtml(meta.name)} • <strong>Mobile:</strong> ${telHref ? `<a href="tel:${escapeAttr(telHref)}">${escapeHtml(phoneText)}</a>` : escapeHtml(phoneText)}</p><p style="margin:6px 0;"><strong>Address:</strong> ${escapeHtml(meta.address)} (${escapeHtml(meta.pincode)})</p>${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `<button class="btn-amz" type="button" onclick="acceptOutForDelivery('${escapeAttr(o.id)}')">Accept Out for Delivery (Generate OTP)</button>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="del-otp-${escapeAttr(o.id)}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" /><button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${escapeAttr(o.id)}')">Verify & Deliver</button></div>`}</div>`;
       }).join("");
     }
     $("refresh-delivery-btn").onclick = () => renderDeliveryDashboard();
@@ -1964,7 +2034,7 @@
 
     async function renderSellerDashboard() {
       await syncCategoriesFromDb();
-      const [orders, payoutRows, sellers, dBoys] = await Promise.all([safeSelect("orders", (q) => q.order("created_at", { ascending: false })), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
+      const [orders, payoutRows, sellers, dBoys] = await Promise.all([fetchSellerOrdersSafe(), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
       const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id));
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
@@ -1992,9 +2062,14 @@
       $("seller-delivery-boys-strip").innerHTML = `<strong>डिलीवरी कमीशन नियम:</strong> <span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span> <span class="badge" style="background:#dbeafe;color:#1e3a8a;">Admin Delivery Boy (4%)</span> <span class="badge" style="background:#fef3c7;color:#78350f;">Custom Delivery (4%)</span>` + (deliveryBoys.length ? ` • ` + deliveryBoys.map((d) => `<span class="badge" style="margin:2px;">${escapeHtml(d.name)}</span>`).join(" ") : "");
 
       const newOrders = myOrders.filter((o) => !isOrderPlaced(o));
-      const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)} (${escapeHtml(d.phone || "-")})</option>`).join("");
+      const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)}</option>`).join("");
       $("seller-serial-orders").innerHTML = !newOrders.length ? `<div class="warn-bar">अभी कोई नया ऑर्डर नहीं है। प्लेस किए गए ऑर्डर्स <strong>ट्रैकिंग</strong> टैब में देखें।</div>` : newOrders.map((o) => {
         const confirmed = Boolean(o.seller_confirmed), hasTracking = Boolean(o.tracking_id), modeVal = getOrderDeliveryMode(o), modelsText = getOrderModelSummary(o);
+        const meta = extractOrderMeta(o);
+        const itemsStrip = (o.items || []).map((it) => {
+          const photoUrl = getItemPhotoForOrder(it);
+          return `<div class="seller-order-item-chip"><img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(it.title)}" /><div><strong>${escapeHtml(it.title)}</strong><div style="color:var(--muted);font-size:11px;">Qty: ${it.qty} × ₹${fmtMoney(it.price)}</div></div></div>`;
+        }).join("");
         const serialRows = (o.items || []).map((it, idx) => {
           const curVal = (o.serial_numbers || {})[`${it.id}_${idx}`] || "", prod = allProducts.find((p) => p.id === it.id), mNo = it.model_number || prod?.model_number || "-";
           return `<div class="serial-save-pair"><input id="ser-${escapeAttr(o.id)}-${idx}" class="field" placeholder="${escapeAttr(it.title)} (${escapeAttr(mNo)}) Serial No." value="${escapeAttr(curVal)}" /><button class="btn-white btn-sm" type="button" onclick="saveOrderSerialOnly('${escapeAttr(o.id)}', ${idx})">${t("save_serial")}</button></div>`;
@@ -2005,6 +2080,11 @@
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
             <div><strong>Order #${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Model: <strong>${escapeHtml(modelsText)}</strong> • ₹<strong>${fmtMoney(o.total)}</strong> • <span class="badge">${confirmed ? "Confirmed" : "Ordered"}</span>${hasTracking ? ` • Tracking ID: <span class="utr-pill">${escapeHtml(o.tracking_id)}</span>` : ""}</div>
             <button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-invoice-box', true)">${t("print_pdf")}</button>
+          </div>
+          <div class="seller-order-items-strip">${itemsStrip}</div>
+          <div class="seller-order-buyer-box">
+            <div><strong>ग्राहक का नाम:</strong> ${escapeHtml(meta.name)} • <strong>पिन कोड:</strong> ${escapeHtml(meta.pincode)}</div>
+            <div><strong>पता:</strong> ${escapeHtml(meta.address)}</div>
           </div>
           <div class="serial-row-box">${serialRows}</div>
           <div class="confirm-controls-box">
@@ -2194,293 +2274,432 @@
     $("drawer-login-btn").onclick = () => { setPolicyDrawer(false); $("login-modal").classList.remove("hidden"); };
     $("drawer-orders-btn").onclick = () => { setPolicyDrawer(false); showView("orders"); };
     $("drawer-seller-reg-btn").onclick = () => { setPolicyDrawer(false); showView("seller-reg"); };
-    $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); $("logout-btn").click(); };
-    $("search-input").oninput = renderProducts;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.onclick = () => { const tab = b.dataset.stab; ["dashboard", "inventory", "payouts", "orders", "tracking", "products", "add"].forEach((x) => $("stab-" + x).classList.toggle("hidden", x !== tab)); document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.stab === tab)); });
-    $("open-login").onclick = () => { $("auth-msg").classList.add("hidden"); $("login-modal").classList.remove("hidden"); };
-    $("close-login").onclick = () => { pendingAuthAction = null; $("login-modal").classList.add("hidden"); };
-    $("send-otp").onclick = async () => { const email = $("email").value.trim(), m = $("auth-msg"); m.classList.remove("hidden"); if (!email) { m.className = "msg err"; m.textContent = "Enter email."; return; } const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.href.split("#")[0] } }); m.className = "msg " + (error ? "err" : "ok"); m.textContent = error ? error.message : "OTP sent."; if (!error) $("step-otp").classList.remove("hidden"); };
-    $("verify-otp").onclick = async () => { const email = $("email").value.trim(), token = $("otp").value.trim(), m = $("auth-msg"); m.classList.remove("hidden"); authBusy = true; try { const { data, error } = await sb.auth.verifyOtp({ email, token, type: "email" }); if (error) { m.className = "msg err"; m.textContent = error.message; return; } await loadContext(data?.user || data?.session?.user); await syncNavAndBanner(); $("login-modal").classList.add("hidden"); const action = pendingAuthAction; pendingAuthAction = null; if (action && !isStaffUser()) { renderCart(); action(); } else await redirectToRoleHome(); } finally { authBusy = false; } };
-    $("logout-btn").onclick = async () => { await sb.auth.signOut(); currentUser = null; currentRole = "customer"; sellerProfile = null; deliveryProfile = null; await syncNavAndBanner(); await redirectToRoleHome(); };
-    sb.auth.onAuthStateChange(async (event, session) => { if (authBusy) return; if (["SIGNED_IN", "INITIAL_SESSION", "TOKEN_REFRESHED"].includes(event)) { await loadContext(session?.user || null); await syncNavAndBanner(); if (!isStaffUser()) renderCart(); if (event === "SIGNED_IN" && !$("login-modal").classList.contains("hidden")) { $("login-modal").classList.add("hidden"); await redirectToRoleHome(); } } else if (event === "SIGNED_OUT") { currentUser = null; currentRole = "customer"; sellerProfile = null; deliveryProfile = null; await syncNavAndBanner(); await redirectToRoleHome(); } });
+    $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); await sb.auth.signOut(); };
+    $("search-input").onkeydown = (e) => { if (e.key === "Enter") renderProducts(); };
+    document.querySelectorAll(".tab-btn").forEach((b) => { b.onclick = () => { document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active")); b.classList.add("active"); ["dashboard", "inventory", "payouts", "orders", "tracking", "products", "add"].forEach((k) => $("stab-" + k).classList.toggle("hidden", k !== b.dataset.stab)); }; });
 
-    const policyDrawer = $("policy-drawer"), policyBackdrop = $("policy-backdrop");
-    function setPolicyDrawer(open) { if (!policyDrawer || !policyBackdrop) return; policyDrawer.classList.toggle("hidden", !open); policyBackdrop.classList.toggle("hidden", !open); }
-    $("open-policy-drawer").onclick = () => setPolicyDrawer(true); $("close-policy-drawer").onclick = () => setPolicyDrawer(false); policyBackdrop.onclick = () => setPolicyDrawer(false);
-
-    const BANNER_STORAGE_KEY = "hb_slim_banner_v1";
-    let pendingBannerDataUrl = null;
-    function loadSlimBanner() { let cfg = null; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "null"); } catch {} const el = $("slim-promo-banner"); if (!el) return; if (cfg && (cfg.imageUrl || cfg.text)) { el.classList.remove("hidden"); const imgSrc = safeImgSrc(cfg.imageUrl, ""); el.innerHTML = imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt="Promo Banner" />` : `<span class="slim-promo-text">${escapeHtml(cfg.text)}</span>`; } else { el.classList.add("hidden"); el.innerHTML = ""; } }
-    function renderBannerPreview(cfg) { const box = $("banner-preview-box"); if (!box) return; const imgSrc = safeImgSrc(cfg?.imageUrl, ""); box.innerHTML = imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt="Preview" />` : `<span class="slim-promo-text">${escapeHtml(cfg?.text || "Slim Banner Preview (~0.5 inch height)")}</span>`; }
-    $("drawer-banner-btn").onclick = () => { setPolicyDrawer(false); let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || "{}") || {}; } catch {} pendingBannerDataUrl = cfg.imageUrl || null; $("banner-text-input").value = cfg.text || ""; $("banner-file-input").value = ""; $("banner-msg").classList.add("hidden"); renderBannerPreview(cfg); $("banner-modal").classList.remove("hidden"); };
+    function setPolicyDrawer(open) { $("policy-drawer").classList.toggle("hidden", !open); $("policy-backdrop").classList.toggle("hidden", !open); }
+    $("open-policy-drawer").onclick = () => setPolicyDrawer(true); $("close-policy-drawer").onclick = () => setPolicyDrawer(false); $("policy-backdrop").onclick = () => setPolicyDrawer(false);
+    let bannerDraftDataUrl = null;
+    function getBannerStorageKey() { return isAdminUser() ? "hb_slim_banner_admin" : (currentUser ? "hb_slim_banner_seller_" + currentUser.id : "hb_slim_banner_guest"); }
+    function loadSavedBanner() {
+      let raw = null;
+      if (isAdminUser()) raw = localStorage.getItem("hb_slim_banner_admin");
+      else if (currentUser) raw = localStorage.getItem("hb_slim_banner_seller_" + currentUser.id) || localStorage.getItem("hb_slim_banner_admin");
+      else raw = localStorage.getItem("hb_slim_banner_admin");
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+    function renderBannerBox(el, data) {
+      if (!el) return;
+      if (!data || (!data.text && !data.image)) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      el.classList.remove("hidden");
+      if (data.image) el.innerHTML = `<img src="${escapeAttr(data.image)}" alt="Promo Banner" />`;
+      else el.innerHTML = `<span class="slim-promo-text">${escapeHtml(data.text)}</span>`;
+    }
+    function applySlimBanner() { renderBannerBox($("slim-promo-banner"), loadSavedBanner()); }
+    $("drawer-banner-btn").onclick = () => {
+      setPolicyDrawer(false); const cur = loadSavedBanner() || {}; bannerDraftDataUrl = cur.image || null;
+      $("banner-text-input").value = cur.text || ""; $("banner-file-input").value = ""; $("banner-msg").classList.add("hidden");
+      renderBannerBox($("banner-preview-box"), { text: cur.text || "Preview", image: bannerDraftDataUrl }); $("banner-modal").classList.remove("hidden");
+    };
     $("close-banner-modal").onclick = () => $("banner-modal").classList.add("hidden");
-    $("banner-text-input").oninput = () => renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl });
-    $("banner-file-input").onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), targetH = 140, scale = targetH / img.height; c.width = Math.min(1400, Math.round(img.width * scale)); c.height = targetH; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); pendingBannerDataUrl = c.toDataURL("image/jpeg", 0.85); renderBannerPreview({ text: $("banner-text-input").value.trim(), imageUrl: pendingBannerDataUrl }); }; img.src = r.result; }; r.readAsDataURL(f); };
-    $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), m = $("banner-msg"); if (!text && !pendingBannerDataUrl) { m.className = "msg err"; m.classList.remove("hidden"); m.textContent = "कृपया बैनर टेक्स्ट या फोटो डालें।"; return; } localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify({ text, imageUrl: pendingBannerDataUrl || null })); loadSlimBanner(); m.className = "msg ok"; m.classList.remove("hidden"); m.textContent = "बैनर सेव हो गया है!"; setTimeout(() => $("banner-modal").classList.add("hidden"), 500); };
-    $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; loadSlimBanner(); $("banner-modal").classList.add("hidden"); };
+    $("banner-text-input").oninput = () => renderBannerBox($("banner-preview-box"), { text: $("banner-text-input").value.trim() || "Preview", image: bannerDraftDataUrl });
+    $("banner-file-input").onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { bannerDraftDataUrl = String(r.result || ""); renderBannerBox($("banner-preview-box"), { text: $("banner-text-input").value.trim(), image: bannerDraftDataUrl }); }; r.readAsDataURL(f); };
+    $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(); if (!text && !bannerDraftDataUrl) return; localStorage.setItem(getBannerStorageKey(), JSON.stringify({ text, image: bannerDraftDataUrl })); applySlimBanner(); $("banner-msg").className = "msg ok"; $("banner-msg").classList.remove("hidden"); $("banner-msg").textContent = "बैनर सेव हो गया!"; };
+    $("clear-banner-btn").onclick = () => { localStorage.removeItem(getBannerStorageKey()); bannerDraftDataUrl = null; $("banner-text-input").value = ""; applySlimBanner(); $("banner-msg").className = "msg ok"; $("banner-msg").classList.remove("hidden"); $("banner-msg").textContent = "बैनर हटा दिया गया।"; };
 
-    const HB_MULTI_PHOTO_KEY = "hb_multi_photos_v1";
-    const HB_MAX_PHOTOS = 7;
-    let hbMultiPhotosMap = {};
+    $("open-login").onclick = () => { $("auth-msg").classList.add("hidden"); $("login-modal").classList.remove("hidden"); };
+    $("close-login").onclick = () => $("login-modal").classList.add("hidden");
+    function setAuthBusy(v) { authBusy = v; $("send-otp").disabled = v; $("verify-otp").disabled = v; }
+    $("send-otp").onclick = async () => {
+      if (authBusy) return; const email = $("email").value.trim(), m = $("auth-msg");
+      if (!email) return; setAuthBusy(true);
+      try { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }); m.classList.remove("hidden"); if (error) { m.className = "msg err"; m.textContent = error.message; return; } m.className = "msg ok"; m.textContent = "OTP भेजा गया।"; $("step-email").classList.add("hidden"); $("step-otp").classList.remove("hidden"); } finally { setAuthBusy(false); }
+    };
+    $("verify-otp").onclick = async () => {
+      if (authBusy) return; const email = $("email").value.trim(), token = $("otp").value.trim(), m = $("auth-msg");
+      if (!email || !token) return; setAuthBusy(true);
+      try {
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+        if (error) { m.classList.remove("hidden"); m.className = "msg err"; m.textContent = error.message; return; }
+        $("login-modal").classList.add("hidden"); $("step-email").classList.remove("hidden"); $("step-otp").classList.add("hidden"); $("otp").value = "";
+        await loadContext(data?.session?.user || null); await syncNavAndBanner(); applySlimBanner();
+        if (pendingAuthAction) { const fn = pendingAuthAction; pendingAuthAction = null; fn(); } else await redirectToRoleHome();
+      } finally { setAuthBusy(false); }
+    };
+    $("logout-btn").onclick = async () => { await sb.auth.signOut(); };
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event === "SIGNED_OUT") { currentUser = null; currentRole = "customer"; sellerProfile = null; deliveryProfile = null; await syncNavAndBanner(); applySlimBanner(); renderAddressBookUI(false); showView("store"); return; }
+      if (session?.user) { await loadContext(session.user); await syncNavAndBanner(); applySlimBanner(); if (event === "SIGNED_IN") await redirectToRoleHome(); }
+    });
+
+    (async () => {
+      applyTranslations(); syncCartBadge(); renderAddressBookUI(false); applySlimBanner();
+      const { data: { session } } = await sb.auth.getSession();
+      await loadContext(session?.user || null); await syncNavAndBanner(); applySlimBanner();
+      await Promise.all([loadProducts(), syncCategoriesFromDb()]);
+      if (isAdminUser()) showView("admin"); else if (isSellerUser()) showView("seller"); else if (isDeliveryUser()) showView("delivery"); else renderProducts();
+    })();
+  </script>
+
+  <script>
+  (function () {
+    const MAX_PHOTOS = 7;
+    const META_KEY = "hb_product_photos_meta_v1";
+    const BUCKET = "product-images";
+
+    let pdCurrentProduct = null;
+    let pdCurrentImages = [];
+    let pdSlideIndex = 0;
+
     let spmProductId = null;
     let spmDraftPhotos = [];
 
-    function loadMultiPhotosMap() { try { hbMultiPhotosMap = JSON.parse(localStorage.getItem(HB_MULTI_PHOTO_KEY) || "{}") || {}; } catch { hbMultiPhotosMap = {}; } }
-    function saveMultiPhotosMap() { try { localStorage.setItem(HB_MULTI_PHOTO_KEY, JSON.stringify(hbMultiPhotosMap)); } catch {} }
+    function loadPhotoMetaMap() {
+      try { return JSON.parse(localStorage.getItem(META_KEY) || "{}") || {}; } catch { return {}; }
+    }
+    function savePhotoMetaMap(map) {
+      try { localStorage.setItem(META_KEY, JSON.stringify(map)); } catch {}
+    }
+    function setProductPhotoMeta(prodId, photos) {
+      const clean = (Array.isArray(photos) ? photos : []).map((u) => String(u || "").trim()).filter(Boolean).slice(0, MAX_PHOTOS);
+      const map = loadPhotoMetaMap();
+      if (clean.length) map[String(prodId)] = clean;
+      else delete map[String(prodId)];
+      savePhotoMetaMap(map);
+      return clean;
+    }
 
-    function hbGetProductImages(p) {
-      if (!p) return ["https://via.placeholder.com/400x300?text=Hilauli+Bazaar"];
+    function getProductImages(prod) {
+      if (!prod) return ["https://via.placeholder.com/400x320?text=Hilauli+Bazaar"];
       const list = [];
-      const pushUrl = (u) => {
-        const s = safeImgSrc(u, "");
-        if (s && !list.includes(s)) list.push(s);
+      const push = (u) => {
+        const s = String(u || "").trim();
+        if (!s) return;
+        if (!/^https?:\/\//i.test(s) && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s)) return;
+        if (!list.includes(s)) list.push(s);
       };
-      if (Array.isArray(p.images)) p.images.forEach(pushUrl);
-      const extra = hbMultiPhotosMap[String(p.id)];
-      if (Array.isArray(extra)) extra.forEach(pushUrl);
-      pushUrl(p.image_url);
-      if (!list.length) list.push("https://via.placeholder.com/400x300?text=Hilauli+Bazaar");
-      return list.slice(0, HB_MAX_PHOTOS);
+      const meta = loadPhotoMetaMap()[String(prod.id)];
+      if (Array.isArray(meta)) meta.forEach(push);
+      if (Array.isArray(prod.images)) prod.images.forEach(push);
+      if (Array.isArray(prod.gallery)) prod.gallery.forEach(push);
+      if (Array.isArray(prod.extra_images)) prod.extra_images.forEach(push);
+      if (typeof prod.images === "string") prod.images.split(/[,\n]/).forEach(push);
+      push(prod.image_url);
+      if (!list.length) list.push("https://via.placeholder.com/400x320?text=Hilauli+Bazaar");
+      return list.slice(0, MAX_PHOTOS);
     }
-    window.hbGetProductImages = hbGetProductImages;
+    window.hbGetProductImages = getProductImages;
 
-    function compressPhotoToDataUrl(file, maxSide = 900, quality = 0.78) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width, h = img.height;
-            if (w > maxSide || h > maxSide) {
-              if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
-              else { w = Math.round((w * maxSide) / h); h = maxSide; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w; canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = () => resolve(String(reader.result || ""));
-          img.src = reader.result;
-        };
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(file);
-      });
-    }
-
-    window.openSellerPhotoManager = (productId) => {
-      const p = allProducts.find((x) => String(x.id) === String(productId));
-      if (!p) return;
-      spmProductId = p.id;
-      spmDraftPhotos = hbGetProductImages(p).filter((u) => !String(u).includes("via.placeholder.com")).slice(0, HB_MAX_PHOTOS);
-      $("spm-prod-title").textContent = `${p.title || "Product"} ${p.model_number ? "• " + p.model_number : ""}`;
-      $("spm-msg").classList.add("hidden");
-      renderSpmGrid();
-      $("seller-photo-modal").classList.remove("hidden");
-    };
-    window.closeSellerPhotoManager = () => { $("seller-photo-modal").classList.add("hidden"); spmProductId = null; spmDraftPhotos = []; };
-
-    function renderSpmGrid() {
-      const grid = $("spm-grid"), countEl = $("spm-count");
-      if (!grid) return;
-      if (countEl) countEl.textContent = `${spmDraftPhotos.length} / ${HB_MAX_PHOTOS} फ़ोटो`;
-      let html = spmDraftPhotos.map((src, idx) => `
-        <div class="hb-multi-slot" style="cursor:default;">
-          ${idx === 0 ? `<span class="hb-slot-badge">MAIN</span>` : `<span class="hb-slot-badge" style="background:#334155;">#${idx + 1}</span>`}
-          <button class="hb-slot-del" type="button" title="हटाएं" onclick="spmRemovePhoto(${idx})">✕</button>
-          <img src="${escapeAttr(src)}" alt="Photo ${idx + 1}" />
-          ${idx > 0 ? `<button class="hb-slot-main-btn" type="button" onclick="spmMakeMain(${idx})">मेन बनाएं</button>` : ""}
-        </div>
-      `).join("");
-      if (spmDraftPhotos.length < HB_MAX_PHOTOS) {
-        html += `<div class="hb-multi-slot" onclick="$('spm-file-input').click()"><div style="font-size:20px;">+</div><div>फ़ोटो जोड़ें</div></div>`;
-      }
-      grid.innerHTML = html;
-    }
-    window.spmRemovePhoto = (idx) => { spmDraftPhotos.splice(idx, 1); renderSpmGrid(); };
-    window.spmMakeMain = (idx) => { const [picked] = spmDraftPhotos.splice(idx, 1); spmDraftPhotos.unshift(picked); renderSpmGrid(); };
-
-    $("spm-file-input").onchange = async (e) => {
-      const files = Array.from(e.target.files || []);
-      e.target.value = "";
-      if (!files.length) return;
-      const remaining = HB_MAX_PHOTOS - spmDraftPhotos.length;
-      if (remaining <= 0) return alert(`अधिकतम ${HB_MAX_PHOTOS} फ़ोटो ही जोड़ सकते हैं।`);
-      for (const f of files.slice(0, remaining)) {
-        const dataUrl = await compressPhotoToDataUrl(f, 850, 0.76);
-        if (dataUrl) spmDraftPhotos.push(dataUrl);
-      }
-      renderSpmGrid();
-    };
-
-    window.saveSellerProductPhotos = async () => {
-      if (!spmProductId) return;
-      const btn = $("spm-save-btn"), msg = $("spm-msg");
-      if (btn) btn.disabled = true;
-      msg.classList.remove("hidden"); msg.className = "msg ok"; msg.textContent = "फ़ोटो सेव हो रही हैं...";
-      try {
-        const mainPhoto = spmDraftPhotos[0] || null;
-        hbMultiPhotosMap[String(spmProductId)] = spmDraftPhotos.slice(0, HB_MAX_PHOTOS);
-        saveMultiPhotosMap();
-        const prod = allProducts.find((x) => String(x.id) === String(spmProductId));
-        if (prod && mainPhoto) prod.image_url = mainPhoto;
-        if (mainPhoto) {
-          let upRes = await sb.from("products").update({ image_url: mainPhoto, images: spmDraftPhotos }).eq("id", spmProductId);
-          if (upRes.error) upRes = await sb.from("products").update({ image_url: mainPhoto }).eq("id", spmProductId);
-        }
-        renderProducts();
-        await renderSellerDashboard();
-        msg.className = "msg ok"; msg.textContent = `✓ ${spmDraftPhotos.length} फ़ोटो सेव हो गईं!`;
-        setTimeout(() => closeSellerPhotoManager(), 550);
-      } catch (err) {
-        msg.className = "msg err"; msg.textContent = "सेव करने में समस्या: " + (err?.message || err);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    let pdCurrentProduct = null, pdSlideIdx = 0, pdSlideCount = 1;
-
-    function updatePdSlideUI(idx) {
-      const slider = $("pd-slider");
-      if (!slider) return;
-      pdSlideIdx = Math.max(0, Math.min(pdSlideCount - 1, idx));
-      slider.scrollTo({ left: pdSlideIdx * slider.clientWidth, behavior: "smooth" });
-      document.querySelectorAll("#pd-dots .pd-dot").forEach((d, i) => d.classList.toggle("active", i === pdSlideIdx));
-      document.querySelectorAll("#pd-thumbs .pd-thumb").forEach((th, i) => th.classList.toggle("active", i === pdSlideIdx));
-      const counter = $("pd-counter");
-      if (counter) counter.textContent = `${pdSlideIdx + 1} / ${pdSlideCount}`;
-    }
-
-    window.stepPdSlide = (delta) => {
-      if (pdSlideCount <= 1) return;
-      const next = (pdSlideIdx + delta + pdSlideCount) % pdSlideCount;
-      updatePdSlideUI(next);
-    };
-
-    window.openProductGallery = (productId) => {
-      const p = allProducts.find((x) => String(x.id) === String(productId));
+    window.openProductGallery = function (prodId) {
+      const p = (window.allProducts || []).find((x) => String(x.id) === String(prodId));
       if (!p) return;
       pdCurrentProduct = p;
-      pdSlideIdx = 0;
+      pdCurrentImages = getProductImages(p);
+      pdSlideIndex = 0;
 
-      const imgs = hbGetProductImages(p);
-      pdSlideCount = imgs.length;
-
-      const sellerName = getSellerShopNameForProduct(p);
-      $("pd-seller").textContent = `Sold by ${sellerName}`;
-      $("pd-rating").textContent = "★ 4.5 (Trusted Seller)";
+      const sellerName = (typeof getSellerShopNameForProduct === "function") ? getSellerShopNameForProduct(p) : "Hilauli Bazaar Seller";
+      $("pd-seller").textContent = "Sold by: " + sellerName;
+      $("pd-rating").textContent = "★ 4.5 (Trusted)";
       $("pd-title").textContent = p.title || "Product";
-      const metaBits = [p.category || "Store", p.model_number ? `Model: ${p.model_number}` : "", p.spec_unit ? `Unit: ${p.spec_unit}` : ""].filter(Boolean);
-      $("pd-meta-line").textContent = metaBits.join(" • ");
+      const metaParts = [];
+      if (p.category) metaParts.push(p.category);
+      if (p.model_number) metaParts.push("Model: " + p.model_number);
+      if (p.spec_unit) metaParts.push("Unit: " + p.spec_unit);
+      $("pd-meta-line").textContent = metaParts.join(" • ");
 
-      const price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0;
+      const price = Number(p.price || 0);
+      const mrp = Number(p.mrp || 0);
+      const hasDisc = mrp > price && price > 0;
       const discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
       $("pd-disc").textContent = hasDisc ? `-${discPct}%` : "";
-      $("pd-disc").style.display = hasDisc ? "inline" : "none";
-      $("pd-price").textContent = `₹${fmtMoney(price)}`;
-      $("pd-mrp").innerHTML = hasDisc ? `M.R.P.: <s>₹${fmtMoney(mrp)}</s>` : "";
+      $("pd-price").textContent = "₹" + (typeof fmtMoney === "function" ? fmtMoney(price) : price);
+      $("pd-mrp").innerHTML = hasDisc ? `M.R.P.: <s>₹${typeof fmtMoney === "function" ? fmtMoney(mrp) : mrp}</s>` : "";
 
       const stock = Number(p.stock ?? 0);
-      const stockEl = $("pd-stock-badge");
+      const sbEl = $("pd-stock-badge");
       if (stock <= 0) {
-        stockEl.textContent = "Out of Stock";
-        stockEl.style.color = "#b12704";
-      } else if (stock <= 5) {
-        stockEl.textContent = `Only ${stock} left in stock`;
-        stockEl.style.color = "#b45309";
+        sbEl.textContent = "Out of Stock";
+        sbEl.style.color = "#b12704";
+      } else if (stock <= 3) {
+        sbEl.textContent = `Only ${stock} left in stock`;
+        sbEl.style.color = "#b45309";
       } else {
-        stockEl.textContent = "In Stock";
-        stockEl.style.color = "#067d62";
+        sbEl.textContent = "In stock";
+        sbEl.style.color = "#067d62";
       }
 
-      const slider = $("pd-slider"), dots = $("pd-dots"), thumbs = $("pd-thumbs"), counter = $("pd-counter");
-      const prevBtn = $("pd-prev"), nextBtn = $("pd-next");
-
-      slider.innerHTML = imgs.map((src, i) => `<div class="pd-slide"><img src="${escapeAttr(src)}" alt="${escapeAttr(p.title)} photo ${i + 1}" /></div>`).join("");
-      if (counter) {
-        counter.textContent = `1 / ${imgs.length}`;
-        counter.classList.toggle("hidden", imgs.length <= 1);
-      }
-      if (prevBtn) prevBtn.classList.toggle("hidden", imgs.length <= 1);
-      if (nextBtn) nextBtn.classList.toggle("hidden", imgs.length <= 1);
-
-      dots.innerHTML = imgs.length > 1 ? imgs.map((_, i) => `<span class="pd-dot ${i === 0 ? "active" : ""}" onclick="updatePdSlideUI(${i})"></span>`).join("") : "";
-      thumbs.innerHTML = imgs.length > 1
-        ? imgs.map((src, i) => `<div class="pd-thumb ${i === 0 ? "active" : ""}" onclick="updatePdSlideUI(${i})"><img src="${escapeAttr(src)}" alt="Thumb ${i + 1}" /></div>`).join("")
-        : "";
-
-      slider.onscroll = () => {
-        if (!slider.clientWidth) return;
-        const idx = Math.round(slider.scrollLeft / slider.clientWidth);
-        if (idx !== pdSlideIdx && idx >= 0 && idx < imgs.length) {
-          pdSlideIdx = idx;
-          document.querySelectorAll("#pd-dots .pd-dot").forEach((d, i) => d.classList.toggle("active", i === idx));
-          document.querySelectorAll("#pd-thumbs .pd-thumb").forEach((th, i) => th.classList.toggle("active", i === idx));
-          if (counter) counter.textContent = `${idx + 1} / ${imgs.length}`;
-        }
-      };
-
-      const cartBtn = $("pd-cart-btn"), buyBtn = $("pd-buy-btn");
+      const cartBtn = $("pd-cart-btn");
+      const buyBtn = $("pd-buy-btn");
       cartBtn.disabled = stock <= 0;
       buyBtn.disabled = stock <= 0;
-      cartBtn.onclick = () => { addToCart(p.id); };
-      buyBtn.onclick = () => { closeProductWindow(); buyNowGate(p.id); };
+      cartBtn.onclick = () => {
+        if (typeof addToCart === "function") addToCart(p.id);
+      };
+      buyBtn.onclick = () => {
+        closeProductWindow();
+        if (typeof buyNowGate === "function") buyNowGate(p.id);
+      };
 
-      const hl = [];
-      if (p.model_number) hl.push(`Model Number: <b>${escapeHtml(p.model_number)}</b>`);
-      if (p.spec_unit) hl.push(`Unit / Packing: <b>${escapeHtml(p.spec_unit)}</b>`);
-      if (p.description) hl.push(escapeHtml(p.description));
-      hl.push(`Verified Local Seller: <b>${escapeHtml(sellerName)}</b>`);
-      $("acc-highlights").innerHTML = hl.map((x) => `<div class="pd-highlight-li"><span>•</span><span>${x}</span></div>`).join("");
-
-      $("acc-specs").innerHTML = `
-        <div><b>Category:</b> ${escapeHtml(p.category || "-")}</div>
-        <div><b>Model:</b> ${escapeHtml(p.model_number || "-")}</div>
-        <div><b>Unit:</b> ${escapeHtml(p.spec_unit || "-")}</div>
-        <div><b>Seller:</b> ${escapeHtml(sellerName)}</div>
-      `;
-
-      const related = allProducts.filter((x) => String(x.id) !== String(p.id) && (x.category === p.category || x.seller_id === p.seller_id)).slice(0, 10);
-      $("pd-rel-sub").textContent = p.category || "";
-      $("pd-rel-row").innerHTML = related.length ? related.map((r) => {
-        const rImg = safeImgSrc(hbGetProductImages(r)[0], "https://via.placeholder.com/200x150?text=Item");
-        const rPrice = Number(r.price || 0), rMrp = Number(r.mrp || 0);
-        const rDisc = rMrp > rPrice && rPrice > 0 ? Math.round(((rMrp - rPrice) / rMrp) * 100) : 0;
-        return `<div class="pd-rel-card" onclick="openProductGallery('${escapeAttr(r.id)}')">
-          <img src="${escapeAttr(rImg)}" alt="${escapeAttr(r.title)}" />
-          <div class="pd-rel-name">${escapeHtml(r.title)}</div>
-          <div class="pd-rel-rate">★ 4.5</div>
-          <div class="pd-rel-price">${rDisc ? `<span class="pd-rel-disc">-${rDisc}%</span>` : ""}₹${fmtMoney(rPrice)}</div>
-        </div>`;
-      }).join("") : `<div style="font-size:13px;color:#565959;">More products coming soon.</div>`;
+      renderPdSlider();
+      renderPdRelated(p);
+      renderPdDetails(p);
 
       $("pd-window").classList.remove("hidden");
       $("pd-window").scrollTop = 0;
     };
 
-    window.closeProductWindow = () => { $("pd-window").classList.add("hidden"); pdCurrentProduct = null; };
-    window.togglePdAcc = (id, btn) => {
-      const el = $(id); if (!el) return;
+    function renderPdSlider() {
+      const slider = $("pd-slider");
+      const dots = $("pd-dots");
+      const thumbs = $("pd-thumbs");
+      const counter = $("pd-counter");
+      const prevBtn = $("pd-prev");
+      const nextBtn = $("pd-next");
+
+      const imgs = pdCurrentImages.length ? pdCurrentImages : ["https://via.placeholder.com/400x320?text=No+Image"];
+      slider.innerHTML = imgs.map((src, i) =>
+        `<div class="pd-slide"><img src="${escapeAttr(src)}" alt="Photo ${i + 1}" /></div>`
+      ).join("");
+
+      const multi = imgs.length > 1;
+      counter.textContent = `${pdSlideIndex + 1} / ${imgs.length}`;
+      counter.classList.toggle("hidden", !multi);
+      prevBtn.classList.toggle("hidden", !multi);
+      nextBtn.classList.toggle("hidden", !multi);
+
+      dots.innerHTML = imgs.map((_, i) =>
+        `<span class="pd-dot ${i === pdSlideIndex ? "active" : ""}" onclick="goPdSlide(${i})"></span>`
+      ).join("");
+
+      thumbs.innerHTML = imgs.map((src, i) =>
+        `<div class="pd-thumb ${i === pdSlideIndex ? "active" : ""}" onclick="goPdSlide(${i})"><img src="${escapeAttr(src)}" alt="Thumb ${i + 1}" /></div>`
+      ).join("");
+
+      slider.scrollLeft = pdSlideIndex * slider.clientWidth;
+    }
+
+    window.goPdSlide = function (idx) {
+      const total = pdCurrentImages.length || 1;
+      pdSlideIndex = ((idx % total) + total) % total;
+      const slider = $("pd-slider");
+      if (slider) slider.scrollTo({ left: pdSlideIndex * slider.clientWidth, behavior: "smooth" });
+      updatePdSlideIndicators();
+    };
+
+    window.stepPdSlide = function (delta) {
+      goPdSlide(pdSlideIndex + delta);
+    };
+
+    function updatePdSlideIndicators() {
+      const total = pdCurrentImages.length || 1;
+      const counter = $("pd-counter");
+      if (counter) counter.textContent = `${pdSlideIndex + 1} / ${total}`;
+      document.querySelectorAll("#pd-dots .pd-dot").forEach((d, i) => d.classList.toggle("active", i === pdSlideIndex));
+      document.querySelectorAll("#pd-thumbs .pd-thumb").forEach((th, i) => {
+        th.classList.toggle("active", i === pdSlideIndex);
+        if (i === pdSlideIndex) th.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      });
+    }
+
+    $("pd-slider").addEventListener("scroll", () => {
+      const slider = $("pd-slider");
+      if (!slider || !slider.clientWidth) return;
+      const idx = Math.round(slider.scrollLeft / slider.clientWidth);
+      if (idx !== pdSlideIndex && idx >= 0 && idx < pdCurrentImages.length) {
+        pdSlideIndex = idx;
+        updatePdSlideIndicators();
+      }
+    }, { passive: true });
+
+    function renderPdRelated(prod) {
+      const pool = (window.allProducts || []).filter((x) => String(x.id) !== String(prod.id));
+      const sameCat = pool.filter((x) => (x.category || "").toLowerCase() === (prod.category || "").toLowerCase());
+      const list = (sameCat.length ? sameCat : pool).slice(0, 10);
+      $("pd-rel-sub").textContent = prod.category ? `in ${prod.category}` : "";
+      const row = $("pd-rel-row");
+      if (!list.length) {
+        row.innerHTML = `<div style="font-size:12.5px;color:#64748b;">No related products</div>`;
+        return;
+      }
+      row.innerHTML = list.map((x) => {
+        const imgs = getProductImages(x);
+        const price = Number(x.price || 0);
+        const mrp = Number(x.mrp || 0);
+        const disc = mrp > price && price > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
+        return `<div class="pd-rel-card" onclick="openProductGallery('${escapeAttr(x.id)}')">
+          <img src="${escapeAttr(imgs[0])}" alt="${escapeAttr(x.title)}" />
+          <div class="pd-rel-name">${escapeHtml(x.title)}</div>
+          <div class="pd-rel-rate">★ 4.5</div>
+          <div class="pd-rel-price">${disc ? `<span class="pd-rel-disc">-${disc}%</span>` : ""}₹${typeof fmtMoney === "function" ? fmtMoney(price) : price}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderPdDetails(prod) {
+      const highlights = [];
+      if (prod.description) highlights.push(prod.description);
+      if (prod.model_number) highlights.push("Model Number: " + prod.model_number);
+      highlights.push("7-Day return & local seller warranty support");
+      highlights.push("100% secure Razorpay checkout");
+      $("acc-highlights").innerHTML = highlights.map((h) => `<div class="pd-highlight-li"><span>•</span><span>${escapeHtml(h)}</span></div>`).join("");
+
+      const specs = [
+        ["Category", prod.category || "-"],
+        ["Model", prod.model_number || "-"],
+        ["Unit", prod.spec_unit || "-"],
+        ["Availability", Number(prod.stock ?? 0) > 0 ? `${prod.stock} in stock` : "Out of Stock"]
+      ];
+      $("acc-specs").innerHTML = `<table style="width:100%;border-collapse:collapse;">` +
+        specs.map(([k, v]) => `<tr><td style="padding:6px 4px;color:#64748b;width:40%;">${escapeHtml(k)}</td><td style="padding:6px 4px;font-weight:700;">${escapeHtml(v)}</td></tr>`).join("") +
+        `</table>`;
+    }
+
+    window.togglePdAcc = function (id, btn) {
+      const el = $(id);
+      if (!el) return;
       const isHidden = el.classList.toggle("hidden");
       const arrow = btn?.querySelector("span:last-child");
       if (arrow) arrow.textContent = isHidden ? "▼" : "▲";
     };
 
-    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    window.closeProductWindow = function () {
+      $("pd-window").classList.add("hidden");
+      pdCurrentProduct = null;
+    };
 
-    (async () => {
-      loadMultiPhotosMap();
-      applyTranslations(); loadSlimBanner(); syncCartBadge();
-      await syncCategoriesFromDb();
-      const { data: { session } } = await sb.auth.getSession();
-      await loadContext(session?.user || null); await syncNavAndBanner();
-      await loadProducts();
-      if (isAdminUser()) showView("admin");
-      else if (isSellerUser()) showView("seller");
-      else if (isDeliveryUser()) showView("delivery");
-      else renderCart();
-    })();
+    window.openSellerPhotoManager = function (prodId) {
+      const p = (window.allProducts || []).find((x) => String(x.id) === String(prodId));
+      if (!p) return;
+      spmProductId = p.id;
+      spmDraftPhotos = getProductImages(p).filter((u) => !String(u).includes("via.placeholder.com")).slice(0, MAX_PHOTOS);
+      $("spm-prod-title").textContent = `${p.title} (${p.category || "Store"})`;
+      $("spm-msg").classList.add("hidden");
+      renderSpmGrid();
+      $("seller-photo-modal").classList.remove("hidden");
+    };
+
+    window.closeSellerPhotoManager = function () {
+      $("seller-photo-modal").classList.add("hidden");
+      spmProductId = null;
+      spmDraftPhotos = [];
+    };
+
+    function renderSpmGrid() {
+      $("spm-count").textContent = `${spmDraftPhotos.length} / ${MAX_PHOTOS} फ़ोटो`;
+      const slots = [];
+      spmDraftPhotos.forEach((url, idx) => {
+        slots.push(`
+          <div class="hb-multi-slot">
+            ${idx === 0 ? `<span class="hb-slot-badge">MAIN</span>` : `<span class="hb-slot-badge" style="background:#334155;">#${idx + 1}</span>`}
+            <button class="hb-slot-del" type="button" title="हटाएं" onclick="spmRemovePhoto(${idx})">✕</button>
+            <img src="${escapeAttr(url)}" alt="Photo ${idx + 1}" />
+            ${idx > 0 ? `<button class="hb-slot-main-btn" type="button" onclick="spmMakeMain(${idx})">Main करें</button>` : ""}
+          </div>
+        `);
+      });
+      if (spmDraftPhotos.length < MAX_PHOTOS) {
+        slots.push(`
+          <div class="hb-multi-slot" onclick="$('spm-file-input').click()">
+            <div style="font-size:22px;line-height:1;">+</div>
+            <div>फ़ोटो जोड़ें</div>
+          </div>
+        `);
+      }
+      $("spm-grid").innerHTML = slots.join("");
+    }
+
+    window.spmRemovePhoto = function (idx) {
+      spmDraftPhotos.splice(idx, 1);
+      renderSpmGrid();
+    };
+
+    window.spmMakeMain = function (idx) {
+      if (idx <= 0 || idx >= spmDraftPhotos.length) return;
+      const [picked] = spmDraftPhotos.splice(idx, 1);
+      spmDraftPhotos.unshift(picked);
+      renderSpmGrid();
+    };
+
+    $("spm-file-input").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (!files.length) return;
+      const remaining = MAX_PHOTOS - spmDraftPhotos.length;
+      if (remaining <= 0) {
+        alert(`अधिकतम ${MAX_PHOTOS} फ़ोटो ही हो सकती हैं।`);
+        return;
+      }
+      const batch = files.slice(0, remaining);
+      const msg = $("spm-msg");
+      msg.className = "msg ok";
+      msg.textContent = "फ़ोटो अपलोड हो रही हैं...";
+      msg.classList.remove("hidden");
+
+      for (const file of batch) {
+        try {
+          const uid = (window.currentUser && window.currentUser.id) || "seller";
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
+          const up = await sb.storage.from(BUCKET).upload(path, file);
+          if (!up.error) {
+            const pubUrl = sb.storage.from(BUCKET).getPublicUrl(path)?.data?.publicUrl;
+            if (pubUrl) {
+              spmDraftPhotos.push(pubUrl);
+              continue;
+            }
+          }
+          const dataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ""));
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+          if (dataUrl) spmDraftPhotos.push(dataUrl);
+        } catch {}
+      }
+      msg.classList.add("hidden");
+      renderSpmGrid();
+    });
+
+    window.saveSellerProductPhotos = async function () {
+      if (!spmProductId) return;
+      const btn = $("spm-save-btn");
+      const msg = $("spm-msg");
+      btn.disabled = true;
+      try {
+        const clean = setProductPhotoMeta(spmProductId, spmDraftPhotos);
+        const mainUrl = clean[0] || null;
+        const p = (window.allProducts || []).find((x) => String(x.id) === String(spmProductId));
+        if (p) {
+          p.image_url = mainUrl;
+          p.images = clean;
+        }
+        if (typeof sb !== "undefined" && window.currentUser) {
+          const fullPayload = { image_url: mainUrl, images: clean };
+          let res = await sb.from("products").update(fullPayload).eq("id", spmProductId);
+          if (res.error) {
+            res = await sb.from("products").update({ image_url: mainUrl }).eq("id", spmProductId);
+          }
+          if (res.error) {
+            msg.className = "msg err";
+            msg.textContent = "DB अपडेट नहीं हुआ (" + res.error.message + "), पर लोकल गैलरी सेव है।";
+            msg.classList.remove("hidden");
+            return;
+          }
+        }
+        msg.className = "msg ok";
+        msg.textContent = `✓ ${clean.length} फ़ोटो सेव हो गईं!`;
+        msg.classList.remove("hidden");
+        if (typeof renderProducts === "function") renderProducts();
+        if (typeof renderSellerDashboard === "function") await renderSellerDashboard();
+        setTimeout(() => closeSellerPhotoManager(), 600);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  })();
   </script>
 </body>
 </html>
