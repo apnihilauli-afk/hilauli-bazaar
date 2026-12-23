@@ -2107,7 +2107,7 @@
               <input id="scustom-phone-${escapeAttr(o.id)}" class="field" style="width:auto;min-width:135px;" placeholder="मोबाइल (वैकल्पिक)" value="${escapeAttr(customPhoneVal)}" ${confirmed ? "disabled" : ""} />
             </span>
             <button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? t("confirmed_order_btn") : t("confirm_order_btn")}</button>
-            ${confirmed && hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">${t("place_order_btn")}</button>` : ""}
+            ${confirmed ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">${t("place_order_btn")}</button>` : ""}
           </div>
         </div>`;
       }).join("");
@@ -2186,7 +2186,13 @@
 
     window.placeSellerOrder = async (orderId) => {
       const o = allOrders.find((x) => x.id === orderId);
-      if (!o || !o.seller_confirmed || !o.tracking_id) return alert("पहले ऑर्डर कन्फर्म करें और ट्रैकिंग ID डालें।");
+      const trkVal = ($(`trk-${orderId}`)?.value || o?.tracking_id || "").trim();
+      if (!o || !o.seller_confirmed) return alert("पहले ऑर्डर कन्फर्म करें।");
+      if (!trkVal) return alert("कृपया ट्रैकिंग ID डालें।");
+      if (!o.tracking_id && trkVal) {
+        await sb.from("orders").update({ tracking_id: trkVal }).eq("id", orderId);
+        o.tracking_id = trkVal;
+      }
       const mode = getOrderDeliveryMode(o), nextStatus = mode === "admin_delivery" ? "out_for_delivery" : "placed";
       const { error } = await sb.from("orders").update({ order_placed: true, placed_at: new Date().toISOString(), status: nextStatus }).eq("id", orderId);
       const m = $("seller-tracking-msg"); m.classList.remove("hidden");
