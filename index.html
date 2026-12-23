@@ -1445,6 +1445,7 @@
       if (!$("view-cart").classList.contains("hidden")) renderCart();
       if (!$("view-payment").classList.contains("hidden")) renderPaymentView();
       if (!$("view-orders").classList.contains("hidden") && currentUser) await renderCustomerOrders();
+      if (typeof startOrdersAutoSync === "function") startOrdersAutoSync();
       if (!$("view-delivery").classList.contains("hidden") && isDeliveryUser()) await renderDeliveryDashboard();
       if (!$("view-seller").classList.contains("hidden") && isSellerUser()) await renderSellerDashboard();
       if (!$("view-admin").classList.contains("hidden") && isAdminUser()) await loadAdmin();
@@ -2700,6 +2701,39 @@
       }
     };
   })();
+  let orderSyncTimer = null;
+
+function startOrdersAutoSync() {
+  if (orderSyncTimer) clearInterval(orderSyncTimer);
+  orderSyncTimer = setInterval(async () => {
+    if (document.hidden) return;
+    const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
+    if (!el || el.classList.contains("hidden")) return;
+    if (typeof currentUser !== "undefined" && !currentUser) return;
+    const list = typeof myOrders !== "undefined" ? myOrders : [];
+    const hasPending = Array.isArray(list) && list.some((o) => o && o.status === "pending_payment");
+    if (!hasPending) return;
+    if (typeof loadMyOrders === "function") await loadMyOrders();
+    if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
+  }, 10000);
+}
+
+window.addEventListener("pageshow", async () => {
+  if (typeof paymentBusy !== "undefined") paymentBusy = false;
+  const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
+  if (el && !el.classList.contains("hidden") && typeof currentUser !== "undefined" && currentUser) {
+    if (typeof loadMyOrders === "function") await loadMyOrders();
+    if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (typeof paymentBusy !== "undefined") paymentBusy = false;
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  startOrdersAutoSync();
+});
   </script>
 </body>
 </html>
