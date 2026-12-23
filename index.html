@@ -232,7 +232,7 @@
     .serial-row-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; align-items: center; }
     .serial-save-pair { display: flex; gap: 6px; align-items: center; }
 
-    /* Amazon/Flipkart Product Detail + Multi-Image Slider Styles */
+    /* Seller Multi-Image Uploader Styles */
     .hb-multi-wrap { margin-top: 12px; padding: 12px; background: #fff; border: 1.5px dashed #93c5fd; border-radius: 10px; }
     .hb-multi-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .hb-multi-title { font-size: 13px; font-weight: 800; color: var(--nav-dark); }
@@ -246,34 +246,71 @@
     .hb-slot-main-btn { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 9px; padding: 3px 2px; border: none; border-radius: 0; z-index: 2; }
     .hb-img-count-pill { position: absolute; bottom: 6px; right: 6px; background: rgba(15, 23, 42, 0.76); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; pointer-events: none; }
 
-    .hb-gal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 10px; }
-    .hb-gal-modal { background: #fff; width: min(980px, 98vw); max-height: 94vh; overflow-y: auto; border-radius: 14px; padding: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); position: relative; }
-    .hb-gal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; }
-    .hb-pdp-main { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    @media (min-width: 768px) { .hb-pdp-main { grid-template-columns: 1.05fr 0.95fr; align-items: start; } }
-    .hb-gal-stage { position: relative; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; height: min(390px, 50vh); display: flex; align-items: center; justify-content: center; overflow: hidden; user-select: none; touch-action: pan-y; }
-    .hb-gal-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .hb-gal-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: #0f1111; border: 1px solid #cbd5e1; font-size: 20px; font-weight: 900; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); z-index: 3; }
-    .hb-gal-prev { left: 10px; }
-    .hb-gal-next { right: 10px; }
-    .hb-gal-counter { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-    .hb-gal-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; }
-    .hb-gal-thumb { width: 64px; height: 64px; flex-shrink: 0; border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; padding: 2px; }
-    .hb-gal-thumb.active { border-color: var(--amazon-orange); box-shadow: 0 0 0 2px rgba(255, 164, 28, 0.35); }
-    .hb-gal-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .hb-pdp-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .hb-seller-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
-    .hb-seller-box strong { color: #0f766e; }
-    .hb-related-section { margin-top: 18px; padding-top: 14px; border-top: 2px solid #e2e8f0; }
-    .hb-related-title { font-size: 15px; font-weight: 800; margin: 0 0 10px; color: var(--nav-dark); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .hb-related-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    @media (min-width: 640px) { .hb-related-grid { grid-template-columns: repeat(4, 1fr); } }
-    .hb-rel-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: border-color 0.15s ease; }
-    .hb-rel-card:hover { border-color: var(--amazon-orange); }
-    .hb-rel-card img { width: 100%; height: 112px; object-fit: contain; background: #f8fafc; border-radius: 6px; padding: 4px; }
-    .hb-rel-title { font-size: 12.5px; font-weight: 700; margin-top: 6px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .hb-rel-price { font-size: 14px; font-weight: 900; margin-top: 4px; }
-    .hb-rel-seller { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* ======================================================
+       AMAZON-STYLE FULL-SCREEN MOBILE PRODUCT DETAIL WINDOW
+       ====================================================== */
+    .pd-window { position: fixed; inset: 0; background: #fff; z-index: 150; display: flex; flex-direction: column; overflow-y: auto; }
+    .pd-window.hidden { display: none !important; }
+    .pd-topbar { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+    .pd-back { border: none; background: #f3f4f6; color: #0f1111; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .pd-back:hover { background: #e5e7eb; }
+    .pd-search-fake { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #64748b; cursor: pointer; }
+    .pd-inner { max-width: 960px; width: 100%; margin: 0 auto; background: #fff; }
+    .pd-head { padding: 12px 14px 4px; }
+    .pd-head-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 5px; flex-wrap: wrap; }
+    .pd-store-link { color: #007185; font-weight: 700; }
+    .pd-rating { color: #d97706; font-weight: 700; }
+    .pd-title { font-size: 16px; line-height: 1.4; font-weight: 700; color: #0f1111; }
+    .pd-meta-line { font-size: 12px; color: #565959; margin-top: 3px; }
+
+    /* Swipeable Image Slider + Dots */
+    .pd-slider-wrap { position: relative; width: 100%; background: #fff; padding: 8px 0 6px; }
+    .pd-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+    .pd-slider::-webkit-scrollbar { display: none; }
+    .pd-slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; justify-content: center; align-items: center; padding: 8px 18px; }
+    .pd-slide img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; }
+    .pd-dots { display: flex; justify-content: center; gap: 7px; margin: 10px 0 6px; }
+    .pd-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; cursor: pointer; transition: 0.2s; }
+    .pd-dot.active { background: #111827; width: 20px; border-radius: 99px; }
+
+    /* Price & Action Buttons */
+    .pd-section { padding: 14px; border-top: 8px solid #f1f5f9; }
+    .pd-price-box { padding: 8px 14px 16px; }
+    .pd-disc { color: #cc0c39; font-size: 21px; font-weight: 600; margin-right: 6px; }
+    .pd-price { font-size: 27px; font-weight: 900; color: #0f1111; }
+    .pd-mrp { font-size: 13px; color: #565959; margin-top: 2px; }
+    .pd-mrp s { text-decoration: line-through; }
+    .pd-stock-badge { display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 700; }
+    .pd-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .btn-pd-cart { background: #ffd814; color: #0f1111; border: 1px solid #fcd200; padding: 13px; border-radius: 99px; font-size: 15px; font-weight: 800; cursor: pointer; width: 100%; }
+    .btn-pd-cart:hover { background: #f7ca00; }
+    .btn-pd-buy { background: #ffa41c; color: #0f1111; border: 1px solid #ff8f00; padding: 13px; border-radius: 99px; font-size: 15px; font-weight: 800; cursor: pointer; width: 100%; }
+    .btn-pd-buy:hover { background: #fa8900; }
+
+    /* Shop with confidence (2x2 Grid) */
+    .pd-conf-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; color: #0f1111; }
+    .pd-conf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pd-conf-item { font-size: 12.5px; color: #007185; font-weight: 700; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+    /* Related Products Horizontal Slider */
+    .pd-rel-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; color: #0f1111; display: flex; justify-content: space-between; align-items: center; }
+    .pd-rel-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .pd-rel-row::-webkit-scrollbar { display: none; }
+    .pd-rel-card { flex: 0 0 152px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #fff; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
+    .pd-rel-card:hover { border-color: #ffa41c; }
+    .pd-rel-card img { width: 100%; height: 112px; object-fit: contain; background: #f8fafc; border-radius: 6px; }
+    .pd-rel-name { font-size: 12.5px; color: #007185; font-weight: 700; margin: 6px 0 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+    .pd-rel-rate { font-size: 11px; color: #d97706; font-weight: 700; }
+    .pd-rel-price { font-size: 14.5px; font-weight: 900; margin-top: 2px; color: #0f1111; }
+    .pd-rel-disc { color: #cc0c39; font-weight: 700; font-size: 11.5px; margin-right: 4px; }
+
+    /* Product Details Accordion */
+    .pd-acc-item { border-bottom: 1px solid #e5e7eb; }
+    .pd-acc-head { width: 100%; background: none; border: none; color: #0f1111; padding: 14px 0; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; cursor: pointer; text-align: left; }
+    .pd-acc-head:hover { background: none; color: #0f1111; }
+    .pd-acc-body { padding-bottom: 14px; font-size: 13.5px; line-height: 1.6; color: #334155; }
+    .pd-acc-body.hidden { display: none !important; }
+    .pd-highlight-li { margin-bottom: 6px; display: flex; gap: 8px; }
   </style>
 </head>
 <body>
@@ -830,62 +867,78 @@
     </div>
   </div>
 
-  <!-- Amazon/Flipkart Style Product Detail Page Modal (Slide Gallery + Seller + Related Products) -->
-  <div id="hb-gallery-modal" class="hb-gal-bg hidden" role="dialog" aria-modal="true" aria-label="Product Details">
-    <div class="hb-gal-modal">
-      <div class="hb-gal-top">
-        <div>
-          <span id="hb-gal-cat" class="badge" style="background:#dbeafe;color:#1e3a8a;margin-bottom:4px;"></span>
-          <div id="hb-gal-title" style="font-weight:900; font-size:17px; color:#0f1111; line-height:1.3;"></div>
-          <div id="hb-gal-meta" style="font-size:12px; color:#565959; margin-top:2px;"></div>
+  <!-- AMAZON-STYLE FULL-SCREEN MOBILE PRODUCT DETAIL WINDOW -->
+  <div id="pd-window" class="pd-window hidden" role="dialog" aria-modal="true" aria-label="Product Details">
+    <div class="pd-topbar">
+      <button class="pd-back" type="button" onclick="closeProductWindow()" aria-label="Back">←</button>
+      <div class="pd-search-fake" onclick="closeProductWindow(); setTimeout(() => $('search-input')?.focus(), 100);">🔍 प्रोडक्ट, मॉडल या साइज खोजें...</div>
+    </div>
+
+    <div class="pd-inner">
+      <div class="pd-head">
+        <div class="pd-head-top">
+          <span class="pd-store-link" id="pd-seller">Visit the Store</span>
+          <span class="pd-rating" id="pd-rating">★ 4.5 (Trusted)</span>
         </div>
-        <button id="hb-gal-close" class="btn-muted btn-sm" type="button">✕ बंद करें</button>
+        <div class="pd-title" id="pd-title">Product Title</div>
+        <div class="pd-meta-line" id="pd-meta-line"></div>
       </div>
 
-      <div class="hb-pdp-main">
+      <!-- Swipeable Image Slider + Dots -->
+      <div class="pd-slider-wrap">
+        <div id="pd-slider" class="pd-slider"></div>
+        <div id="pd-dots" class="pd-dots"></div>
+      </div>
+
+      <!-- Price & Buttons -->
+      <div class="pd-price-box">
         <div>
-          <div id="hb-gal-stage" class="hb-gal-stage">
-            <button id="hb-gal-prev" class="hb-gal-arrow hb-gal-prev" type="button" aria-label="Previous">‹</button>
-            <img id="hb-gal-main-img" src="" alt="Product Photo" />
-            <button id="hb-gal-next" class="hb-gal-arrow hb-gal-next" type="button" aria-label="Next">›</button>
-            <div id="hb-gal-counter" class="hb-gal-counter">1 / 1</div>
-          </div>
-          <div id="hb-gal-thumbs" class="hb-gal-thumbs"></div>
+          <span class="pd-disc" id="pd-disc"></span>
+          <span class="pd-price" id="pd-price">₹0</span>
         </div>
-
-        <div class="hb-pdp-info">
-          <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-            <span id="hb-gal-price" style="font-size:24px; font-weight:900; color:#0f1111;"></span>
-            <span id="hb-gal-mrp" style="font-size:13.5px; color:#565959; text-decoration:line-through;"></span>
-            <span id="hb-gal-disc" class="badge" style="background:#fee2e2;color:#991b1b;"></span>
-          </div>
-
-          <div class="hb-seller-box">
-            <div>विक्रेता / दुकान: <strong id="hb-gal-seller">Hilauli Bazaar Seller</strong></div>
-            <div id="hb-gal-seller-loc" style="font-size:11.5px; color:#565959; margin-top:2px;"></div>
-          </div>
-
-          <div id="hb-gal-desc" style="font-size:13px; color:#334155; line-height:1.5; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px;"></div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
-            <button id="hb-gal-cart-btn" type="button">कार्ट में डालें</button>
-            <button id="hb-gal-buy-btn" class="btn-amz" type="button">अभी खरीदें</button>
-          </div>
-
-          <div style="font-size:11.5px; color:#565959; display:flex; flex-wrap:wrap; gap:10px;">
-            <span>🔒 Razorpay Secure</span>
-            <span>↩ 7-Day Return</span>
-            <span>🧾 GST Invoice</span>
-          </div>
+        <div class="pd-mrp" id="pd-mrp"></div>
+        <div class="pd-stock-badge" id="pd-stock-badge"></div>
+        <div class="pd-btns">
+          <button id="pd-cart-btn" class="btn-pd-cart" type="button">Add to Cart</button>
+          <button id="pd-buy-btn" class="btn-pd-buy" type="button">Buy Now</button>
         </div>
       </div>
 
-      <div class="hb-related-section">
-        <div class="hb-related-title">
-          <span>इससे जुड़े अन्य प्रोडक्ट्स (Related Products)</span>
-          <span id="hb-related-sub" style="font-size:12px; color:#565959; font-weight:600;"></span>
+      <!-- Shop with confidence -->
+      <div class="pd-section">
+        <div class="pd-conf-title">Shop with confidence</div>
+        <div class="pd-conf-grid">
+          <div class="pd-conf-item">↩ 7-Day Returns Policy</div>
+          <div class="pd-conf-item">🛡 Warranty Support</div>
+          <div class="pd-conf-item">✓ Verified Local Seller</div>
+          <div class="pd-conf-item">🔒 Razorpay Secure</div>
         </div>
-        <div id="hb-related-grid" class="hb-related-grid"></div>
+      </div>
+
+      <!-- You might also like (Related Products Slider) -->
+      <div class="pd-section">
+        <div class="pd-rel-title">
+          <span>You might also like</span>
+          <span id="pd-rel-sub" style="font-size:12px; color:#565959; font-weight:600;"></span>
+        </div>
+        <div id="pd-rel-row" class="pd-rel-row"></div>
+      </div>
+
+      <!-- Product Details Accordion -->
+      <div class="pd-section" style="padding-bottom:32px;">
+        <div class="pd-rel-title">Product details</div>
+        <div class="pd-acc-item">
+          <button class="pd-acc-head" type="button" onclick="togglePdAcc('acc-highlights', this)">
+            <span>Top highlights</span><span>▲</span>
+          </button>
+          <div id="acc-highlights" class="pd-acc-body"></div>
+        </div>
+        <div class="pd-acc-item">
+          <button class="pd-acc-head" type="button" onclick="togglePdAcc('acc-specs', this)">
+            <span>Product specifications</span><span>▼</span>
+          </button>
+          <div id="acc-specs" class="pd-acc-body hidden"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1852,10 +1905,29 @@
     $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() }; try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } catch { cfg.imageUrl = null; localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर सेव हो गया है!"; };
     $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; renderBannerPreview(null); loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर हटा दिया गया है।"; };
 
-    /* Pro Multi-Image Slider + Product Detail + Related Products Module */
+    /* =====================================================================
+       AMAZON-STYLE FULL-SCREEN PRODUCT DETAIL WINDOW + MULTI-IMAGE SLIDER
+       ===================================================================== */
+    window.closeProductWindow = () => {
+      const win = $("pd-window");
+      if (win) win.classList.add("hidden");
+    };
+    window.slidePdTo = (index) => {
+      const slider = $("pd-slider");
+      if (!slider) return;
+      slider.scrollTo({ left: index * slider.clientWidth, behavior: "smooth" });
+    };
+    window.togglePdAcc = (id, btn) => {
+      const body = $(id);
+      if (!body || !btn) return;
+      const isHidden = body.classList.toggle("hidden");
+      const icon = btn.querySelector("span:last-child");
+      if (icon) icon.textContent = isHidden ? "▼" : "▲";
+    };
+
     (function () {
       const MAX_TOTAL_PHOTOS = 7, EXTRA_IMAGES_STORE_KEY = "hb_product_extra_images_v1";
-      let hbExtraFiles = [], hbGalImages = [], hbGalIndex = 0, hbGalProdId = null;
+      let hbExtraFiles = [];
 
       const loadExtraImagesMap = () => { try { return JSON.parse(localStorage.getItem(EXTRA_IMAGES_STORE_KEY) || "{}") || {}; } catch { return {}; } };
       const saveExtraImagesMap = (map) => { try { localStorage.setItem(EXTRA_IMAGES_STORE_KEY, JSON.stringify(map)); } catch {} };
@@ -1867,7 +1939,7 @@
         if (Array.isArray(p?.extra_images)) p.extra_images.forEach(addUnique);
         const localMap = loadExtraImagesMap();
         if (p?.id && Array.isArray(localMap[p.id])) localMap[p.id].forEach(addUnique);
-        if (!list.length) list.push("https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
+        if (!list.length) list.push("https://via.placeholder.com/500x380?text=Hilauli+Bazaar");
         return list;
       }
 
@@ -1930,8 +2002,8 @@
       }
 
       function renderRelatedProducts(currentProd) {
-        const grid = document.getElementById("hb-related-grid"), sub = document.getElementById("hb-related-sub");
-        if (!grid || !currentProd) return;
+        const row = $("pd-rel-row"), sub = $("pd-rel-sub");
+        if (!row || !currentProd) return;
         const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
         const candidates = allProducts.filter((p) => {
           if (p.id === currentProd.id) return false;
@@ -1942,57 +2014,87 @@
         const sameCat = candidates.filter((p) => (p.category || "").toLowerCase() === (currentProd.category || "").toLowerCase());
         const sameSeller = candidates.filter((p) => p.seller_id && p.seller_id === currentProd.seller_id && !sameCat.some((x) => x.id === p.id));
         const others = candidates.filter((p) => !sameCat.some((x) => x.id === p.id) && !sameSeller.some((x) => x.id === p.id));
-        const related = [...sameCat, ...sameSeller, ...others].slice(0, 8);
+        const related = [...sameCat, ...sameSeller, ...others].slice(0, 12);
         if (sub) sub.textContent = sameCat.length ? `${currentProd.category || ""} से जुड़े` : "और भी विकल्प";
-        if (!related.length) { grid.innerHTML = `<div style="font-size:12.5px;color:#565959;">अभी इससे जुड़े अन्य प्रोडक्ट उपलब्ध नहीं हैं।</div>`; return; }
-        grid.innerHTML = related.map((p) => {
-          const img = safeImgSrc(p.image_url, "https://via.placeholder.com/200x120?text=Hilauli+Bazaar");
-          return `<div class="hb-rel-card" onclick="openProductGallery('${escapeAttr(p.id)}')"><img src="${escapeAttr(img)}" alt="${escapeAttr(p.title)}" /><div class="hb-rel-title">${escapeHtml(p.title)}</div><div class="hb-rel-seller">Sold by: ${escapeHtml(getSellerShopNameForProduct(p))}</div><div class="hb-rel-price">₹${fmtMoney(p.price)}</div></div>`;
+        if (!related.length) {
+          row.innerHTML = `<div style="font-size:12.5px;color:#565959;">अभी इससे जुड़े अन्य प्रोडक्ट उपलब्ध नहीं हैं।</div>`;
+          return;
+        }
+        row.innerHTML = related.map((r) => {
+          const rPrice = Number(r.price || 0), rMrp = Number(r.mrp || 0);
+          const rDisc = rMrp > rPrice && rPrice > 0 ? Math.round(((rMrp - rPrice) / rMrp) * 100) : 0;
+          const img = safeImgSrc(r.image_url, "https://via.placeholder.com/200x120?text=Hilauli+Bazaar");
+          return `<div class="pd-rel-card" onclick="openProductGallery('${escapeAttr(r.id)}')">
+            <img src="${escapeAttr(img)}" alt="${escapeAttr(r.title)}" />
+            <div class="pd-rel-name">${escapeHtml(r.title)}</div>
+            <div class="pd-rel-rate">★ 4.5 (Trusted)</div>
+            <div class="pd-rel-price">${rDisc ? `<span class="pd-rel-disc">-${rDisc}%</span>` : ""}₹${fmtMoney(rPrice)}</div>
+          </div>`;
         }).join("");
       }
 
-      function updateGalleryView() {
-        const mainImg = document.getElementById("hb-gal-main-img"), counter = document.getElementById("hb-gal-counter"), thumbs = document.getElementById("hb-gal-thumbs");
-        if (!hbGalImages.length) return;
-        mainImg.src = hbGalImages[hbGalIndex]; counter.textContent = `${hbGalIndex + 1} / ${hbGalImages.length}`;
-        document.getElementById("hb-gal-prev").classList.toggle("hidden", hbGalImages.length <= 1);
-        document.getElementById("hb-gal-next").classList.toggle("hidden", hbGalImages.length <= 1);
-        thumbs.innerHTML = hbGalImages.map((src, i) => `<div class="hb-gal-thumb ${i === hbGalIndex ? "active" : ""}" onclick="window._hbGalJump(${i})"><img src="${src}" alt="Thumb ${i + 1}" /></div>`).join("");
-      }
-
-      window._hbGalJump = (i) => { hbGalIndex = i; updateGalleryView(); };
       window.openProductGallery = (prodId) => {
-        const p = allProducts.find((x) => x.id === prodId); if (!p) return;
-        hbGalProdId = prodId; hbGalImages = getProductAllImages(p); hbGalIndex = 0;
-        const price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0;
+        const p = allProducts.find((x) => x.id === prodId);
+        if (!p) return;
+        const imgs = getProductAllImages(p).map((u) => safeImgSrc(u, "https://via.placeholder.com/500x380?text=Hilauli+Bazaar"));
+        const price = Number(p.price || 0), mrp = Number(p.mrp || 0);
+        const disc = mrp > price && price > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
+        const out = Number(p.stock ?? 1) <= 0;
         const sellerMeta = getSellerMetaById(p.seller_id);
-        document.getElementById("hb-gal-cat").textContent = p.category || "Store";
-        document.getElementById("hb-gal-title").textContent = p.title || "";
-        document.getElementById("hb-gal-meta").textContent = `${p.model_number ? "Model: " + p.model_number + " • " : ""}${p.spec_value ? p.spec_value + " " + (p.spec_unit || "") : ""}`;
-        document.getElementById("hb-gal-price").textContent = `₹${fmtMoney(price)}`;
-        document.getElementById("hb-gal-mrp").textContent = hasDisc ? `₹${fmtMoney(mrp)}` : "";
-        const discEl = document.getElementById("hb-gal-disc");
-        if (hasDisc) { discEl.textContent = `${Math.round(((mrp - price) / mrp) * 100)}% OFF`; discEl.classList.remove("hidden"); } else discEl.classList.add("hidden");
-        document.getElementById("hb-gal-seller").textContent = getSellerShopNameForProduct(p);
-        document.getElementById("hb-gal-seller-loc").textContent = sellerMeta?.address ? `📍 ${sellerMeta.address}` : "📍 Hilauli Bazaar Verified Seller";
-        document.getElementById("hb-gal-desc").textContent = p.description || "ओरिजिनल और वेरिफ़ाइड प्रोडक्ट। सुरक्षित पैकेजिंग और तेज़ डिलीवरी।";
-        const out = Number(p.stock ?? 1) <= 0, cartBtn = document.getElementById("hb-gal-cart-btn"), buyBtn = document.getElementById("hb-gal-buy-btn");
+        const sellerName = getSellerShopNameForProduct(p);
+
+        $("pd-seller").textContent = "Visit " + sellerName;
+        $("pd-rating").textContent = "★ 4.5 (Trusted)";
+        $("pd-title").textContent = p.title || "";
+        const specClean = (p.spec_value ? `${p.spec_value} ${p.spec_unit || ""}` : "").trim();
+        $("pd-meta-line").textContent = `${p.category || "Store"}${p.model_number ? " • Model: " + p.model_number : ""}${specClean ? " • " + specClean : ""}`;
+
+        // Swipeable Image Slider + Dots
+        const slider = $("pd-slider"), dots = $("pd-dots");
+        slider.innerHTML = imgs.map((src) => `<div class="pd-slide"><img src="${escapeAttr(src)}" alt="${escapeAttr(p.title)}" /></div>`).join("");
+        dots.innerHTML = imgs.length > 1
+          ? imgs.map((_, i) => `<span class="pd-dot ${i === 0 ? "active" : ""}" onclick="slidePdTo(${i})"></span>`).join("")
+          : "";
+        slider.scrollLeft = 0;
+        slider.onscroll = () => {
+          if (!slider.clientWidth) return;
+          const idx = Math.round(slider.scrollLeft / slider.clientWidth);
+          dots.querySelectorAll(".pd-dot").forEach((d, i) => d.classList.toggle("active", i === idx));
+        };
+
+        // Price, MRP, Discount & Stock
+        $("pd-disc").textContent = disc ? `-${disc}%` : "";
+        $("pd-price").textContent = `₹${fmtMoney(price)}`;
+        $("pd-mrp").innerHTML = disc ? `M.R.P.: <s>₹${fmtMoney(mrp)}</s>` : "";
+        const stkEl = $("pd-stock-badge");
+        stkEl.textContent = out ? "फिलहाल स्टॉक खत्म (Out of Stock)" : `In Stock (${Number(p.stock ?? 1)} उपलब्ध)`;
+        stkEl.style.color = out ? "#b12704" : "#067d62";
+
+        // Action Buttons wired to real Cart & Buy Now
+        const cartBtn = $("pd-cart-btn"), buyBtn = $("pd-buy-btn");
         cartBtn.disabled = out; buyBtn.disabled = out;
-        cartBtn.onclick = () => addToCart(hbGalProdId);
-        buyBtn.onclick = () => { document.getElementById("hb-gallery-modal").classList.add("hidden"); buyNowGate(hbGalProdId); };
-        updateGalleryView(); renderRelatedProducts(p);
-        const modal = document.getElementById("hb-gallery-modal"); modal.classList.remove("hidden"); modal.querySelector(".hb-gal-modal").scrollTop = 0;
+        cartBtn.textContent = out ? t("out_of_stock") : t("add_to_cart");
+        buyBtn.textContent = t("buy_now");
+        cartBtn.onclick = () => addToCart(p.id);
+        buyBtn.onclick = () => { closeProductWindow(); buyNowGate(p.id); };
+
+        // Related Products
+        renderRelatedProducts(p);
+
+        // Highlights & Specs Accordion
+        const descLines = (p.description || "").split(/\n|•/).map((x) => x.trim()).filter(Boolean);
+        const highlights = descLines.length ? descLines : [
+          "ओरिजिनल और वेरिफ़ाइड प्रोडक्ट — GST बिल के साथ।",
+          "7-Day Return और सुरक्षित पैकेजिंग।",
+          `विक्रेता: ${sellerName}${sellerMeta?.address ? " (" + sellerMeta.address + ")" : ""}`
+        ];
+        $("acc-highlights").innerHTML = highlights.map((h) => `<div class="pd-highlight-li"><span>✓</span><span>${escapeHtml(h)}</span></div>`).join("");
+        $("acc-specs").textContent = `कैटेगरी: ${p.category || "-"} • मॉडल: ${p.model_number || "-"} • यूनिट: ${p.spec_unit || "-"} • विक्रेता: ${sellerName}${sellerMeta?.address ? " • पता: " + sellerMeta.address : ""}`;
+
+        const win = $("pd-window");
+        win.classList.remove("hidden");
+        win.scrollTop = 0;
       };
-
-      document.getElementById("hb-gal-close").onclick = () => document.getElementById("hb-gallery-modal").classList.add("hidden");
-      document.getElementById("hb-gallery-modal").onclick = (e) => { if (e.target.id === "hb-gallery-modal") document.getElementById("hb-gallery-modal").classList.add("hidden"); };
-      document.getElementById("hb-gal-prev").onclick = () => { hbGalIndex = (hbGalIndex - 1 + hbGalImages.length) % hbGalImages.length; updateGalleryView(); };
-      document.getElementById("hb-gal-next").onclick = () => { hbGalIndex = (hbGalIndex + 1) % hbGalImages.length; updateGalleryView(); };
-
-      let touchStartX = 0;
-      const stage = document.getElementById("hb-gal-stage");
-      stage.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
-      stage.addEventListener("touchend", (e) => { const diff = e.changedTouches[0].screenX - touchStartX; if (Math.abs(diff) > 40 && hbGalImages.length > 1) { hbGalIndex = diff < 0 ? (hbGalIndex + 1) % hbGalImages.length : (hbGalIndex - 1 + hbGalImages.length) % hbGalImages.length; updateGalleryView(); } }, { passive: true });
 
       function decorateProductCards() {
         const grid = document.getElementById("product-grid");
