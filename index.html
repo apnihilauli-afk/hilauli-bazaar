@@ -992,11 +992,25 @@
     const COMMISSION_ADMIN_DELIVERY = 0.04;
     const ORDER_WORKFLOW_KEY = "hb_order_workflow_v1";
     const REVIEWS_STORAGE_KEY = "hb_product_reviews_v1";
+    const EXTRA_IMAGES_STORE_KEY = "hb_product_extra_images_v1";
 
     const safeImgSrc = (url, fallback) => {
       const s = String(url || "").trim();
       return /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s) ? s : fallback;
     };
+
+    const loadExtraImagesMap = () => { try { return JSON.parse(localStorage.getItem(EXTRA_IMAGES_STORE_KEY) || "{}") || {}; } catch { return {}; } };
+    const saveExtraImagesMap = (map) => { try { localStorage.setItem(EXTRA_IMAGES_STORE_KEY, JSON.stringify(map)); } catch {} };
+    function getProductAllImages(p) {
+      const list = [], addUnique = (u) => { const s = String(u || "").trim(); if (s && !list.includes(s)) list.push(s); };
+      addUnique(p?.image_url);
+      if (Array.isArray(p?.images)) p.images.forEach(addUnique);
+      if (Array.isArray(p?.extra_images)) p.extra_images.forEach(addUnique);
+      const localMap = loadExtraImagesMap();
+      if (p?.id && Array.isArray(localMap[p.id])) localMap[p.id].forEach(addUnique);
+      if (!list.length) list.push("https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
+      return list;
+    }
 
     function loadWorkflowMap() { try { return JSON.parse(localStorage.getItem(ORDER_WORKFLOW_KEY) || "{}") || {}; } catch { return {}; } }
     function saveWorkflowMeta(orderId, patch) { const map = loadWorkflowMap(); map[orderId] = { ...(map[orderId] || {}), ...patch }; try { localStorage.setItem(ORDER_WORKFLOW_KEY, JSON.stringify(map)); } catch {} }
@@ -1379,7 +1393,7 @@
       $("dm-orders-table").innerHTML = !rows.length ? `<div class="warn-bar">इस फ़िल्टर के लिए कोई ऑर्डर नहीं मिला।</div>` : `<table><thead><tr><th>Invoice</th><th>Seller</th><th>Razorpay ID</th><th>Amount</th><th>Delivery Mode</th><th>Delivery Boy</th><th>Comm</th><th>Status</th><th>Bill</th></tr></thead><tbody>` + rows.map((o) => {
         const amt = Number(o.total || 0), mode = getOrderDeliveryMode(o), comm = getOrderCommissionAmount(o), sid = o.seller_id || (o.items || []).find((it) => it.seller_id)?.seller_id, shopName = sellerMap.get(sid) || getSellerInfoForOrder(o).shop_name;
         const modeBadge = mode === "admin_delivery" ? `<span class="badge" style="background:#dbeafe;color:#1e3a8a;">Delivery Boy (4%)</span>` : `<span class="badge" style="background:#dcfce7;color:#14532d;">Self Delivery (1.8%)</span>`;
-        return `<tr><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(shopName)}</td><td><span class="utr-pill">${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</span></td><td><strong>₹${fmtMoney(amt)}</strong></td><td>${modeBadge}</td><td>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email || "-")}</td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td><button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','dm-invoice-box', false)">Bill</button></td></tr>`;
+        return `<tr><td><strong>${escapeHtml(o.invoice_number || String(o.id).slice(0,8))}</strong></td><td>${escapeHtml(shopName)}</td><td><span class="utr-pill">${escapeHtml(o.customer_utr || o.razorpay_payment_id || "-")}</span></td><td><strong>₹${fmtMoney(amt)}</strong></td><td>${modeBadge}</td><td>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email || "-")}</td><td>₹${fmtMoney(comm)}</td><td><span class="badge">${getOrderStageLabel(o)}</span></td><td><button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','dm-invoice-box', false)">Bill</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     };
 
@@ -1406,8 +1420,8 @@
     window.exportAdminPayoutsCsv = () => {
       const headers = ["Shop Name", "Period From", "Period To", "Gross Sales", "Commission (1.8%/4%)", "Net Payout", "UTR Number", "Paid Date"], lines = [headers.join(",")];
       ledgerRows.forEach((r) => {
-        if (!r.payouts?.length) lines.push([`"${r.shop_name}"`, "", "", r.gross_sales, r.commission_amount, r.paid_out, "", ""].join(","));
-        else r.payouts.forEach((p) => { const m = getPayoutPeriodAndUtr(p); lines.push([`"${r.shop_name}"`, m.periodFrom, m.periodTo, p.gross_sales || r.gross_sales, p.commission_amount || r.commission_amount, p.payout_amount, `"${m.utr}"`, (p.paid_at || "").slice(0, 10)].join(",")); });
+        if (!r.payouts?.length) lines.push([`"${String(r.shop_name).replace(/"/g, '""')}"`, "", "", r.gross_sales, r.commission_amount, r.paid_out, "", ""].join(","));
+        else r.payouts.forEach((p) => { const m = getPayoutPeriodAndUtr(p); lines.push([`"${String(r.shop_name).replace(/"/g, '""')}"`, m.periodFrom, m.periodTo, p.gross_sales || r.gross_sales, p.commission_amount || r.commission_amount, p.payout_amount, `"${String(m.utr).replace(/"/g, '""')}"`, (p.paid_at || "").slice(0, 10)].join(",")); });
       });
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }), url = URL.createObjectURL(blob), a = document.createElement("a");
       a.href = url; a.download = "hilauli-bazaar-payouts.csv"; a.click(); URL.revokeObjectURL(url);
@@ -1557,6 +1571,7 @@
       if (isStaffUser()) return;
       const qVal = $("search-input").value.trim().toLowerCase(), showTest = $("show-test-toggle")?.checked;
       const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
+      const localMap = loadExtraImagesMap();
       const rows = allProducts.filter((p) => {
         if (p.seller_id && disabledSellerIds.has(p.seller_id)) return false;
         const catLower = (p.category || "").toLowerCase();
@@ -1568,6 +1583,9 @@
         return catOk && qOk;
       });
       $("product-grid").innerHTML = !rows.length ? `<div class="card">${t("no_products")}</div>` : rows.map((p) => {
+        if (Array.isArray(p.images) && p.images.length > 1 && p.id) { localMap[p.id] = p.images; }
+        const totalImgs = getProductAllImages(p).length;
+        const imgCountPill = totalImgs > 1 ? `<span class="hb-img-count-pill">📷 ${totalImgs}</span>` : "";
         const out = Number(p.stock ?? 1) <= 0, price = Number(p.price || 0), mrp = Number(p.mrp || 0), hasDisc = mrp > price && price > 0, discPct = hasDisc ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const specClean = (p.spec_value ? `${escapeHtml(p.spec_value)} ${escapeHtml(p.spec_unit || "")}` : "").trim();
         const imgSrc = safeImgSrc(p.image_url, "https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
@@ -1576,11 +1594,12 @@
         const ratingHtml = rStats.count > 0
           ? `<span class="prod-rating">★ ${rStats.avg} (${rStats.count})</span>`
           : `<span class="prod-rating-empty">${currentLang === "en" ? "No ratings yet" : "अभी रेटिंग नहीं"}</span>`;
-        return `<div class="prod"><div><div class="prod-img-wrap" onclick="openProductGallery('${escapeAttr(p.id)}')"><span class="disc-pill" style="${hasDisc ? "" : "display:none;"}">${discPct}% OFF</span><img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.title)}" /></div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title" onclick="openProductGallery('${escapeAttr(p.id)}')">${escapeHtml(p.title)}</div><div class="prod-rating-row">${ratingHtml} ${renderVerifiedSellerBadgeHtml()}</div><div class="prod-seller-line">Sold by: <strong>${escapeHtml(sellerName)}</strong></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${escapeAttr(p.id)}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${escapeAttr(p.id)}')">${t("buy_now")}</button></div></div>`;
+        return `<div class="prod" data-product-id="${escapeAttr(p.id)}"><div><div class="prod-img-wrap" onclick="openProductGallery('${escapeAttr(p.id)}')"><span class="disc-pill" style="${hasDisc ? "" : "display:none;"}">${discPct}% OFF</span><img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.title)}" />${imgCountPill}</div><div class="prod-cat">${escapeHtml(p.category || "Store")}</div><div class="prod-title" onclick="openProductGallery('${escapeAttr(p.id)}')">${escapeHtml(p.title)}</div><div class="prod-rating-row">${ratingHtml} ${renderVerifiedSellerBadgeHtml()}</div><div class="prod-seller-line">Sold by: <strong>${escapeHtml(sellerName)}</strong></div><div class="prod-spec">${p.model_number ? escapeHtml(p.model_number) : ""}${p.model_number && specClean ? " • " : ""}${specClean}</div><div class="prod-price-row"><span class="prod-price">₹${fmtMoney(price)}</span>${hasDisc ? `<span class="prod-mrp">₹${fmtMoney(mrp)}</span>` : ""}</div></div><div class="prod-actions"><button type="button" ${out ? "disabled" : ""} onclick="addToCart('${escapeAttr(p.id)}')">${out ? t("out_of_stock") : t("add_to_cart")}</button><button class="btn-amz" type="button" ${out ? "disabled" : ""} onclick="buyNowGate('${escapeAttr(p.id)}')">${t("buy_now")}</button></div></div>`;
       }).join("");
+      saveExtraImagesMap(localMap);
     }
 
-    function pushProductToCart(id) { const p = allProducts.find((x) => x.id === id); if (!p) return; const maxStock = Math.max(1, Number(p.stock ?? 99)), item = cart.find((x) => x.id === id); if (item) { item.max_stock = maxStock; item.seller_id = p.seller_id || item.seller_id || null; item.model_number = p.model_number || item.model_number || ""; if (item.qty < maxStock) item.qty += 1; } else cart.push({ id: p.id, seller_id: p.seller_id || null, title: p.title, model_number: p.model_number || "", price: Number(p.price || 0), qty: 1, max_stock: maxStock }); saveCart(); }
+    function pushProductToCart(id) { const p = allProducts.find((x) => String(x.id) === String(id)); if (!p) return; const maxStock = Math.max(1, Number(p.stock ?? 99)), item = cart.find((x) => String(x.id) === String(id)); if (item) { item.max_stock = maxStock; item.seller_id = p.seller_id || item.seller_id || null; item.model_number = p.model_number || item.model_number || ""; if (item.qty < maxStock) item.qty += 1; } else cart.push({ id: p.id, seller_id: p.seller_id || null, title: p.title, model_number: p.model_number || "", price: Number(p.price || 0), qty: 1, max_stock: maxStock }); saveCart(); }
     window.addToCart = (id) => { pushProductToCart(id); renderCart(); alert(t("added_to_cart")); };
     window.buyNowGate = (id) => { pushProductToCart(id); if (!currentUser) { pendingAuthAction = () => showView("cart"); $("login-modal").classList.remove("hidden"); return; } showView("cart"); };
     window.changeQty = async (i, d) => { const item = cart[i]; if (!item) return; const n = Number(item.qty || 1) + d; if (n <= 0) { cart.splice(i, 1); saveCart(); if (!cart.length) { await redirectToRoleHome(); return; } } else { item.qty = Math.min(Math.max(1, Number(item.max_stock || 99)), n); saveCart(); } renderCart(); };
@@ -1603,9 +1622,9 @@
     async function createPendingOrderRecord(refOrderId) {
       const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
       const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, order_ref: refOrderId }; });
+      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => String(p.id) === String(x.id)); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, order_ref: refOrderId }; });
       const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null;
-      const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
+      const validProductId = allProducts.some((p) => String(p.id) === String(cart[0]?.id)) ? cart[0].id : null;
 
       const { data: insertedOrder, error } = await sb.from("orders").insert({
         order_code: refOrderId, title: enrichedItems.map((x) => `${x.title} x${x.qty}`).join(", "),
@@ -1641,9 +1660,9 @@
     async function createOrderRecord({ paymentRef }) {
       const addr = getActiveAddress(), total = computeCartTotal(), sellers = await safeSelect("seller_profiles"), validSellerIds = new Set(sellers.map((s) => s.user_id).filter(Boolean));
       const fullAddressText = `${addr.address}, ${addr.district}`, deliveryMeta = { ...addr, address: fullAddressText };
-      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => p.id === x.id); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
+      const enrichedItems = cart.map((x) => { const prod = allProducts.find((p) => String(p.id) === String(x.id)); const rawSid = x.seller_id || prod?.seller_id || null; return { ...x, model_number: x.model_number || prod?.model_number || "", seller_id: rawSid && validSellerIds.has(rawSid) ? rawSid : null, delivery_meta: deliveryMeta, razorpay_payment_id: paymentRef }; });
       const orderSellerId = enrichedItems.find((x) => x.seller_id)?.seller_id || null, sellerObj = sellers.find((s) => s.user_id === orderSellerId);
-      const validProductId = allProducts.some((p) => p.id === cart[0]?.id) ? cart[0].id : null;
+      const validProductId = allProducts.some((p) => String(p.id) === String(cart[0]?.id)) ? cart[0].id : null;
       const inv = "HB-" + Date.now().toString().slice(-6) + "-" + Math.floor(10 + Math.random() * 89);
 
       const { data: insertedOrder, error } = await sb.from("orders").insert({
@@ -1720,7 +1739,7 @@
     };
 
     function extractOrderMeta(o) { const first = (o.items || [])[0] || {}, dm = first.delivery_meta || {}; return { name: o.customer_name || dm.name || o.customer_email || "-", phone: o.customer_phone || dm.phone || "-", altPhone: o.customer_alt_phone || dm.alt_phone || "-", district: dm.district || "-", pincode: o.customer_pincode || dm.pincode || "-", address: o.customer_address || dm.address || "-", utr: o.customer_utr || o.razorpay_payment_id || first.razorpay_payment_id || "-" }; }
-    function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => p.id === first.id); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => s.user_id === sid) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (sid === currentUser?.id ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
+    function getSellerInfoForOrder(o) { const first = (o.items || [])[0] || {}, prod = allProducts.find((p) => String(p.id) === String(first.id)); const sid = o.seller_id || first.seller_id || prod?.seller_id || sellerProfile?.user_id; const found = allSellers.find((s) => s.user_id === sid) || sellerProfile || {}; return { shop_name: found.shop_name || found.owner_name || "Hilauli Bazaar Seller", phone: found.phone || "-", email: found.email || (sid === currentUser?.id ? currentUser?.email : "") || "-", gst_number: found.gst_number || "-", address: found.address || "Hilauli, Unnao, UP" }; }
     const isOrderConfirmed = (o) => Boolean(o.seller_confirmed || o.delivery_accepted_by_boy || isOrderPlaced(o) || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status));
     const getOrderStageLabel = (o) => o.status === "pending_payment" ? "Payment Pending" : isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (getOrderDeliveryMode(o) === "admin_delivery" ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
 
@@ -1741,7 +1760,7 @@
           const existingRev = getProductReviews(pid).find((r) => String(r.order_id) === String(o.id) && (r.reviewer_email || "").toLowerCase() === (currentUser?.email || "").toLowerCase());
           return `<button class="${doneReview ? "btn-white" : "btn-amz"} btn-sm" type="button" onclick="openProductRatingModal('${escapeAttr(o.id)}','${escapeAttr(pid)}','${escapeAttr(it.title || o.title || "Product")}')">${doneReview ? `★ ${existingRev?.rating || 5} रेटिंग बदली जा सकती है` : `★ रेटिंग दें (${escapeHtml(it.title || "Product")})`}</button>`;
         }).join("") + `</div>` : "";
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${ratingActionsHtml}</div>`;
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || String(o.id).slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || String(o.id).slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span><span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म के बाद जनरेट होगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${ratingActionsHtml}</div>`;
       }).join("");
     }
 
@@ -1749,11 +1768,11 @@
       const serials = o.serial_numbers || {}, rawItems = o.items || [], matched = sellerOnly ? rawItems.filter(isItemForSeller) : rawItems;
       const items = (sellerOnly && !matched.length) ? rawItems : matched;
       const itemsHtml = items.map((it, idx) => {
-        const prod = allProducts.find((p) => p.id === it.id), modelNo = it.model_number || prod?.model_number || "-";
+        const prod = allProducts.find((p) => String(p.id) === String(it.id)), modelNo = it.model_number || prod?.model_number || "-";
         return `<tr><td>${escapeHtml(it.title)}</td><td>${escapeHtml(modelNo)}</td><td>${escapeHtml(serials[`${it.id}_${idx}`] || "-")}</td><td>${it.qty}</td><td>₹${fmtMoney(Number(it.price || 0) * Number(it.qty || 1))}</td></tr>`;
       }).join("");
       const sumTotal = sellerOnly ? items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) : Number(o.total || 0);
-      const invNo = escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8)), invDate = fmtDate(o.created_at), sellerInfo = getSellerInfoForOrder(o), trackingText = o.tracking_id ? escapeHtml(o.tracking_id) : "-";
+      const invNo = escapeHtml(o.invoice_number || o.order_code || String(o.id).slice(0, 8)), invDate = fmtDate(o.created_at), sellerInfo = getSellerInfoForOrder(o), trackingText = o.tracking_id ? escapeHtml(o.tracking_id) : "-";
       const sellerBlock = `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("seller_details")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}<br/>${t("gst")}: ${escapeHtml(sellerInfo.gst_number)}</div><div class="invoice-box-card"><strong>${t("if_return")}</strong><br/>${t("shop_name")}: ${escapeHtml(sellerInfo.shop_name)}<br/>${t("address")}: ${escapeHtml(sellerInfo.address)}<br/>${t("phone")}: ${escapeHtml(sellerInfo.phone)}<br/>${t("email")}: ${escapeHtml(sellerInfo.email)}</div></div>`;
       const meta = extractOrderMeta(o), dbBlock = o.assigned_delivery_email ? `<br/>${t("delivery_boy_info")}: <strong>${escapeHtml(o.assigned_delivery_name || o.assigned_delivery_email)}</strong> (${escapeHtml(o.assigned_delivery_phone || "-")})` : "", otpShow = (o.delivery_accepted_by_boy && o.delivery_otp) ? escapeHtml(o.delivery_otp) : "Pending Accept";
       const customerBlock = sellerOnly ? `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>` : `<div class="invoice-grid"><div class="invoice-box-card"><strong>${t("buyer_details")}</strong><br/>${t("name")}: ${escapeHtml(meta.name)}<br/>${t("phone")}: ${escapeHtml(meta.phone)} / ${escapeHtml(meta.altPhone)}<br/>${t("district")}: ${escapeHtml(meta.district)} • ${t("pincode")}: ${escapeHtml(meta.pincode)}<br/>${t("address")}: ${escapeHtml(meta.address)}</div><div class="invoice-box-card"><strong>${t("order_pay")}</strong><br/>${t("inv_no")}: ${invNo}<br/>${t("date")}: ${invDate}<br/>${t("otp")}: <strong>${otpShow}</strong><br/>Razorpay ID: <strong>${escapeHtml(meta.utr)}</strong>${dbBlock}</div></div>`;
@@ -1781,7 +1800,7 @@
       $("del-done-count").textContent = mine.filter((o) => isOrderDelivered(o)).length;
       $("delivery-orders-area").innerHTML = !mine.length ? `<div class="warn-bar">No orders for ${escapeHtml(myEmail)}.</div>` : mine.map((o) => {
         const meta = extractOrderMeta(o), done = isOrderDelivered(o), accepted = Boolean(o.delivery_accepted_by_boy);
-        return `<div class="card"><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span><p>${escapeHtml(meta.name)} (${escapeHtml(meta.phone)}) — ${escapeHtml(meta.address)}</p>${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `<button class="btn-amz" type="button" onclick="acceptOutForDelivery('${escapeAttr(o.id)}')">Accept Out for Delivery (Generate OTP)</button>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="del-otp-${escapeAttr(o.id)}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" /><button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${escapeAttr(o.id)}')">Verify & Deliver</button></div>`}</div>`;
+        return `<div class="card"><strong>${escapeHtml(o.invoice_number || String(o.id).slice(0,8))}</strong> • Tracking: <strong>${escapeHtml(o.tracking_id || "-")}</strong> • <span class="badge">${done ? "DELIVERED" : accepted ? "OUT FOR DELIVERY" : "ASSIGNED"}</span><p>${escapeHtml(meta.name)} (${escapeHtml(meta.phone)}) — ${escapeHtml(meta.address)}</p>${done ? `<div style="color:var(--ok);font-weight:700;">Delivered</div>` : !accepted ? `<button class="btn-amz" type="button" onclick="acceptOutForDelivery('${escapeAttr(o.id)}')">Accept Out for Delivery (Generate OTP)</button>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="del-otp-${escapeAttr(o.id)}" class="field" style="max-width:180px;" maxlength="6" placeholder="Customer 6-digit OTP" /><button class="btn-ok" type="button" onclick="verifyDeliveryOtp('${escapeAttr(o.id)}')">Verify & Deliver</button></div>`}</div>`;
       }).join("");
     }
     $("refresh-delivery-btn").onclick = () => renderDeliveryDashboard();
@@ -1817,7 +1836,7 @@
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
     $("view-kyc-summary-btn").onclick = () => { const box = $("seller-kyc-summary"); box.classList.toggle("hidden"); box.textContent = `${sellerProfile?.shop_name || "-"} | ${SHOP_TYPE_LABELS[sellerProfile?.shop_type] || "-"} | GST: ${sellerProfile?.gst_number || "-"} | Status: ${sellerProfile?.status || "-"}`; };
-    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => p.id === item.id && p.seller_id === currentUser.id));
+    const isItemForSeller = (item) => (item.seller_id && item.seller_id === currentUser.id) || Boolean(allProducts.find((p) => String(p.id) === String(item.id) && p.seller_id === currentUser.id));
 
     window.renderSellerPayoutsSection = () => {
       const mode = $("seller-payout-days")?.value || "7", fromStr = $("seller-date-from")?.value || "", toStr = $("seller-date-to")?.value || "";
@@ -1830,7 +1849,7 @@
       $("seller-payouts-area").innerHTML = !rowsToShow.length ? `<div class="warn-bar">इस अवधि में कोई पेआउट रिकॉर्ड नहीं मिला। (कुल प्राप्त: ₹${fmtMoney(totalPaidAllTime)})</div>` : `<table><thead><tr><th>अवधि</th><th>Gross</th><th>Commission</th><th>आया हुआ रुपया</th><th>UTR</th><th>Date</th></tr></thead><tbody>` + rowsToShow.map((r) => { const meta = getPayoutPeriodAndUtr(r); return `<tr><td>${escapeHtml(meta.periodFrom || "-")} से ${escapeHtml(meta.periodTo || "-")}</td><td>₹${fmtMoney(r.gross_sales)}</td><td>₹${fmtMoney(r.commission_amount)}</td><td style="color:var(--ok);"><strong>₹${fmtMoney(r.payout_amount)}</strong></td><td><span class="utr-pill">${escapeHtml(meta.utr)}</span></td><td>${escapeHtml((r.paid_at || "").slice(0, 10))}</td></tr>`; }).join("") + `</tbody></table>`;
     };
 
-    function getOrderModelSummary(o) { const models = (o.items || []).map((it) => { const prod = allProducts.find((p) => p.id === it.id); return it.model_number || prod?.model_number || "-"; }); return [...new Set(models)].join(", ") || "-"; }
+    function getOrderModelSummary(o) { const models = (o.items || []).map((it) => { const prod = allProducts.find((p) => String(p.id) === String(it.id)); return it.model_number || prod?.model_number || "-"; }); return [...new Set(models)].join(", ") || "-"; }
 
     async function renderSellerDashboard() {
       await syncCategoriesFromDb();
@@ -1852,10 +1871,10 @@
       $("seller-serial-orders").innerHTML = !newOrders.length ? `<div class="warn-bar">अभी कोई नया ऑर्डर नहीं है। प्लेस किए गए ऑर्डर्स <strong>ट्रैकिंग</strong> टैब में देखें।</div>` : newOrders.map((o) => {
         const confirmed = Boolean(o.seller_confirmed), hasTracking = Boolean(o.tracking_id), modeVal = getOrderDeliveryMode(o), modelsText = getOrderModelSummary(o);
         const serialRows = (o.items || []).map((it, idx) => {
-          const curVal = (o.serial_numbers || {})[`${it.id}_${idx}`] || "", prod = allProducts.find((p) => p.id === it.id), mNo = it.model_number || prod?.model_number || "-";
+          const curVal = (o.serial_numbers || {})[`${it.id}_${idx}`] || "", prod = allProducts.find((p) => String(p.id) === String(it.id)), mNo = it.model_number || prod?.model_number || "-";
           return `<div class="serial-save-pair"><input id="ser-${escapeAttr(o.id)}-${idx}" class="field" placeholder="${escapeAttr(it.title)} (${escapeAttr(mNo)}) Serial No." value="${escapeAttr(curVal)}" /><button class="btn-white btn-sm" type="button" onclick="saveOrderSerialOnly('${escapeAttr(o.id)}', ${idx})">${t("save_serial")}</button></div>`;
         }).join("");
-        return `<div class="card" style="background:#f8fafc;"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;"><div><strong>Order #${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong> • Model: <strong>${escapeHtml(modelsText)}</strong> • ₹<strong>${fmtMoney(o.total)}</strong> • <span class="badge">${confirmed ? "Confirmed" : "Ordered"}</span>${hasTracking ? `• Tracking ID: <span class="utr-pill">${escapeHtml(o.tracking_id)}</span>` : ""}</div><button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-invoice-box', true)">${t("print_pdf")}</button></div><div class="serial-row-box">${serialRows}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;"><select id="dmode-${escapeAttr(o.id)}" class="field" style="width:auto;" ${confirmed ? "disabled" : ""} onchange="$('sdb-${escapeAttr(o.id)}').classList.toggle('hidden', this.value !== 'admin_delivery')"><option value="self_delivery" ${modeVal === "self_delivery" ? "selected" : ""}>Self Delivery (1.8% कमीशन)</option><option value="admin_delivery" ${modeVal === "admin_delivery" ? "selected" : ""}>Admin Delivery Boy (4% कमीशन)</option></select><select id="sdb-${escapeAttr(o.id)}" class="field ${modeVal === "admin_delivery" ? "" : "hidden"}" style="width:auto;" ${confirmed ? "disabled" : ""}>${dbOptions}</select><button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>${hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}</div></div>`;
+        return `<div class="card" style="background:#f8fafc;"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;"><div><strong>Order #${escapeHtml(o.invoice_number || String(o.id).slice(0,8))}</strong> • Model: <strong>${escapeHtml(modelsText)}</strong> • ₹<strong>${fmtMoney(o.total)}</strong> • <span class="badge">${confirmed ? "Confirmed" : "Ordered"}</span>${hasTracking ? `• Tracking ID: <span class="utr-pill">${escapeHtml(o.tracking_id)}</span>` : ""}</div><button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-invoice-box', true)">${t("print_pdf")}</button></div><div class="serial-row-box">${serialRows}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;"><select id="dmode-${escapeAttr(o.id)}" class="field" style="width:auto;" ${confirmed ? "disabled" : ""} onchange="$('sdb-${escapeAttr(o.id)}').classList.toggle('hidden', this.value !== 'admin_delivery')"><option value="self_delivery" ${modeVal === "self_delivery" ? "selected" : ""}>Self Delivery (1.8% कमीशन)</option><option value="admin_delivery" ${modeVal === "admin_delivery" ? "selected" : ""}>Admin Delivery Boy (4% कमीशन)</option></select><select id="sdb-${escapeAttr(o.id)}" class="field ${modeVal === "admin_delivery" ? "" : "hidden"}" style="width:auto;" ${confirmed ? "disabled" : ""}>${dbOptions}</select><button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>${hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}</div></div>`;
       }).join("");
       newOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
 
@@ -1865,7 +1884,7 @@
         const modeText = mode === "admin_delivery" ? `Admin Delivery Boy (4%)${o.assigned_delivery_name ? ` • ${o.assigned_delivery_name}` : ""}` : "Self Delivery (1.8%)";
         const liveBadge = delivered ? `<span class="badge" style="background:#dcfce7;color:#14532d;">Delivered</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">${mode === "admin_delivery" ? "Out for Delivery (Live)" : "Placed / In Transit"}</span>`;
         const actionBtn = mode === "self_delivery" ? `<button class="btn-ok btn-sm ${delivered ? "btn-locked" : ""}" type="button" ${delivered ? "disabled" : ""} onclick="markSelfOrderDelivered('${escapeAttr(o.id)}')">${delivered ? "Delivered" : "डिलीवर्ड"}</button>` : `<span style="font-size:11.5px;color:var(--muted);">${delivered ? "Completed" : "Delivery Boy OTP"}</span>`;
-        return `<tr><td>${escapeHtml(fmtDate(o.created_at))}</td><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(getOrderModelSummary(o))}</td><td><span class="utr-pill">${escapeHtml(o.tracking_id || "-")}</span></td><td><strong>₹${fmtMoney(o.total)}</strong></td><td>${escapeHtml(modeText)}</td><td>${liveBadge}</td><td style="display:flex;gap:5px;">${actionBtn}<button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-tracking-invoice-box', true)">Bill</button></td></tr>`;
+        return `<tr><td>${escapeHtml(fmtDate(o.created_at))}</td><td><strong>${escapeHtml(o.invoice_number || String(o.id).slice(0,8))}</strong></td><td>${escapeHtml(getOrderModelSummary(o))}</td><td><span class="utr-pill">${escapeHtml(o.tracking_id || "-")}</span></td><td><strong>₹${fmtMoney(o.total)}</strong></td><td>${escapeHtml(modeText)}</td><td>${liveBadge}</td><td style="display:flex;gap:5px;">${actionBtn}<button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-tracking-invoice-box', true)">Bill</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
 
@@ -1897,7 +1916,7 @@
       if (error && !/order_placed|placed_at/i.test(error.message)) { const fb = await sb.from("orders").update({ status: nextStatus }).eq("id", orderId); if (fb.error) { m.className = "msg err"; m.textContent = fb.error.message; return; } }
       saveWorkflowMeta(orderId, { order_placed: true, delivery_mode: mode }); await renderSellerDashboard();
       document.querySelector('.tab-btn[data-stab="tracking"]')?.click();
-      m.className = "msg ok"; m.textContent = `ऑर्डर ${o.invoice_number || orderId.slice(0,8)} प्लेस हो गया और ट्रैकिंग में जुड़ गया है।`;
+      m.className = "msg ok"; m.textContent = `ऑर्डर ${o.invoice_number || String(orderId).slice(0,8)} प्लेस हो गया और ट्रैकिंग में जुड़ गया है।`;
     };
     window.markSelfOrderDelivered = async (orderId) => {
       const o = allOrders.find((x) => x.id === orderId); if (!o || isOrderDelivered(o) || getOrderDeliveryMode(o) !== "self_delivery") return;
@@ -2024,24 +2043,10 @@
     $("save-banner-btn").onclick = () => { const text = $("banner-text-input").value.trim(), cfg = { text, imageUrl: pendingBannerDataUrl || null, updated_by: currentUser?.email || "staff", updated_at: new Date().toISOString() }; try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } catch { cfg.imageUrl = null; localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cfg)); } loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर सेव हो गया है!"; };
     $("clear-banner-btn").onclick = () => { localStorage.removeItem(BANNER_STORAGE_KEY); pendingBannerDataUrl = null; $("banner-text-input").value = ""; $("banner-file-input").value = ""; renderBannerPreview(null); loadSlimBanner(); const m = $("banner-msg"); m.classList.remove("hidden"); m.className = "msg ok"; m.textContent = "बैनर हटा दिया गया है।"; };
 
-    /* Amazon-Style PDP Controller (Wired to Hilauli Bazaar Storefront) */
+    /* Amazon-Style PDP Controller (Wired cleanly to Hilauli Bazaar Storefront) */
     (function () {
-      const MAX_TOTAL_PHOTOS = 7, EXTRA_IMAGES_STORE_KEY = "hb_product_extra_images_v1";
+      const MAX_TOTAL_PHOTOS = 7;
       let hbExtraFiles = [];
-
-      const loadExtraImagesMap = () => { try { return JSON.parse(localStorage.getItem(EXTRA_IMAGES_STORE_KEY) || "{}") || {}; } catch { return {}; } };
-      const saveExtraImagesMap = (map) => { try { localStorage.setItem(EXTRA_IMAGES_STORE_KEY, JSON.stringify(map)); } catch {} };
-
-      function getProductAllImages(p) {
-        const list = [], addUnique = (u) => { const s = String(u || "").trim(); if (s && !list.includes(s)) list.push(s); };
-        addUnique(p?.image_url);
-        if (Array.isArray(p?.images)) p.images.forEach(addUnique);
-        if (Array.isArray(p?.extra_images)) p.extra_images.forEach(addUnique);
-        const localMap = loadExtraImagesMap();
-        if (p?.id && Array.isArray(localMap[p.id])) localMap[p.id].forEach(addUnique);
-        if (!list.length) list.push("https://via.placeholder.com/300x160?text=Hilauli+Bazaar");
-        return list;
-      }
 
       function injectMultiPhotoUI() {
         const descEl = document.getElementById("p-desc");
@@ -2127,86 +2132,79 @@
 
         const chips = p.quick_questions || ["Specs?", "Warranty?", "Return?"];
         document.getElementById("az-chips").innerHTML = chips.map((q) => `<button type="button" class="az-chip">${escapeHtml(q)}</button>`).join("");
-        document.querySelectorAll("#az-chips .az-chip").forEach((b) => {
-          b.onclick = () => { document.getElementById("az-qa-in").value = b.textContent; document.getElementById("az-qa-go").click(); };
-        });
+        document.querySelectorAll(".az-chip").forEach((b) => { b.onclick = () => { document.getElementById("az-qa-in").value = b.textContent; document.getElementById("az-qa-go").click(); }; });
 
-        const price = Number(p.price || 0), mrp = Number(p.mrp || 0);
-        document.getElementById("az-disc").textContent = mrp > price && price > 0 ? `-${Math.round(((mrp - price) / mrp) * 100)}%` : "";
+        const mrp = Number(p.mrp || p.price || 0), price = Number(p.price || 0);
+        const pct = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+        document.getElementById("az-disc").textContent = pct ? `-${pct}%` : "";
         document.getElementById("az-price").textContent = rs(price);
         document.getElementById("az-mrp").textContent = mrp > price ? `M.R.P.: ${rs(mrp)}` : "";
 
-        const highlights = Array.isArray(p.highlights) && p.highlights.length ? p.highlights : (p.description ? [p.description] : ["Original product from Hilauli Bazaar"]);
-        document.getElementById("az-hi").innerHTML = highlights.map((x) => `<div>• ${escapeHtml(x)}</div>`).join("");
-        document.getElementById("az-spec").textContent = p.specs || p.model_number || (p.spec_value ? `${p.spec_value} ${p.spec_unit || ""}` : "-");
-        document.getElementById("az-brand").textContent = p.brand_about || shopName;
-        document.getElementById("az-war").textContent = p.warranty || "7-Day Return / Seller & Manufacturer terms apply.";
-        document.getElementById("az-vid").innerHTML = (p.videos || []).map((v) => `<img src="${escapeAttr(v.thumb || v)}" alt="Video" />`).join("");
-        document.getElementById("az-gal").innerHTML = imgs.map((u, i) => `<img src="${escapeAttr(u)}" onclick="document.getElementById('az-track').scrollTo({left:${i}*document.getElementById('az-track').clientWidth,behavior:'smooth'})" />`).join("");
-        document.getElementById("az-mfg").innerHTML = (p.manufacturer_images || imgs).map((u) => `<img src="${escapeAttr(u)}" alt="" />`).join("");
+        document.getElementById("az-hi").textContent = p.description || "Original Hilauli Bazaar listing with GST invoice & secure checkout.";
+        document.getElementById("az-spec").innerHTML = [
+          p.category ? `<b>Category:</b> ${escapeHtml(p.category)}` : "",
+          p.model_number ? `<b>Model:</b> ${escapeHtml(p.model_number)}` : "",
+          p.spec_unit ? `<b>Unit:</b> ${escapeHtml(p.spec_unit)}` : "",
+          `<b>Stock:</b> ${Number(p.stock ?? 0)}`
+        ].filter(Boolean).join("<br/>") || "—";
+        document.getElementById("az-brand").textContent = `Sold by: ${shopName}`;
+        document.getElementById("az-war").textContent = p.warranty || "Standard Brand / Seller Warranty";
+        document.getElementById("az-vid").innerHTML = (p.videos && p.videos.length) ? p.videos.map((v) => `<a href="${escapeAttr(v)}" target="_blank" rel="noopener">▶ Video</a>`).join(" ") : "—";
+        document.getElementById("az-gal").innerHTML = imgs.map((u) => `<img src="${escapeAttr(safeImgSrc(u, ""))}" alt="Gallery" />`).join("");
+        document.getElementById("az-mfg").innerHTML = (p.manufacturer_images || imgs).map((u) => `<img src="${escapeAttr(safeImgSrc(u, ""))}" alt="Detail" />`).join("");
 
-        const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
-        const others = all.filter((x) => x.id !== p.id && !(x.seller_id && disabledSellerIds.has(x.seller_id)) && !disabledCats.has((x.category || "").toLowerCase()));
-        const sameCat = others.filter((x) => (x.category || "").toLowerCase() === (p.category || "").toLowerCase());
-        const related = [...sameCat, ...others].slice(0, 4);
-        paintCards(document.getElementById("az-like"), related, all);
-        paintCards(document.getElementById("az-recent"), others.slice(0, 4), all);
+        const others = (all || []).filter((x) => String(x.id) !== String(p.id)).slice(0, 4);
+        paintCards(document.getElementById("az-like"), others, all);
 
-        const out = Number(p.stock ?? 1) <= 0;
-        const cartBtn = document.getElementById("az-cart"), buyBtn = document.getElementById("az-buy"), wishBtn = document.getElementById("az-wish");
-        cartBtn.disabled = out; buyBtn.disabled = out;
-        cartBtn.onclick = () => { if (typeof window.onHbAddToCart === "function") window.onHbAddToCart(p); else addToCart(p.id); };
-        buyBtn.onclick = () => { pdp.classList.add("az-hidden"); if (typeof window.onHbBuyNow === "function") window.onHbBuyNow(p); else buyNowGate(p.id); };
-        wishBtn.onclick = () => { if (typeof window.onHbWishlist === "function") window.onHbWishlist(p); else addToCart(p.id); };
-        document.getElementById("az-qa-out").textContent = "";
-        document.getElementById("az-qa-go").onclick = () => {
-          const q = (document.getElementById("az-qa-in")?.value || "").trim();
-          document.getElementById("az-qa-out").textContent = q ? (p.description || "Product details available above.") : "";
+        let rec = [];
+        try { rec = JSON.parse(localStorage.getItem("hb_az_rec") || "[]"); } catch {}
+        rec = [String(p.id), ...rec.filter((id) => String(id) !== String(p.id))].slice(0, 4);
+        try { localStorage.setItem("hb_az_rec", JSON.stringify(rec)); } catch {}
+        paintCards(document.getElementById("az-recent"), rec.map((id) => all.find((x) => String(x.id) === String(id))).filter(Boolean), all);
+
+        document.getElementById("az-cart").onclick = () => { if (typeof window.addToCart === "function") window.addToCart(p.id); };
+        document.getElementById("az-buy").onclick = () => { pdp.classList.add("az-hidden"); if (typeof window.buyNowGate === "function") window.buyNowGate(p.id); };
+        document.getElementById("az-wish").onclick = () => alert("Wish List में जुड़ गया");
+        document.getElementById("az-qa-go").onclick = () => { const q = document.getElementById("az-qa-in").value.trim(); if (q) document.getElementById("az-qa-out").textContent = `आपका सवाल "${q}" नोट हो गया है।`; };
+        document.getElementById("az-share").onclick = () => { navigator.share?.({ title: p.title || "Hilauli Bazaar", url: location.href }); };
+        document.getElementById("az-back").onclick = () => pdp.classList.add("az-hidden");
+        document.getElementById("az-q").onkeydown = (e) => {
+          if (e.key === "Enter") {
+            const val = e.target.value.trim();
+            pdp.classList.add("az-hidden");
+            const sInput = document.getElementById("search-input");
+            if (sInput) { sInput.value = val; renderProducts(); }
+          }
         };
+        document.getElementById("az-n-cart").onclick = () => { pdp.classList.add("az-hidden"); document.getElementById("nav-cart")?.click(); };
+        document.getElementById("az-n-you").onclick = () => { pdp.classList.add("az-hidden"); document.getElementById("nav-orders")?.click(); };
+        document.getElementById("az-n-wal").onclick = () => { pdp.classList.add("az-hidden"); document.getElementById("nav-cart")?.click(); };
+        document.getElementById("az-n-menu").onclick = () => { pdp.classList.add("az-hidden"); document.getElementById("open-policy-drawer")?.click(); };
+        document.getElementById("az-n-more").onclick = () => { pdp.classList.add("az-hidden"); document.getElementById("open-policy-drawer")?.click(); };
 
-        pdp.classList.remove("az-hidden");
-        pdp.scrollTop = 0;
-        track.scrollLeft = 0;
+        pdp.classList.remove("az-hidden"); pdp.scrollTop = 0; track.scrollLeft = 0;
       };
 
       window.openProductGallery = (prodId) => {
-        const p = allProducts.find((x) => x.id === prodId);
+        const p = allProducts.find((x) => String(x.id) === String(prodId));
         if (p) window.openAmazonPDP(p, allProducts);
       };
 
-      document.getElementById("az-back")?.addEventListener("click", () => pdp.classList.add("az-hidden"));
-      document.getElementById("az-n-cart")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); showView("cart"); });
-      document.getElementById("az-n-you")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); if (currentUser) showView("orders"); else $("login-modal").classList.remove("hidden"); });
-      document.getElementById("az-n-menu")?.addEventListener("click", () => { pdp.classList.add("az-hidden"); setPolicyDrawer(true); });
-
-      function decorateProductCardsWithCounts() {
-        const localMap = loadExtraImagesMap();
-        document.querySelectorAll("#product-grid .prod").forEach((card, idx) => {
-          const wrap = card.querySelector(".prod-img-wrap"), titleEl = card.querySelector(".prod-title");
-          if (!wrap || !titleEl) return;
-          const match = allProducts.find((p) => (p.title || "").trim() === titleEl.textContent.trim()) || allProducts[idx];
-          if (!match) return;
-          const totalImgs = getProductAllImages(match).length;
-          let pill = wrap.querySelector(".hb-img-count-pill");
-          if (totalImgs > 1) { if (!pill) { pill = document.createElement("span"); pill.className = "hb-img-count-pill"; wrap.appendChild(pill); } pill.textContent = `📷 ${totalImgs}`; } else if (pill) pill.remove();
-          wrap.onclick = () => openProductGallery(match.id);
-          titleEl.onclick = () => openProductGallery(match.id);
-          if (Array.isArray(match.images) && match.images.length > 1 && match.id) { localMap[match.id] = match.images; saveExtraImagesMap(localMap); }
-        });
-      }
-
-      const origRenderProducts = window.renderProducts;
-      window.renderProducts = function () { if (typeof origRenderProducts === "function") origRenderProducts(); decorateProductCardsWithCounts(); };
-      const gridObs = new MutationObserver(() => decorateProductCardsWithCounts());
-      const startObs = () => { const g = document.getElementById("product-grid"); if (g) gridObs.observe(g, { childList: true, subtree: true }); injectMultiPhotoUI(); hookSellerPublish(); };
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startObs); else startObs();
+      document.addEventListener("DOMContentLoaded", () => {
+        injectMultiPhotoUI(); hookSellerPublish();
+        document.querySelectorAll('.tab-btn[data-stab="add"]').forEach((b) => b.addEventListener("click", () => setTimeout(() => { injectMultiPhotoUI(); hookSellerPublish(); }, 60)));
+      });
+      injectMultiPhotoUI(); hookSellerPublish();
     })();
 
     (async function init() {
-      applyTranslations(); syncCartBadge(); loadSlimBanner(); await syncCategoriesFromDb();
+      categoriesCache = loadCategoriesLocal();
+      applyTranslations(); syncCartBadge(); loadSlimBanner();
       const { data: { session } } = await sb.auth.getSession();
-      await loadContext(session?.user || null); await syncNavAndBanner(); await loadProducts();
-      if (isAdminUser()) showView("admin"); else if (isSellerUser()) showView("seller"); else if (isDeliveryUser()) showView("delivery"); else showView("store");
+      await loadContext(session?.user || null);
+      await syncNavAndBanner();
+      await syncCategoriesFromDb();
+      await redirectToRoleHome();
     })();
   </script>
 </body>
