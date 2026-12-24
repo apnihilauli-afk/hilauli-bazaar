@@ -1972,7 +1972,17 @@
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allOrders = orders; allSellers = sellers;
-      $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : allOrders.map((o) => {
+      const visibleOrders = (orders || []).filter((o) => {
+  const status = String(o.payment_status || o.status || "").toLowerCase();
+  const method = String(o.payment_method || "").toLowerCase();
+  const code = String(o.order_code || o.invoice_number || "");
+  const isRazorpayDraft =
+    (method === "razorpay" || code.startsWith("HB_RZP_")) &&
+    ["pending", "payment_pending", "cancelled", "canceled", "failed", "abandoned"].includes(status) &&
+    !o.razorpay_payment_id;
+  return !isRazorpayDraft;
+});
+      $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
         const meta = extractOrderMeta(o), isPendingPay = o.status === "pending_payment", confirmed = isOrderConfirmed(o), delivered = isOrderDelivered(o);
         const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered), stage = getOrderStageLabel(o);
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
