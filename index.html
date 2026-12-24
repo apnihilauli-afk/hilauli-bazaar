@@ -362,19 +362,6 @@
     .pd-acc-body { padding-bottom: 14px; font-size: 13.5px; line-height: 1.6; color: #334155; }
     .pd-acc-body.hidden { display: none !important; }
     .pd-highlight-li { margin-bottom: 6px; display: flex; gap: 8px; }
-      .dist-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .dist-stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
-  .dist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  .dist-card { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .dist-card.off { background: #fef2f2; border-color: #fecaca; opacity: 0.88; }
-  .dist-name { font-size: 13px; font-weight: 700; color: var(--ink); }
-  .dist-sub { font-size: 10.5px; color: var(--muted); }
-  .dist-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
-  .dist-switch input { opacity: 0; width: 0; height: 0; }
-  .dist-slider { position: absolute; inset: 0; cursor: pointer; background: #cbd5e1; border-radius: 999px; transition: 0.2s; }
-  .dist-slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-  .dist-switch input:checked + .dist-slider { background: var(--ok); }
-  .dist-switch input:checked + .dist-slider::before { transform: translateX(20px); }
   </style>
 </head>
 <body>
@@ -824,7 +811,6 @@
         <button id="drawer-admin-cats-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminCategoriesFromDrawer()"><span>🗂️ कैटेगरी मैनेजमेंट</span><span class="badge">Admin</span></button>
         <button id="drawer-admin-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminPayoutsFromDrawer()"><span>💳 पे-आउट डिटेल (1-साल / UTR)</span><span class="badge">Admin</span></button>
         <button id="drawer-seller-payouts-btn" class="drawer-nav-btn hidden" type="button" onclick="openSellerPayoutsFromDrawer()"><span>💳 मेरा पे-आउट डिटेल (UTR)</span><span class="badge">Seller</span></button>
-                <button id="drawer-admin-districts-btn" class="drawer-nav-btn hidden" type="button" onclick="openAdminDistrictsFromDrawer()"><span>📍 डिलीवरी जिले (UP Districts)</span><span class="badge">Admin</span></button>
       </div>
       <div class="policy-contact-box">
         <div style="font-weight:800; color:var(--brand); margin-bottom:4px;">Contact Us</div>
@@ -874,31 +860,6 @@
       <div id="dm-invoice-box" class="card hidden"></div>
     </div>
   </section>
-    <div id="admin-dist-backdrop" class="side-page-backdrop hidden"></div>
-  <section id="admin-districts-page" class="side-page hidden" aria-label="UP District Delivery Control">
-    <div class="side-page-head">
-      <div>
-        <div style="font-weight:900; font-size:16px;">📍 उत्तर प्रदेश डिलीवरी जिले (ON / OFF)</div>
-        <div style="font-size:12px; color:#fde047;">केवल एडमिन के लिए • जिस जिले को चाहें इनेबल या डिसएबल करें</div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-ok btn-sm" type="button" onclick="setAllUpDistricts(true)">सभी ON</button>
-        <button class="btn-danger btn-sm" type="button" onclick="setAllUpDistricts(false)">सभी OFF</button>
-        <button id="close-admin-dist-page" class="btn-white btn-sm" type="button">✕ बंद करें</button>
-      </div>
-    </div>
-    <div class="side-page-body">
-      <div class="card">
-        <div class="dist-toolbar">
-          <input id="dist-search-input" class="field" style="max-width:300px;" type="search" placeholder="जिला खोजें (उदा. Unnao, Lucknow)..." oninput="renderAdminDistrictsPage()" />
-          <div id="dist-stats" class="dist-stats"></div>
-        </div>
-        <div id="admin-dist-msg" class="msg hidden"></div>
-        <div id="admin-districts-grid" class="dist-grid"></div>
-      </div>
-    </div>
-  </section>
-
 
   <div id="admin-cat-backdrop" class="side-page-backdrop hidden"></div>
   <section id="admin-categories-page" class="side-page hidden" aria-label="Category Management">
@@ -1866,30 +1827,10 @@
 
     function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
       const m = $("payment-msg");
-      if (typeof window.hbTrackRazorpayOrder === "function") {
-  window.hbTrackRazorpayOrder(refOrderId || pendingOrderId || "", razorpayOrderId || "");
-}
       const rzp = new window.Razorpay({
         key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
         notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
         prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-          config: {
-    display: {
-      blocks: {
-        all_methods: {
-          name: "EMI व अन्य ऑफ़र देखें",
-          instruments: [
-            { method: "emi" },
-            { method: "card" },
-            { method: "upi" },
-            { method: "netbanking" }
-          ]
-        }
-      },
-      sequence: ["block.all_methods"],
-      preferences: { show_default_blocks: false }
-    }
-  },
         handler: async function (response) {
           try {
             const payId = response.razorpay_payment_id || refOrderId;
@@ -1972,17 +1913,7 @@
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allOrders = orders; allSellers = sellers;
-      const visibleOrders = (orders || []).filter((o) => {
-  const status = String(o.payment_status || o.status || "").toLowerCase();
-  const method = String(o.payment_method || "").toLowerCase();
-  const code = String(o.order_code || o.invoice_number || "");
-  const isRazorpayDraft =
-    (method === "razorpay" || code.startsWith("HB_RZP_")) &&
-    ["pending", "payment_pending", "cancelled", "canceled", "failed", "abandoned"].includes(status) &&
-    !o.razorpay_payment_id;
-  return !isRazorpayDraft;
-});
-      $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
+      $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : allOrders.map((o) => {
         const meta = extractOrderMeta(o), isPendingPay = o.status === "pending_payment", confirmed = isOrderConfirmed(o), delivered = isOrderDelivered(o);
         const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered), stage = getOrderStageLabel(o);
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
@@ -2804,243 +2735,5 @@ document.addEventListener("DOMContentLoaded", () => {
   startOrdersAutoSync();
 });
   </script>
-  <script id="hb-district-control-js">
-(function () {
-  const DIST_STORAGE_KEY = "hb_up_districts_enabled_v1";
-  const UP_DISTRICTS = [
-    "Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh",
-    "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti",
-    "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah",
-    "Etawah", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda",
-    "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi",
-    "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur",
-    "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur",
-    "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Raebareli", "Rampur", "Saharanpur",
-    "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra",
-    "Sultanpur", "Unnao", "Varanasi"
-  ];
-
-  let districtStateMap = loadDistrictMapLocal();
-
-  function loadDistrictMapLocal() {
-    const base = Object.fromEntries(UP_DISTRICTS.map((d) => [d, true]));
-    try {
-      const saved = JSON.parse(localStorage.getItem(DIST_STORAGE_KEY) || "null");
-      if (saved && typeof saved === "object") {
-        for (const d of UP_DISTRICTS) {
-          if (typeof saved[d] === "boolean") base[d] = saved[d];
-        }
-      }
-    } catch {}
-    return base;
-  }
-
-  function saveDistrictMapLocal() {
-    try { localStorage.setItem(DIST_STORAGE_KEY, JSON.stringify(districtStateMap)); } catch {}
-  }
-
-  async function syncDistrictsFromDb() {
-    if (typeof safeSelect !== "function") return;
-    const rows = await safeSelect("delivery_districts");
-    if (!Array.isArray(rows) || !rows.length) return;
-    rows.forEach((r) => {
-      const name = String(r.district_name || r.name || "").trim();
-      if (name && Object.prototype.hasOwnProperty.call(districtStateMap, name)) {
-        districtStateMap[name] = r.enabled !== false;
-      }
-    });
-    saveDistrictMapLocal();
-  }
-
-  function isDistrictEnabled(districtText) {
-    const raw = String(districtText || "").toLowerCase();
-    if (!raw) return true;
-    const matched = UP_DISTRICTS.find((d) => raw.includes(d.toLowerCase()));
-    if (!matched) return true;
-    return districtStateMap[matched] !== false;
-  }
-  window.hbIsDistrictEnabled = isDistrictEnabled;
-
-  function setDistrictPageOpen(open) {
-    $("admin-dist-backdrop")?.classList.toggle("hidden", !open);
-    $("admin-districts-page")?.classList.toggle("hidden", !open);
-  }
-
-  window.openAdminDistrictsFromDrawer = async function () {
-    if (typeof setPolicyDrawer === "function") setPolicyDrawer(false);
-    if (typeof setAdminDeliveryModePage === "function") setAdminDeliveryModePage(false);
-    if (typeof setAdminCategoriesPage === "function") setAdminCategoriesPage(false);
-    await syncDistrictsFromDb();
-    renderAdminDistrictsPage();
-    setDistrictPageOpen(true);
-  };
-
-  window.renderAdminDistrictsPage = function () {
-    const q = ($("dist-search-input")?.value || "").trim().toLowerCase();
-    const list = UP_DISTRICTS.filter((d) => !q || d.toLowerCase().includes(q));
-    const enabledCount = UP_DISTRICTS.filter((d) => districtStateMap[d] !== false).length;
-
-    if ($("dist-stats")) {
-      $("dist-stats").innerHTML =
-        `<span class="badge" style="background:#dcfce7;color:#14532d;">ON: ${enabledCount}</span>` +
-        `<span class="badge" style="background:#fee2e2;color:#991b1b;">OFF: ${UP_DISTRICTS.length - enabledCount}</span>`;
-    }
-
-    if ($("admin-districts-grid")) {
-      $("admin-districts-grid").innerHTML = list.map((d) => {
-        const on = districtStateMap[d] !== false;
-        return `<div class="dist-card ${on ? "" : "off"}">
-          <div>
-            <div class="dist-name">${escapeHtml(d)}</div>
-            <div class="dist-sub">${on ? "Delivery Enabled" : "Delivery Disabled"}</div>
-          </div>
-          <label class="dist-switch">
-            <input type="checkbox" ${on ? "checked" : ""} onchange="toggleUpDistrict('${escapeAttr(d)}', this.checked)" />
-            <span class="dist-slider"></span>
-          </label>
-        </div>`;
-      }).join("");
-    }
-  };
-
-  window.toggleUpDistrict = async function (districtName, enabled) {
-    districtStateMap[districtName] = Boolean(enabled);
-    saveDistrictMapLocal();
-    renderAdminDistrictsPage();
-    if (typeof sb !== "undefined" && typeof isAdminUser === "function" && isAdminUser()) {
-      await runDbAction(
-        sb.from("delivery_districts").upsert({ district_name: districtName, state: "Uttar Pradesh", enabled: Boolean(enabled) }, { onConflict: "district_name" }),
-        `${districtName} के लिए डिलीवरी ${enabled ? "ON (Enabled)" : "OFF (Disabled)"} हो गई है।`,
-        "admin-dist-msg"
-      );
-    }
-  };
-
-  window.setAllUpDistricts = async function (enabled) {
-    UP_DISTRICTS.forEach((d) => { districtStateMap[d] = Boolean(enabled); });
-    saveDistrictMapLocal();
-    renderAdminDistrictsPage();
-    if (typeof sb !== "undefined" && typeof isAdminUser === "function" && isAdminUser()) {
-      const rows = UP_DISTRICTS.map((d) => ({ district_name: d, state: "Uttar Pradesh", enabled: Boolean(enabled) }));
-      await runDbAction(
-        sb.from("delivery_districts").upsert(rows, { onConflict: "district_name" }),
-        enabled ? "UP के सभी 75 जिलों में डिलीवरी ON कर दी गई है।" : "UP के सभी 75 जिलों में डिलीवरी OFF कर दी गई है।",
-        "admin-dist-msg"
-      );
-    }
-  };
-
-  $("close-admin-dist-page")?.addEventListener("click", () => setDistrictPageOpen(false));
-  $("admin-dist-backdrop")?.addEventListener("click", () => setDistrictPageOpen(false));
-
-  function syncDistrictDrawerVisibility() {
-    const btn = $("drawer-admin-districts-btn");
-    if (btn) btn.classList.toggle("hidden", !(typeof isAdminUser === "function" && isAdminUser()));
-  }
-
-  $("open-policy-drawer")?.addEventListener("click", syncDistrictDrawerVisibility);
-  if (typeof sb !== "undefined" && sb.auth?.onAuthStateChange) {
-    sb.auth.onAuthStateChange(() => setTimeout(syncDistrictDrawerVisibility, 150));
-  }
-
-  const payBtn = $("pay-razorpay-btn");
-  if (payBtn) {
-    payBtn.addEventListener("click", (ev) => {
-      const addr = typeof getActiveAddress === "function" ? getActiveAddress() : null;
-      const distText = `${addr?.district || ""} ${addr?.address || ""}`;
-      if (addr && !isDistrictEnabled(distText)) {
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        const m = $("payment-msg");
-        if (m) {
-          m.classList.remove("hidden");
-          m.className = "msg err";
-          m.textContent = "क्षमा करें, आपके चुने हुए जिले में फिलहाल डिलीवरी बंद (Disabled) है।";
-        } else {
-          alert("क्षमा करें, आपके चुने हुए जिले में फिलहाल डिलीवरी बंद (Disabled) है।");
-        }
-      }
-    }, true);
-  }
-
-  syncDistrictsFromDb();
-})();
-</script>
-<script id="hb-razorpay-recovery-sync-js">
-(function () {
-  const PENDING_TX_KEY = "hb_rzp_inflight_orders_v1";
-
-  function readInflight() {
-    try {
-      const list = JSON.parse(localStorage.getItem(PENDING_TX_KEY) || "[]");
-      return Array.isArray(list) ? list : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function writeInflight(list) {
-    try {
-      localStorage.setItem(PENDING_TX_KEY, JSON.stringify(list.slice(-30)));
-    } catch {}
-  }
-
-  window.hbTrackRazorpayOrder = function (orderId, razorpayOrderId) {
-    if (!orderId && !razorpayOrderId) return;
-    const list = readInflight().filter(
-      (x) => x.orderId !== String(orderId || "") && x.razorpayOrderId !== String(razorpayOrderId || "")
-    );
-    list.push({
-      orderId: String(orderId || ""),
-      razorpayOrderId: String(razorpayOrderId || ""),
-      createdAt: Date.now(),
-      checkAfter: Date.now() + 10 * 60 * 1000
-    });
-    writeInflight(list);
-  };
-
-  async function refreshOrdersAfterCrash() {
-    if (typeof loadMyOrders === "function") {
-      try { await loadMyOrders(); } catch {}
-    }
-    if (typeof renderCustomerOrders === "function") {
-      try { renderCustomerOrders(); } catch {}
-    }
-    if (typeof loadSellerOrders === "function") {
-      try { await loadSellerOrders(); } catch {}
-    }
-
-    if (typeof sb !== "undefined" && sb?.from) {
-      const list = readInflight();
-      if (!list.length) return;
-      const ids = list.map((x) => x.orderId).filter(Boolean);
-      if (!ids.length) return;
-      try {
-        const { data } = await sb
-          .from("orders")
-          .select("id, status, payment_status")
-          .in("id", ids);
-        if (Array.isArray(data)) {
-          const settled = new Set(
-            data
-              .filter((r) => ["paid", "failed", "refunded"].includes(String(r.payment_status || "")))
-              .map((r) => String(r.id))
-          );
-          writeInflight(list.filter((x) => !settled.has(x.orderId)));
-        }
-      } catch {}
-    }
-  }
-
-  window.addEventListener("DOMContentLoaded", () => setTimeout(refreshOrdersAfterCrash, 1200));
-  window.addEventListener("pageshow", refreshOrdersAfterCrash);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshOrdersAfterCrash();
-  });
-  setInterval(refreshOrdersAfterCrash, 60000);
-})();
-</script>
-
-
 </body>
 </html>
