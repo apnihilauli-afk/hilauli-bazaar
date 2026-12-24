@@ -1889,22 +1889,6 @@
           description: `Order ${refOrderId}`,
           notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
           prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-          config: {
-            display: {
-              blocks: {
-                all_methods: {
-                  name: "EMI व अन्य ऑफ़र देखें",
-                  instruments: [
-                    { method: "emi" },
-                    { method: "card" },
-                    { method: "upi" },
-                    { method: "netbanking" }
-                  ]
-                }
-              },
-              sequence: ["block.all_methods"],
-              preferences: { show_default_blocks: false }
-            }
           },
           handler: async function (response) {
             try {
