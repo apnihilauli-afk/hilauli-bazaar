@@ -1772,18 +1772,7 @@
     $("cart-login-now-btn").onclick = () => $("login-modal").classList.remove("hidden");
     async function triggerEmailNotification(payload) { try { await sb.functions.invoke("send-order-otp", { body: payload }); } catch {} }
 
-    function unlockPaymentButton() {
-  paymentBusy = false;
-  if (paymentUnlockTimer) {
-    clearTimeout(paymentUnlockTimer);
-    paymentUnlockTimer = null;
-  }
-  const btn = $("pay-razorpay-btn");
-  if (btn) {
-    btn.disabled = false;
-    btn.classList.remove("btn-locked");
-  }
-}
+    function unlockPaymentButton() { paymentBusy = false; if (paymentUnlockTimer) { clearTimeout(paymentUnlockTimer); paymentUnlockTimer = null; } const btn = $("pay-razorpay-btn"); if (btn) btn.disabled = false; }
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && paymentBusy) setTimeout(() => { if (paymentBusy) unlockPaymentButton(); }, 1500); });
 
     async function resolveSellerIdForCartItem(item, prod, validSellerIds) {
@@ -1875,60 +1864,65 @@
       cart = []; saveCart(); return { inv, orderId: insertedOrder?.id || null };
     }
 
-        function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
+    function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
       const m = $("payment-msg");
-      try {
-        if (typeof window.hbTrackRazorpayOrder === "function") {
-          window.hbTrackRazorpayOrder(refOrderId || orderId || "", "");
+      if (typeof window.hbTrackRazorpayOrder === "function") {
+  window.hbTrackRazorpayOrder(refOrderId || pendingOrderId || "", razorpayOrderId || "");
+}
+      const rzp = new window.Razorpay({
+        key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
+        notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
+        prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
+          config: {
+    display: {
+      blocks: {
+        all_methods: {
+          name: "EMI व अन्य ऑफ़र देखें",
+          instruments: [
+            { method: "emi" },
+            { method: "card" },
+            { method: "upi" },
+            { method: "netbanking" }
+          ]
         }
-        const rzp = new window.Razorpay({
-          key: RAZORPAY_KEY_ID,
-          amount: Math.round(Number(total || 0) * 100),
-          currency: "INR",
-          name: ADMIN_PAYEE_NAME,
-          description: `Order ${refOrderId}`,
-          notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
-          prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-          handler: async function (response) {
-            try {
-              const payId = response.razorpay_payment_id || refOrderId;
-              const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
-              m.classList.remove("hidden");
-              if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-              m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
-              await loadProducts(); showView("orders");
-            } finally { unlockPaymentButton(); }, 
-          modal: {
-            ondismiss: function () {
-              unlockPaymentButton();
-              m.classList.remove("hidden"); m.className = "msg err";
-              m.textContent = "पेमेंट विंडो बंद हो गई। आपका ड्राफ्ट ऑर्डर 'मेरे ऑर्डर्स' में सुरक्षित है — वहीं से Retry कर सकते हैं।";
-            }
+      },
+      sequence: ["block.all_methods"],
+      preferences: { show_default_blocks: false }
+    }
+  },
+        handler: async function (response) {
+          try {
+            const payId = response.razorpay_payment_id || refOrderId;
+            const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
+            m.classList.remove("hidden");
+            if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+            m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
+            await loadProducts(); showView("orders");
+          } finally { unlockPaymentButton(); }
+        },
+        modal: {
+          ondismiss: function () {
+            unlockPaymentButton();
+            m.classList.remove("hidden"); m.className = "msg err";
+            m.textContent = "पेमेंट विंडो बंद हो गई। आपका ड्राफ्ट ऑर्डर 'मेरे ऑर्डर्स' में सुरक्षित है — वहीं से Retry कर सकते हैं।";
           }
-        });
-        rzp.on("payment.failed", async function (resp) {
-          unlockPaymentButton();
-          if (orderId) {
-            try {
-              await sb.from("orders")
-                .update({ payment_status: "failed" })
-                .eq("id", orderId)
-                .eq("payment_status", "initiated");
-            } catch {}
-          }
-          m.classList.remove("hidden"); m.className = "msg err";
-          m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
-        });
-        paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
-        rzp.open();
-      } catch (err) {
+        }
+      });
+      rzp.on("payment.failed", async function (resp) {
         unlockPaymentButton();
-        if (m) {
-          m.classList.remove("hidden");
-          m.className = "msg err";
-          m.textContent = "Razorpay शुरू नहीं हो सका: " + (err?.message || err);
+        if (orderId) {
+          try {
+            await sb.from("orders")
+              .update({ payment_status: "failed" })
+              .eq("id", orderId)
+              .eq("payment_status", "initiated");
+          } catch {}
         }
-      }
+        m.classList.remove("hidden"); m.className = "msg err";
+        m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
+      });
+      paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
+      rzp.open();
     }
 
     $("pay-razorpay-btn").onclick = async () => {
@@ -1983,9 +1977,9 @@
   const method = String(o.payment_method || "").toLowerCase();
   const code = String(o.order_code || o.invoice_number || "");
   const isRazorpayDraft =
-      (method === "razorpay" || code.startsWith("HB_RZP_")) &&
-  !o.razorpay_payment_id &&
-  !["paid", "captured", "completed"].includes(status);
+    (method === "razorpay" || code.startsWith("HB_RZP_")) &&
+    ["pending", "payment_pending", "cancelled", "canceled", "failed", "abandoned"].includes(status) &&
+    !o.razorpay_payment_id;
   return !isRazorpayDraft;
 });
       $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
