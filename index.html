@@ -1875,65 +1875,78 @@
       cart = []; saveCart(); return { inv, orderId: insertedOrder?.id || null };
     }
 
-    function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
+        function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
       const m = $("payment-msg");
-      if (typeof window.hbTrackRazorpayOrder === "function") {
-  window.hbTrackRazorpayOrder(refOrderId || pendingOrderId || "", razorpayOrderId || "");
-}
-      const rzp = new window.Razorpay({
-        key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
-        notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
-        prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
+      try {
+        if (typeof window.hbTrackRazorpayOrder === "function") {
+          window.hbTrackRazorpayOrder(refOrderId || orderId || "", "");
+        }
+        const rzp = new window.Razorpay({
+          key: RAZORPAY_KEY_ID,
+          amount: Math.round(Number(total || 0) * 100),
+          currency: "INR",
+          name: ADMIN_PAYEE_NAME,
+          description: `Order ${refOrderId}`,
+          notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
+          prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
           config: {
-    display: {
-      blocks: {
-        all_methods: {
-          name: "EMI व अन्य ऑफ़र देखें",
-          instruments: [
-            { method: "emi" },
-            { method: "card" },
-            { method: "upi" },
-            { method: "netbanking" }
-          ]
-        }
-      },
-      sequence: ["block.all_methods"],
-      preferences: { show_default_blocks: false }
-    }
-  },
-        handler: async function (response) {
-          try {
-            const payId = response.razorpay_payment_id || refOrderId;
-            const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
-            m.classList.remove("hidden");
-            if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-            m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
-            await loadProducts(); showView("orders");
-          } finally { unlockPaymentButton(); }
-        },
-        modal: {
-          ondismiss: function () {
-            unlockPaymentButton();
-            m.classList.remove("hidden"); m.className = "msg err";
-            m.textContent = "पेमेंट विंडो बंद हो गई। आपका ड्राफ्ट ऑर्डर 'मेरे ऑर्डर्स' में सुरक्षित है — वहीं से Retry कर सकते हैं।";
+            display: {
+              blocks: {
+                all_methods: {
+                  name: "EMI व अन्य ऑफ़र देखें",
+                  instruments: [
+                    { method: "emi" },
+                    { method: "card" },
+                    { method: "upi" },
+                    { method: "netbanking" }
+                  ]
+                }
+              },
+              sequence: ["block.all_methods"],
+              preferences: { show_default_blocks: false }
+            }
+          },
+          handler: async function (response) {
+            try {
+              const payId = response.razorpay_payment_id || refOrderId;
+              const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
+              m.classList.remove("hidden");
+              if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+              m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
+              await loadProducts(); showView("orders");
+            } finally { unlockPaymentButton(); }
+          },
+          modal: {
+            ondismiss: function () {
+              unlockPaymentButton();
+              m.classList.remove("hidden"); m.className = "msg err";
+              m.textContent = "पेमेंट विंडो बंद हो गई। आपका ड्राफ्ट ऑर्डर 'मेरे ऑर्डर्स' में सुरक्षित है — वहीं से Retry कर सकते हैं।";
+            }
           }
-        }
-      });
-      rzp.on("payment.failed", async function (resp) {
+        });
+        rzp.on("payment.failed", async function (resp) {
+          unlockPaymentButton();
+          if (orderId) {
+            try {
+              await sb.from("orders")
+                .update({ payment_status: "failed" })
+                .eq("id", orderId)
+                .eq("payment_status", "initiated");
+            } catch {}
+          }
+          m.classList.remove("hidden"); m.className = "msg err";
+          m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
+        });
+        paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
+        rzp.open();
+      } catch (err) {
         unlockPaymentButton();
-        if (orderId) {
-          try {
-            await sb.from("orders")
-              .update({ payment_status: "failed" })
-              .eq("id", orderId)
-              .eq("payment_status", "initiated");
-          } catch {}
+        if (m) {
+          m.classList.remove("hidden");
+          m.className = "msg err";
+          m.textContent = "Razorpay शुरू नहीं हो सका: " + (err?.message || err);
         }
-        m.classList.remove("hidden"); m.className = "msg err";
-        m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " (ड्राफ्ट 'मेरे ऑर्डर्स' में मौजूद है)";
-      });
-      paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
-      rzp.open();
+      }
     }
 
     $("pay-razorpay-btn").onclick = async () => {
