@@ -1977,9 +1977,9 @@
   const method = String(o.payment_method || "").toLowerCase();
   const code = String(o.order_code || o.invoice_number || "");
   const isRazorpayDraft =
-    (method === "razorpay" || code.startsWith("HB_RZP_")) &&
-    ["pending", "payment_pending", "cancelled", "canceled", "failed", "abandoned"].includes(status) &&
-    !o.razorpay_payment_id;
+      (method === "razorpay" || code.startsWith("HB_RZP_")) &&
+  !o.razorpay_payment_id &&
+  !["paid", "captured", "completed"].includes(status);
   return !isRazorpayDraft;
 });
       $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
