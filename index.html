@@ -1876,6 +1876,7 @@
             const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
             m.classList.remove("hidden");
             if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
+            try { localStorage.removeItem("hb_pending_razorpay_order"); } catch {}
             m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
             await loadProducts(); showView("orders");
           } finally { unlockPaymentButton(); }
@@ -1921,6 +1922,14 @@
         m.classList.remove("hidden"); m.className = "msg err";
         m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again");
       });
+      try {
+        localStorage.setItem("hb_pending_razorpay_order", JSON.stringify({
+          orderId: orderId || null,
+          refOrderId: refOrderId || null,
+          total: Number(total || 0),
+          ts: Date.now()
+        }));
+      } catch {}
       paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
       rzp.open();
     }
@@ -1990,6 +1999,10 @@
           !isPaid &&
           !isPlaced &&
           ["pending_payment", "initiated", "failed", "cancelled"].includes(status);
+        if (isPaid && hiddenCancelled.has(String(o.id))) {
+          hiddenCancelled.delete(String(o.id));
+          try { localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify([...hiddenCancelled])); } catch {}
+        }
         if (isUnpaidDraft && hiddenCancelled.has(String(o.id))) return false;
         return true;
       });
@@ -2783,26 +2796,70 @@
   })();
   let orderSyncTimer = null;
 
+async function recoverPendingRazorpayOrder() {
+  try {
+    const raw = localStorage.getItem("hb_pending_razorpay_order");
+    if (!raw || typeof sb === "undefined" || !currentUser) return false;
+    const draft = JSON.parse(raw);
+    const orderId = draft?.orderId;
+    const refOrderId = draft?.refOrderId;
+    if (!orderId && !refOrderId) return false;
+
+    const { data, error } = await sb.from("orders")
+      .select("id, status, payment_status, razorpay_payment_id, customer_utr, order_placed")
+      .eq(orderId ? "id" : "order_code", orderId || refOrderId)
+      .maybeSingle();
+
+    if (error || !data) return false;
+
+    const payStatus = String(data.payment_status || "").toLowerCase();
+    const isPaid = Boolean(
+      data.razorpay_payment_id ||
+      data.customer_utr ||
+      ["paid", "razorpay_paid", "captured", "settled"].includes(payStatus)
+    );
+
+    if (isPaid) {
+      localStorage.removeItem("hb_pending_razorpay_order");
+      try {
+        const hidden = JSON.parse(localStorage.getItem("hb_hidden_cancelled_orders") || "[]");
+        if (Array.isArray(hidden)) {
+          const cleaned = hidden.map(String).filter((id) => id !== String(data.id));
+          localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify(cleaned));
+        }
+      } catch {}
+      try { cart = []; saveCart(); } catch {}
+      if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function startOrdersAutoSync() {
   if (orderSyncTimer) clearInterval(orderSyncTimer);
   orderSyncTimer = setInterval(async () => {
     if (document.hidden) return;
+    if (typeof currentUser !== "undefined" && !currentUser) return;
+    await recoverPendingRazorpayOrder();
     const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
     if (!el || el.classList.contains("hidden")) return;
-    if (typeof currentUser !== "undefined" && !currentUser) return;
-    const list = typeof myOrders !== "undefined" ? myOrders : [];
-    const hasPending = Array.isArray(list) && list.some((o) => o && o.status === "pending_payment");
+    const list = (typeof allOrders !== "undefined" && Array.isArray(allOrders)) ? allOrders : [];
+    const hasPending = list.some((o) => o && (o.status === "pending_payment" || o.payment_status === "initiated"));
     if (!hasPending) return;
-    if (typeof loadMyOrders === "function") await loadMyOrders();
     if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
-  }, 10000);
+  }, 8000);
 }
 
 window.addEventListener("pageshow", async () => {
   if (typeof paymentBusy !== "undefined") paymentBusy = false;
+  if (typeof currentUser !== "undefined" && currentUser) {
+    await recoverPendingRazorpayOrder();
+  }
   const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
   if (el && !el.classList.contains("hidden") && typeof currentUser !== "undefined" && currentUser) {
-    if (typeof loadMyOrders === "function") await loadMyOrders();
     if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
   }
 });
