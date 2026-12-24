@@ -1866,10 +1866,30 @@
 
     function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
       const m = $("payment-msg");
+      if (typeof window.hbTrackRazorpayOrder === "function") {
+  window.hbTrackRazorpayOrder(refOrderId || pendingOrderId || "", razorpayOrderId || "");
+}
       const rzp = new window.Razorpay({
         key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
         notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
         prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
+          config: {
+    display: {
+      blocks: {
+        all_methods: {
+          name: "EMI व अन्य ऑफ़र देखें",
+          instruments: [
+            { method: "emi" },
+            { method: "card" },
+            { method: "upi" },
+            { method: "netbanking" }
+          ]
+        }
+      },
+      sequence: ["block.all_methods"],
+      preferences: { show_default_blocks: false }
+    }
+  },
         handler: async function (response) {
           try {
             const payId = response.razorpay_payment_id || refOrderId;
@@ -2936,6 +2956,81 @@ document.addEventListener("DOMContentLoaded", () => {
   syncDistrictsFromDb();
 })();
 </script>
+<script id="hb-razorpay-recovery-sync-js">
+(function () {
+  const PENDING_TX_KEY = "hb_rzp_inflight_orders_v1";
+
+  function readInflight() {
+    try {
+      const list = JSON.parse(localStorage.getItem(PENDING_TX_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeInflight(list) {
+    try {
+      localStorage.setItem(PENDING_TX_KEY, JSON.stringify(list.slice(-30)));
+    } catch {}
+  }
+
+  window.hbTrackRazorpayOrder = function (orderId, razorpayOrderId) {
+    if (!orderId && !razorpayOrderId) return;
+    const list = readInflight().filter(
+      (x) => x.orderId !== String(orderId || "") && x.razorpayOrderId !== String(razorpayOrderId || "")
+    );
+    list.push({
+      orderId: String(orderId || ""),
+      razorpayOrderId: String(razorpayOrderId || ""),
+      createdAt: Date.now(),
+      checkAfter: Date.now() + 10 * 60 * 1000
+    });
+    writeInflight(list);
+  };
+
+  async function refreshOrdersAfterCrash() {
+    if (typeof loadMyOrders === "function") {
+      try { await loadMyOrders(); } catch {}
+    }
+    if (typeof renderCustomerOrders === "function") {
+      try { renderCustomerOrders(); } catch {}
+    }
+    if (typeof loadSellerOrders === "function") {
+      try { await loadSellerOrders(); } catch {}
+    }
+
+    if (typeof sb !== "undefined" && sb?.from) {
+      const list = readInflight();
+      if (!list.length) return;
+      const ids = list.map((x) => x.orderId).filter(Boolean);
+      if (!ids.length) return;
+      try {
+        const { data } = await sb
+          .from("orders")
+          .select("id, status, payment_status")
+          .in("id", ids);
+        if (Array.isArray(data)) {
+          const settled = new Set(
+            data
+              .filter((r) => ["paid", "failed", "refunded"].includes(String(r.payment_status || "")))
+              .map((r) => String(r.id))
+          );
+          writeInflight(list.filter((x) => !settled.has(x.orderId)));
+        }
+      } catch {}
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => setTimeout(refreshOrdersAfterCrash, 1200));
+  window.addEventListener("pageshow", refreshOrdersAfterCrash);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshOrdersAfterCrash();
+  });
+  setInterval(refreshOrdersAfterCrash, 60000);
+})();
+</script>
+
 
 </body>
 </html>
