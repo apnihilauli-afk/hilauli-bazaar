@@ -1772,7 +1772,18 @@
     $("cart-login-now-btn").onclick = () => $("login-modal").classList.remove("hidden");
     async function triggerEmailNotification(payload) { try { await sb.functions.invoke("send-order-otp", { body: payload }); } catch {} }
 
-    function unlockPaymentButton() { paymentBusy = false; if (paymentUnlockTimer) { clearTimeout(paymentUnlockTimer); paymentUnlockTimer = null; } const btn = $("pay-razorpay-btn"); if (btn) btn.disabled = false; }
+    function unlockPaymentButton() {
+  paymentBusy = false;
+  if (paymentUnlockTimer) {
+    clearTimeout(paymentUnlockTimer);
+    paymentUnlockTimer = null;
+  }
+  const btn = $("pay-razorpay-btn");
+  if (btn) {
+    btn.disabled = false;
+    btn.classList.remove("btn-locked");
+  }
+}
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && paymentBusy) setTimeout(() => { if (paymentBusy) unlockPaymentButton(); }, 1500); });
 
     async function resolveSellerIdForCartItem(item, prod, validSellerIds) {
