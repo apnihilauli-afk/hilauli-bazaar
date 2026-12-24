@@ -1866,30 +1866,10 @@
 
     function openRazorpayCheckout({ refOrderId, orderId = null, total, addr }) {
       const m = $("payment-msg");
-      if (typeof window.hbTrackRazorpayOrder === "function") {
-  window.hbTrackRazorpayOrder(refOrderId || pendingOrderId || "", razorpayOrderId || "");
-}
       const rzp = new window.Razorpay({
         key: RAZORPAY_KEY_ID, amount: Math.round(Number(total || 0) * 100), currency: "INR", name: ADMIN_PAYEE_NAME, description: `Order ${refOrderId}`,
         notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
         prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-          config: {
-    display: {
-      blocks: {
-        all_methods: {
-          name: "EMI व अन्य ऑफ़र देखें",
-          instruments: [
-            { method: "emi" },
-            { method: "card" },
-            { method: "upi" },
-            { method: "netbanking" }
-          ]
-        }
-      },
-      sequence: ["block.all_methods"],
-      preferences: { show_default_blocks: false }
-    }
-  },
         handler: async function (response) {
           try {
             const payId = response.razorpay_payment_id || refOrderId;
@@ -1972,17 +1952,7 @@
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allOrders = orders; allSellers = sellers;
-      const visibleOrders = (orders || []).filter((o) => {
-  const status = String(o.payment_status || o.status || "").toLowerCase();
-  const method = String(o.payment_method || "").toLowerCase();
-  const code = String(o.order_code || o.invoice_number || "");
-  const isRazorpayDraft =
-    (method === "razorpay" || code.startsWith("HB_RZP_")) &&
-    ["pending", "payment_pending", "cancelled", "canceled", "failed", "abandoned"].includes(status) &&
-    !o.razorpay_payment_id;
-  return !isRazorpayDraft;
-});
-      $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
+      $("my-orders-area").innerHTML = !allOrders.length ? "No orders." : allOrders.map((o) => {
         const meta = extractOrderMeta(o), isPendingPay = o.status === "pending_payment", confirmed = isOrderConfirmed(o), delivered = isOrderDelivered(o);
         const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered), stage = getOrderStageLabel(o);
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
@@ -2966,81 +2936,6 @@ document.addEventListener("DOMContentLoaded", () => {
   syncDistrictsFromDb();
 })();
 </script>
-<script id="hb-razorpay-recovery-sync-js">
-(function () {
-  const PENDING_TX_KEY = "hb_rzp_inflight_orders_v1";
-
-  function readInflight() {
-    try {
-      const list = JSON.parse(localStorage.getItem(PENDING_TX_KEY) || "[]");
-      return Array.isArray(list) ? list : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function writeInflight(list) {
-    try {
-      localStorage.setItem(PENDING_TX_KEY, JSON.stringify(list.slice(-30)));
-    } catch {}
-  }
-
-  window.hbTrackRazorpayOrder = function (orderId, razorpayOrderId) {
-    if (!orderId && !razorpayOrderId) return;
-    const list = readInflight().filter(
-      (x) => x.orderId !== String(orderId || "") && x.razorpayOrderId !== String(razorpayOrderId || "")
-    );
-    list.push({
-      orderId: String(orderId || ""),
-      razorpayOrderId: String(razorpayOrderId || ""),
-      createdAt: Date.now(),
-      checkAfter: Date.now() + 10 * 60 * 1000
-    });
-    writeInflight(list);
-  };
-
-  async function refreshOrdersAfterCrash() {
-    if (typeof loadMyOrders === "function") {
-      try { await loadMyOrders(); } catch {}
-    }
-    if (typeof renderCustomerOrders === "function") {
-      try { renderCustomerOrders(); } catch {}
-    }
-    if (typeof loadSellerOrders === "function") {
-      try { await loadSellerOrders(); } catch {}
-    }
-
-    if (typeof sb !== "undefined" && sb?.from) {
-      const list = readInflight();
-      if (!list.length) return;
-      const ids = list.map((x) => x.orderId).filter(Boolean);
-      if (!ids.length) return;
-      try {
-        const { data } = await sb
-          .from("orders")
-          .select("id, status, payment_status")
-          .in("id", ids);
-        if (Array.isArray(data)) {
-          const settled = new Set(
-            data
-              .filter((r) => ["paid", "failed", "refunded"].includes(String(r.payment_status || "")))
-              .map((r) => String(r.id))
-          );
-          writeInflight(list.filter((x) => !settled.has(x.orderId)));
-        }
-      } catch {}
-    }
-  }
-
-  window.addEventListener("DOMContentLoaded", () => setTimeout(refreshOrdersAfterCrash, 1200));
-  window.addEventListener("pageshow", refreshOrdersAfterCrash);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshOrdersAfterCrash();
-  });
-  setInterval(refreshOrdersAfterCrash, 60000);
-})();
-</script>
-
 
 </body>
 </html>
