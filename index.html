@@ -1889,7 +1889,6 @@
           description: `Order ${refOrderId}`,
           notes: { order_id: refOrderId, order_ref: refOrderId, customer_email: currentUser.email || "", pincode: addr.pincode || "", webhook_target: RAZORPAY_WEBHOOK_URL },
           prefill: { name: addr.name || "", contact: addr.phone || "", email: currentUser.email || "" },
-          },
           handler: async function (response) {
             try {
               const payId = response.razorpay_payment_id || refOrderId;
@@ -1899,7 +1898,6 @@
               m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
               await loadProducts(); showView("orders");
             } finally { unlockPaymentButton(); }
-          },
           modal: {
             ondismiss: function () {
               unlockPaymentButton();
