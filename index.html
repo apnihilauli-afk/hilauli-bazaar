@@ -1916,9 +1916,16 @@
       const refOrderId = "HB_RZP_" + Date.now();
       const pendingRes = await createPendingOrderRecord(refOrderId);
       if (pendingRes.error) { unlockPaymentButton(); m.classList.remove("hidden"); m.className = "msg err"; m.textContent = "Pending order सेव नहीं हो सका: " + pendingRes.error.message; return; }
+      localStorage.setItem("hb_pending_razorpay_order", JSON.stringify({
+  refOrderId,
+  orderId: pendingRes?.orderId || pendingRes?.id || null,
+  amount: total,
+  savedAt: Date.now()
+}));
       openRazorpayCheckout({ refOrderId, orderId: pendingRes.order?.id || null, total, addr });
-    };
 
+
+    };
     window.retryPendingOrderPayment = (orderId) => {
       const o = allOrders.find((x) => x.id === orderId);
       if (!o || !currentUser || typeof window.Razorpay !== "function") return alert("Razorpay SDK लोड नहीं हुआ।");
@@ -1935,6 +1942,12 @@
       };
       paymentBusy = true;
       if ($("pay-razorpay-btn")) $("pay-razorpay-btn").disabled = true;
+      localStorage.setItem("hb_pending_razorpay_order", JSON.stringify({
+  refOrderId: o.order_code || o.id,
+  orderId: o.id,
+  amount: o.total,
+  savedAt: Date.now()
+}));
       openRazorpayCheckout({ refOrderId: o.order_code || o.id, orderId: o.id, total: Number(o.total || o.amount || 0), addr });
     };
 
