@@ -1897,7 +1897,7 @@
               if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
               m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
               await loadProducts(); showView("orders");
-            } finally { unlockPaymentButton(); }
+            } finally { unlockPaymentButton(); }, 
           modal: {
             ondismiss: function () {
               unlockPaymentButton();
