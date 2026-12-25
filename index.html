@@ -753,6 +753,15 @@
       </div>
       <div id="admin-ledger-summary" class="kpis" style="margin-top:10px;"></div>
       <div id="admin-seller-folders" class="folder-list"></div>
+<div class="card" id="admin-return-box" style="margin-top:16px;">
+  <h4 style="margin:0 0 8px;">Admin Return Resolution (7-Day Policy)</h4>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    <input id="admin-ret-order-id" class="field" type="text" placeholder="Order ID / Invoice / Order Code डालें" style="max-width:280px;">
+    <button class="btn-amz btn-sm" type="button" onclick="adminOpenReturnByInput()">Open Return</button>
+    <button class="btn-sm" type="button" onclick="renderAdminReturnQueue()">Refresh Pending</button>
+  </div>
+  <div id="admin-return-queue"></div>
+</div>
 
       <h4 style="margin-top:22px;">4. अप्रूव्ड सेलर्स (Enable / Disable कंट्रोल)</h4>
       <div id="admin-stock-matrix-area"></div>
@@ -1962,6 +1971,181 @@
       }
       return true;
     }
+const RETURN_WINDOW_DAYS = 7;
+
+function getReturnInfo(o) {
+  const wf = loadWorkflowMap()[o.id] || {};
+  return {
+    status: o.return_status || wf.return_status || "none",
+    reason: o.return_reason || wf.return_reason || "",
+    comment: o.return_comment || wf.return_comment || "",
+    photos: Array.isArray(o.return_photos) ? o.return_photos : (Array.isArray(wf.return_photos) ? wf.return_photos : []),
+    requestedAt: o.return_requested_at || wf.return_requested_at || "",
+    decisionBy: o.return_decision_by || wf.return_decision_by || "",
+    decisionReason: o.return_decision_reason || wf.return_decision_reason || "",
+    decidedAt: o.return_decided_at || wf.return_decided_at || "",
+    deliveredAt: o.delivered_at || wf.delivered_at || o.updated_at || o.created_at || ""
+  };
+}
+
+function getReturnDaysLeft(o) {
+  if (!isOrderDelivered(o)) return 0;
+  const info = getReturnInfo(o);
+  const dTime = new Date(info.deliveredAt).getTime();
+  if (!dTime || isNaN(dTime)) return RETURN_WINDOW_DAYS;
+  const diffDays = (Date.now() - dTime) / (1000 * 60 * 60 * 24);
+  return Math.max(0, Math.ceil(RETURN_WINDOW_DAYS - diffDays));
+}
+
+function canCustomerRequestReturn(o) {
+  const info = getReturnInfo(o);
+  return isOrderDelivered(o) && info.status === "none" && getReturnDaysLeft(o) > 0;
+}
+
+function renderReturnStatusBadge(o) {
+  const r = getReturnInfo(o);
+  if (r.status === "requested") return `<span class="badge" style="background:#fef3c7;color:#92400e;">Return Requested</span>`;
+  if (r.status === "approved") return `<span class="badge" style="background:#dcfce7;color:#166534;">Return Accepted</span>`;
+  if (r.status === "rejected") return `<span class="badge" style="background:#fee2e2;color:#991b1b;">Return Rejected</span>`;
+  return "";
+}
+
+function renderReturnDetailsBox(o, role) {
+  const r = getReturnInfo(o);
+  if (r.status === "none") return "";
+  const photosHtml = (r.photos || []).map(src =>
+    `<a href="${escapeAttr(src)}" target="_blank"><img src="${escapeAttr(src)}" alt="return" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" /></a>`
+  ).join("");
+  const actionsHtml = (role === "seller" || role === "admin") && r.status === "requested"
+    ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+         <button type="button" class="btn-sm" style="background:#16a34a;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','approved','${role}')">Accept Return</button>
+         <button type="button" class="btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','rejected','${role}')">Reject Return</button>
+       </div>`
+    : "";
+  return `<div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <strong>रिटर्न विवरण</strong> ${renderReturnStatusBadge(o)}
+    </div>
+    <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}</div>
+    ${r.comment ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
+    ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
+    ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${r.status === "approved" ? "#dcfce7" : "#fee2e2"};color:${r.status === "approved" ? "#14532d" : "#7f1d1d"};"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
+    ${actionsHtml}
+  </div>`;
+}
+
+let pendingReturnPhotos = [];
+
+function openReturnRequestModal(orderId) {
+  const o = allOrders.find(x => x.id === orderId);
+  if (!o) return;
+  pendingReturnPhotos = [];
+  $("ret-req-order-id").value = orderId;
+  $("ret-req-reason").value = "";
+  $("ret-req-comment").value = "";
+  $("ret-req-photos").value = "";
+  $("ret-req-photo-preview").innerHTML = "";
+  $("ret-req-order-info").textContent = `Order: ${o.invoice_number || o.order_code || o.id.slice(0, 8)} • ₹${fmtMoney(o.total)} • ${getReturnDaysLeft(o)} दिन शेष`;
+  $("return-request-modal").style.display = "flex";
+}
+
+function closeReturnRequestModal() {
+  $("return-request-modal").style.display = "none";
+}
+
+document.addEventListener("change", (e) => {
+  if (e.target && e.target.id === "ret-req-photos") {
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    pendingReturnPhotos = [];
+    const preview = $("ret-req-photo-preview");
+    preview.innerHTML = "";
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingReturnPhotos.push(reader.result);
+        const img = document.createElement("img");
+        img.src = reader.result;
+        img.style = "width:54px;height:54px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;";
+        preview.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+});
+
+async function submitReturnRequest() {
+  const orderId = $("ret-req-order-id").value;
+  const reason = $("ret-req-reason").value.trim();
+  const comment = $("ret-req-comment").value.trim();
+  if (!reason) { alert("कृपया रिटर्न का कारण चुनें।"); return; }
+
+  const patch = {
+    return_status: "requested",
+    return_reason: reason,
+    return_comment: comment,
+    return_photos: pendingReturnPhotos,
+    return_requested_at: new Date().toISOString(),
+    return_decision_by: "",
+    return_decision_reason: ""
+  };
+  saveWorkflowMeta(orderId, patch);
+  try {
+    if (typeof supabase !== "undefined") {
+      await supabase.from("orders").update(patch).eq("id", orderId);
+    }
+  } catch (err) { console.warn("Supabase return update skipped:", err); }
+
+  closeReturnRequestModal();
+  alert("आपकी रिटर्न रिक्वेस्ट भेज दी गई है।");
+  renderCustomerOrders();
+}
+
+function openReturnDecisionModal(orderId, action, role) {
+  const o = allOrders.find(x => x.id === orderId);
+  if (!o) return;
+  const r = getReturnInfo(o);
+  $("ret-dec-order-id").value = orderId;
+  $("ret-dec-action").value = action;
+  $("ret-dec-role").value = role;
+  $("ret-dec-reason").value = "";
+  $("ret-dec-title").textContent = action === "approved" ? "रिटर्न एक्सेप्ट करें" : "रिटर्न रिजेक्ट करें";
+  $("ret-dec-reason-label").textContent = action === "approved" ? "एक्सेप्ट करने की टिप्पणी (जैसे: पिकअप समय) *" : "रिजेक्ट करने का कारण *";
+  $("ret-dec-submit-btn").textContent = action === "approved" ? "Accept Return" : "Reject Return";
+  $("ret-dec-submit-btn").style.background = action === "approved" ? "#16a34a" : "#dc2626";
+  $("ret-dec-submit-btn").style.color = "#fff";
+  $("ret-dec-summary").innerHTML = `<strong>Order:</strong> ${escapeHtml(o.invoice_number || o.id.slice(0, 8))}<br><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}`;
+  $("return-decision-modal").style.display = "flex";
+}
+
+function closeReturnDecisionModal() {
+  $("return-decision-modal").style.display = "none";
+}
+
+async function submitReturnDecision() {
+  const orderId = $("ret-dec-order-id").value;
+  const action = $("ret-dec-action").value;
+  const role = $("ret-dec-role").value;
+  const decisionReason = $("ret-dec-reason").value.trim();
+  if (!decisionReason) { alert("कृपया कारण / टिप्पणी लिखें।"); return; }
+
+  const patch = {
+    return_status: action,
+    return_decision_by: role === "admin" ? "Admin" : "Seller",
+    return_decision_reason: decisionReason,
+    return_decided_at: new Date().toISOString()
+  };
+  saveWorkflowMeta(orderId, patch);
+  try {
+    if (typeof supabase !== "undefined") {
+      await supabase.from("orders").update(patch).eq("id", orderId);
+    }
+  } catch (err) { console.warn("Supabase return decision skipped:", err); }
+
+  closeReturnDecisionModal();
+  alert(action === "approved" ? "रिटर्न रिक्वेस्ट एक्सेप्ट कर ली गई है।" : "रिटर्न रिक्वेस्ट रिजेक्ट कर दी गई है।");
+  if (role === "admin" && typeof loadAdmin === "function") loadAdmin();
+  else if (typeof renderSellerDashboard === "function") renderSellerDashboard();
+}
 
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
@@ -1973,7 +2157,7 @@
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
         const stageBg = isPendingPay ? "#fef3c7" : delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#e2e8f0";
         const stageColor = isPendingPay ? "#78350f" : delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f1111";
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${renderCustomerReturnControl(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div></div>`;
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${canCustomerRequestReturn(o) ? `<button class="btn-sm" type="button" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openReturnRequestModal('${escapeAttr(o.id)}')">Return (${getReturnDaysLeft(o)}d left)</button>` : renderReturnStatusBadge(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${renderReturnDetailsBox(o, "customer")}</div>`;
       }).join("");
     }
 
@@ -2157,6 +2341,7 @@
             <button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>
             ${confirmed && hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}
           </div>
+          ${renderReturnDetailsBox(o, "seller")}
         </div>`;
       }).join("");
       newOrders.forEach((o) => { const sel = $("sdb-" + o.id); if (sel && o.assigned_delivery_email) sel.value = o.assigned_delivery_email; });
@@ -2321,6 +2506,7 @@
       }
       if (!$("admin-categories-page").classList.contains("hidden")) renderAdminCategories();
       renderAdminLedgerAndFolders(); renderAdminApprovedSellers();
+      if (typeof renderAdminReturnQueue === "function") renderAdminReturnQueue();
     }
 
     $("go-home").onclick = redirectToRoleHome; $("cart-continue-bottom-btn").onclick = redirectToRoleHome;
@@ -2949,6 +3135,63 @@ document.addEventListener("DOMContentLoaded", () => {
   syncDistrictsFromDb();
 })();
 </script>
+<!-- Customer: 7-Day Return Request Modal -->
+<div id="return-request-modal" style="display:none;position:fixed;inset:0;background:rgba(15,17,17,.6);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow-y:auto;margin:0;padding:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:17px;">रिटर्न रिक्वेस्ट करें (7 दिन की नीति)</h3>
+      <button type="button" class="btn-sm" onclick="closeReturnRequestModal()">✕</button>
+    </div>
+    <p id="ret-req-order-info" style="font-size:12.5px;color:#475569;margin-top:0;"></p>
+    <input type="hidden" id="ret-req-order-id" />
+
+    <label style="display:block;font-size:13px;font-weight:600;margin:10px 0 4px;">रिटर्न का कारण चुनें *</label>
+    <select id="ret-req-reason" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
+      <option value="">-- कारण चुनें --</option>
+      <option value="Damaged / Broken Product">प्रोडक्ट टूटा या खराब है (Damaged)</option>
+      <option value="Wrong Product Delivered">गलत प्रोडक्ट डिलीवर हुआ (Wrong Item)</option>
+      <option value="Defective / Not Working">काम नहीं कर रहा है (Defective)</option>
+      <option value="Missing Parts / Accessories">पार्ट्स या एक्सेसरीज कम हैं (Missing Parts)</option>
+      <option value="Size / Quality Issue">साइज़ या क्वालिटी ठीक नहीं है</option>
+      <option value="Other">अन्य कारण</option>
+    </select>
+
+    <label style="display:block;font-size:13px;font-weight:600;margin:10px 0 4px;">प्रोडक्ट की फोटो अपलोड करें (अधिकतम 4 फोटो)</label>
+    <input id="ret-req-photos" type="file" accept="image/*" multiple style="width:100%;font-size:12.5px;" />
+    <div id="ret-req-photo-preview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+
+    <label style="display:block;font-size:13px;font-weight:600;margin:10px 0 4px;">अतिरिक्त जानकारी / रिटर्न डिटेल्स</label>
+    <textarea id="ret-req-comment" rows="3" placeholder="समस्या के बारे में विस्तार से लिखें..." style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button type="button" class="btn-sm" onclick="closeReturnRequestModal()">रद्द करें</button>
+      <button type="button" class="btn-amz btn-sm" onclick="submitReturnRequest()">रिटर्न रिक्वेस्ट भेजें</button>
+    </div>
+  </div>
+</div>
+
+<!-- Seller / Admin: Accept or Reject Return Modal -->
+<div id="return-decision-modal" style="display:none;position:fixed;inset:0;background:rgba(15,17,17,.6);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="max-width:460px;width:100%;margin:0;padding:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="ret-dec-title" style="margin:0;font-size:17px;">रिटर्न रिक्वेस्ट पर निर्णय</h3>
+      <button type="button" class="btn-sm" onclick="closeReturnDecisionModal()">✕</button>
+    </div>
+    <input type="hidden" id="ret-dec-order-id" />
+    <input type="hidden" id="ret-dec-action" />
+    <input type="hidden" id="ret-dec-role" />
+
+    <div id="ret-dec-summary" style="font-size:12.5px;background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:10px;"></div>
+
+    <label id="ret-dec-reason-label" style="display:block;font-size:13px;font-weight:600;margin:8px 0 4px;">कारण / टिप्पणी *</label>
+    <textarea id="ret-dec-reason" rows="3" placeholder="एक्सेप्ट या रिजेक्ट करने का कारण लिखें..." style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button type="button" class="btn-sm" onclick="closeReturnDecisionModal()">बंद करें</button>
+      <button id="ret-dec-submit-btn" type="button" class="btn-amz btn-sm" onclick="submitReturnDecision()">सबमिट करें</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
