@@ -1876,7 +1876,6 @@
             const res = await finalizeOrderRecord({ refOrderId, orderId, paymentRef: payId });
             m.classList.remove("hidden");
             if (res.error) { m.className = "msg err"; m.textContent = res.error.message; return; }
-            try { localStorage.removeItem("hb_pending_razorpay_order"); } catch {}
             m.className = "msg ok"; m.textContent = `Razorpay Payment Paid (${payId})! Invoice: ${res.inv} — ऑर्डर Ordered हो गया है; सेलर कन्फ़र्म करने के बाद ट्रैकिंग दिखेगी।`;
             await loadProducts(); showView("orders");
           } finally { unlockPaymentButton(); }
@@ -1884,34 +1883,14 @@
         modal: {
           ondismiss: function () {
             unlockPaymentButton();
-            try { localStorage.removeItem("hb_pending_razorpay_order"); } catch {}
-            if (orderId) {
-              try {
-                const hidden = JSON.parse(localStorage.getItem("hb_hidden_cancelled_orders") || "[]");
-                const list = Array.isArray(hidden) ? hidden.map(String) : [];
-                if (!list.includes(String(orderId))) {
-                  list.push(String(orderId));
-                  localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify(list));
-                }
-              } catch {}
-            }
             m.classList.remove("hidden"); m.className = "msg err";
-            m.textContent = "पेमेंट विंडो बंद हो गई। कैंसिल किया गया ड्राफ्ट 'मेरे ऑर्डर्स' में नहीं दिखेगा।";
+            m.textContent = "पेमेंट रद्द कर दिया गया। यह अधूरा अटेम्प्ट 'मेरे ऑर्डर्स' में नहीं दिखेगा।";
           }
         }
       });
       rzp.on("payment.failed", async function (resp) {
         unlockPaymentButton();
-        try { localStorage.removeItem("hb_pending_razorpay_order"); } catch {}
         if (orderId) {
-          try {
-            const hidden = JSON.parse(localStorage.getItem("hb_hidden_cancelled_orders") || "[]");
-            const list = Array.isArray(hidden) ? hidden.map(String) : [];
-            if (!list.includes(String(orderId))) {
-              list.push(String(orderId));
-              localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify(list));
-            }
-          } catch {}
           try {
             await sb.from("orders")
               .update({ payment_status: "failed" })
@@ -1920,16 +1899,8 @@
           } catch {}
         }
         m.classList.remove("hidden"); m.className = "msg err";
-        m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again");
+        m.textContent = "Razorpay Payment Failed: " + (resp?.error?.description || "Try again") + " — कृपया दोबारा कोशिश करें।";
       });
-      try {
-        localStorage.setItem("hb_pending_razorpay_order", JSON.stringify({
-          orderId: orderId || null,
-          refOrderId: refOrderId || null,
-          total: Number(total || 0),
-          ts: Date.now()
-        }));
-      } catch {}
       paymentUnlockTimer = setTimeout(unlockPaymentButton, 90000);
       rzp.open();
     }
@@ -1978,35 +1949,25 @@
     const isOrderConfirmed = (o) => Boolean(o.seller_confirmed || o.delivery_accepted_by_boy || isOrderPlaced(o) || ["confirmed", "shipped", "placed", "out_for_delivery", "delivered"].includes(o.status));
     const getOrderStageLabel = (o) => o.status === "pending_payment" ? "Payment Pending" : isOrderDelivered(o) ? "Delivered" : isOrderPlaced(o) ? (["admin_delivery", "custom_delivery"].includes(getOrderDeliveryMode(o)) ? "Out for Delivery" : "Placed") : isOrderConfirmed(o) ? "Confirmed" : "Ordered";
 
+    function isVisibleInMyOrders(o) {
+      const st = String(o?.status || "").toLowerCase();
+      const ps = String(o?.payment_status || "").toLowerCase();
+      const isPaid = Boolean(
+        o?.razorpay_payment_id ||
+        o?.customer_utr ||
+        ["paid", "razorpay_paid", "captured", "settled"].includes(ps)
+      );
+      if (["pending_payment", "payment_failed", "cancelled", "failed"].includes(st) && !isPaid) {
+        return false;
+      }
+      return true;
+    }
+
     async function renderCustomerOrders() {
       const [orders, sellers] = await Promise.all([safeSelect("orders", (q) => q.eq("customer_id", currentUser.id).order("created_at", { ascending: false })), safeSelect("seller_profiles")]);
       allOrders = orders; allSellers = sellers;
-      let hiddenCancelled = new Set();
-      try {
-        const rawHidden = JSON.parse(localStorage.getItem("hb_hidden_cancelled_orders") || "[]");
-        if (Array.isArray(rawHidden)) hiddenCancelled = new Set(rawHidden.map(String));
-      } catch {}
-      const ordersToShow = (allOrders || []).filter((o) => {
-        const status = String(o.status || "").toLowerCase();
-        const payStatus = String(o.payment_status || "").toLowerCase();
-        const isPaid = Boolean(
-          o.razorpay_payment_id ||
-          o.customer_utr ||
-          ["paid", "razorpay_paid", "captured", "settled"].includes(payStatus)
-        );
-        const isPlaced = isOrderPlaced(o);
-        const isUnpaidDraft =
-          !isPaid &&
-          !isPlaced &&
-          ["pending_payment", "initiated", "failed", "cancelled"].includes(status);
-        if (isPaid && hiddenCancelled.has(String(o.id))) {
-          hiddenCancelled.delete(String(o.id));
-          try { localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify([...hiddenCancelled])); } catch {}
-        }
-        if (isUnpaidDraft && hiddenCancelled.has(String(o.id))) return false;
-        return true;
-      });
-      $("my-orders-area").innerHTML = !ordersToShow.length ? "No orders." : ordersToShow.map((o) => {
+      const visibleOrders = allOrders.filter(isVisibleInMyOrders);
+      $("my-orders-area").innerHTML = !visibleOrders.length ? "No orders." : visibleOrders.map((o) => {
         const meta = extractOrderMeta(o), isPendingPay = o.status === "pending_payment", confirmed = isOrderConfirmed(o), delivered = isOrderDelivered(o);
         const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered), stage = getOrderStageLabel(o);
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
@@ -2796,68 +2757,22 @@
   })();
   let orderSyncTimer = null;
 
-async function recoverPendingRazorpayOrder() {
-  try {
-    const raw = localStorage.getItem("hb_pending_razorpay_order");
-    if (!raw || typeof sb === "undefined" || !currentUser) return false;
-    const draft = JSON.parse(raw);
-    const orderId = draft?.orderId;
-    const refOrderId = draft?.refOrderId;
-    if (!orderId && !refOrderId) return false;
-
-    const { data, error } = await sb.from("orders")
-      .select("id, status, payment_status, razorpay_payment_id, customer_utr, order_placed")
-      .eq(orderId ? "id" : "order_code", orderId || refOrderId)
-      .maybeSingle();
-
-    if (error || !data) return false;
-
-    const payStatus = String(data.payment_status || "").toLowerCase();
-    const isPaid = Boolean(
-      data.razorpay_payment_id ||
-      data.customer_utr ||
-      ["paid", "razorpay_paid", "captured", "settled"].includes(payStatus)
-    );
-
-    if (isPaid) {
-      localStorage.removeItem("hb_pending_razorpay_order");
-      try {
-        const hidden = JSON.parse(localStorage.getItem("hb_hidden_cancelled_orders") || "[]");
-        if (Array.isArray(hidden)) {
-          const cleaned = hidden.map(String).filter((id) => id !== String(data.id));
-          localStorage.setItem("hb_hidden_cancelled_orders", JSON.stringify(cleaned));
-        }
-      } catch {}
-      try { cart = []; saveCart(); } catch {}
-      if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
 function startOrdersAutoSync() {
   if (orderSyncTimer) clearInterval(orderSyncTimer);
   orderSyncTimer = setInterval(async () => {
     if (document.hidden) return;
-    if (typeof currentUser !== "undefined" && !currentUser) return;
-    await recoverPendingRazorpayOrder();
     const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
     if (!el || el.classList.contains("hidden")) return;
-    const list = (typeof allOrders !== "undefined" && Array.isArray(allOrders)) ? allOrders : [];
-    const hasPending = list.some((o) => o && (o.status === "pending_payment" || o.payment_status === "initiated"));
+    if (typeof currentUser !== "undefined" && !currentUser) return;
+    const list = typeof allOrders !== "undefined" ? allOrders : [];
+    const hasPending = Array.isArray(list) && list.some((o) => o && o.status === "pending_payment");
     if (!hasPending) return;
     if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
-  }, 8000);
+  }, 10000);
 }
 
 window.addEventListener("pageshow", async () => {
   if (typeof paymentBusy !== "undefined") paymentBusy = false;
-  if (typeof currentUser !== "undefined" && currentUser) {
-    await recoverPendingRazorpayOrder();
-  }
   const el = typeof $ === "function" ? $("view-orders") : document.getElementById("view-orders");
   if (el && !el.classList.contains("hidden") && typeof currentUser !== "undefined" && currentUser) {
     if (typeof renderCustomerOrders === "function") await renderCustomerOrders();
