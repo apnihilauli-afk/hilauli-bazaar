@@ -2090,10 +2090,39 @@ async function submitReturnRequest() {
   };
   saveWorkflowMeta(orderId, patch);
   try {
-    if (typeof supabase !== "undefined") {
-      await supabase.from("orders").update(patch).eq("id", orderId);
+  const client = (typeof sb !== "undefined" && sb)
+    ? sb
+    : ((typeof supabase !== "undefined" && supabase && supabase.from) ? supabase : null);
+
+  if (client) {
+    const dbPatch = {
+      return_status: "requested",
+      return_reason: reason,
+      return_comment: comment,
+      return_photos: pendingReturnPhotos,
+      return_requested_at: patch.return_requested_at,
+      return_decision_by: "",
+      return_decision_reason: ""
+    };
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(orderId || ""));
+    let q = client.from("orders").update(dbPatch);
+    q = isUuid ? q.eq("id", orderId) : q.eq("order_code", orderId);
+
+    const { data, error } = await q.select("id, order_code, return_status");
+    if (error) {
+      console.error("Return DB update error:", error);
+      alert("रिटर्न DB में सेव नहीं हो पाया: " + error.message);
+    } else if (!data || data.length === 0) {
+      console.warn("Return DB update matched 0 rows for:", orderId);
+      alert("चेतावनी: DB में यह ऑर्डर मैच नहीं हुआ (" + orderId + ")");
     }
-  } catch (err) { console.warn("Supabase return update skipped:", err); }
+  }
+} catch (err) {
+  console.error("Supabase return update exception:", err);
+  alert("रिटर्न DB अपडेट में एरर: " + (err?.message || err));
+}
+
 
   closeReturnRequestModal();
   alert("आपकी रिटर्न रिक्वेस्ट भेज दी गई है।");
