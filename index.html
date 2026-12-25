@@ -1400,6 +1400,8 @@
   if (typeof showView === "function") showView("seller");
   document.querySelectorAll('[id^="stab-"]').forEach((el) => el.classList.add("hidden"));
   document.getElementById("stab-returns")?.classList.remove("hidden");
+  const rt = document.getElementById("stab-returns");
+if (rt) { rt.classList.remove("hidden"); rt.style.display = "block"; }
   document.querySelectorAll(".tab-btn[data-stab]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-stab") === "returns");
   });
@@ -1407,7 +1409,7 @@
 };
 
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest?.(".tab-btn[data-stab='returns']");
+  const btn = e.target.closest?.('[data-stab="returns"], [data-tab="returns"], #seller-tab-returns');
   if (!btn) return;
   e.preventDefault();
   window.openSellerReturnsTab();
@@ -2495,12 +2497,7 @@ window.renderSellerReturns = (orders) => {
     const st = window.getNormReturnStatus(o);
     const idAttr = escapeAttr(o.id);
     const retBox = typeof renderReturnDetailsBox === "function" ? renderReturnDetailsBox(o, "seller") : "";
-    const actions = st === "requested"
-      ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-           <button type="button" onclick="openReturnActionModal('${idAttr}','approve')">Approve</button>
-           <button type="button" onclick="openReturnActionModal('${idAttr}','reject')">Reject</button>
-         </div>`
-      : "";
+    
 
     return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -2508,7 +2505,7 @@ window.renderSellerReturns = (orders) => {
         ${window.getReturnBadgeHtml(o)}
       </div>
       ${retBox}
-      ${actions}
+   
     </div>`;
   }).join("");
 };
