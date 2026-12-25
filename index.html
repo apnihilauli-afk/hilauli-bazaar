@@ -609,7 +609,8 @@
         <button class="tab-btn" data-stab="tracking" type="button" data-i18n="tab_tracking">ट्रैकिंग</button>
         <button class="tab-btn" data-stab="products" type="button" data-i18n="tab_prods">मेरे प्रोडक्ट्स</button>
         <button class="tab-btn" data-stab="add" type="button" data-i18n="tab_add">नई लिस्टिंग</button>
-      </div>
+     <button class="tab-btn" data-stab="returns" type="button">Returns <span id="seller-returns-badge" style="display:none;margin-left:6px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;">0</span></button>
+ </div>
 
       <div id="stab-dashboard">
         <div class="kpis">
@@ -659,6 +660,14 @@
         <div id="seller-tracking-orders"></div>
         <div id="seller-tracking-invoice-box" class="card hidden" style="margin-top:12px;"></div>
       </div>
+      
+<div id="stab-returns" class="hidden" style="margin-top:12px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <h3 style="margin:0;font-size:16px;">Return Requests</h3>
+    <span id="seller-returns-summary-badge" style="background:#eef2ff;color:#3730a3;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Pending: 0 • Total: 0</span>
+  </div>
+  <div id="seller-returns-orders"></div>
+</div>
 
       <div id="stab-products" class="hidden"></div>
 
@@ -1387,6 +1396,23 @@
     };
     window.openAdminPayoutsFromDrawer = () => { setPolicyDrawer(false); setAdminDeliveryModePage(false); setAdminCategoriesPage(false); showView("admin"); $("admin-payout-section")?.scrollIntoView({ behavior: "smooth" }); };
     window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
+    window.openSellerReturnsTab = () => {
+  if (typeof showView === "function") showView("seller");
+  document.querySelectorAll('[id^="stab-"]').forEach((el) => el.classList.add("hidden"));
+  document.getElementById("stab-returns")?.classList.remove("hidden");
+  document.querySelectorAll(".tab-btn[data-stab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-stab") === "returns");
+  });
+  if (typeof renderSellerReturns === "function") renderSellerReturns();
+};
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.(".tab-btn[data-stab='returns']");
+  if (!btn) return;
+  e.preventDefault();
+  window.openSellerReturnsTab();
+});
+
 
     function setAdminDeliveryModePage(open) { $("admin-dm-backdrop")?.classList.toggle("hidden", !open); $("admin-delivery-mode-page")?.classList.toggle("hidden", !open); }
     window.openAdminDeliveryModePage = async () => {
@@ -2400,6 +2426,77 @@ const retActions = retStatus === "requested"
    return `<tr><td>${escapeHtml(fmtDate(o.created_at))}</td><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(getOrderModelSummary(o))}</td><td><span class="utr-pill">${escapeHtml(o.tracking_id || "-")}</span></td><td><strong>₹${fmtMoney(o.total)}</strong></td><td>${escapeHtml(modeText)}</td><td>${liveBadge}${retBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;">${actionBtn}${retActions}<button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-tracking-invoice-box', true)">Bill</button></td></tr>`;
       }).join("") + `</tbody></table>`;
     }
+window.getNormReturnStatus = (o) => String(o?.return_status || "").trim().toLowerCase();
+
+window.getReturnBadgeHtml = (o) => {
+  const st = window.getNormReturnStatus(o);
+  if (!st || st === "none") return "";
+  if (st === "requested") return '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;">Requested</span>';
+  if (st === "approved") return '<span style="background:#dcfce7;color:#166534;border:1px solid #22c55e;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;">Approved</span>';
+  if (st === "rejected") return '<span style="background:#fee2e2;color:#991b1b;border:1px solid #ef4444;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;">Rejected</span>';
+  return `<span style="background:#e5e7eb;color:#111827;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;">${escapeHtml(st)}</span>`;
+};
+
+window.updateSellerReturnsBadge = (orders = []) => {
+  const list = Array.isArray(orders) ? orders : [];
+  const retOrders = list.filter((o) => {
+    const st = window.getNormReturnStatus(o);
+    return st && st !== "none";
+  });
+  const pending = retOrders.filter((o) => window.getNormReturnStatus(o) === "requested").length;
+
+  const badge = document.getElementById("seller-returns-badge");
+  if (badge) {
+    badge.textContent = String(pending || retOrders.length || 0);
+    badge.style.display = retOrders.length ? "inline-block" : "none";
+  }
+
+  const summary = document.getElementById("seller-returns-summary-badge");
+  if (summary) {
+    summary.textContent = `Pending: ${pending} • Total: ${retOrders.length}`;
+  }
+};
+
+window.renderSellerReturns = (orders = window.myOrders || myOrders || []) => {
+  const box = document.getElementById("seller-returns-orders");
+  if (!box) return;
+
+  const list = Array.isArray(orders) ? orders : [];
+  const retOrders = list.filter((o) => {
+    const st = window.getNormReturnStatus(o);
+    return st && st !== "none";
+  });
+
+  window.updateSellerReturnsBadge(list);
+
+  if (!retOrders.length) {
+    box.innerHTML = '<div class="msg">कोई Return request नहीं है।</div>';
+    return;
+  }
+
+  box.innerHTML = retOrders.map((o) => {
+    const st = window.getNormReturnStatus(o);
+    const idAttr = escapeAttr(o.id);
+    const retBox = typeof renderReturnDetailsBox === "function" ? renderReturnDetailsBox(o, "seller") : "";
+    const actions = st === "requested"
+      ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+           <button type="button" onclick="openReturnActionModal('${idAttr}','approve')">Approve</button>
+           <button type="button" onclick="openReturnActionModal('${idAttr}','reject')">Reject</button>
+         </div>`
+      : "";
+
+    return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>Order #${escapeHtml(o.order_no || o.id || "-")}</strong>
+        ${window.getReturnBadgeHtml(o)}
+      </div>
+      ${retBox}
+      ${actions}
+    </div>`;
+  }).join("");
+};
+
+if (typeof updateSellerReturnsBadge === "function") updateSellerReturnsBadge(myOrders);
 
     window.saveOrderSerialOnly = async (orderId, idx) => {
       const o = allOrders.find((x) => x.id === orderId); if (!o) return;
