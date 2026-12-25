@@ -2458,17 +2458,29 @@ window.updateSellerReturnsBadge = (orders = []) => {
   }
 };
 
-window.renderSellerReturns = (orders = window.myOrders || allOrders || []) => {
+window.renderSellerReturns = (orders) => {
   const box = document.getElementById("seller-returns-orders");
   if (!box) return;
 
-  const list = Array.isArray(orders) ? orders : [];
-  const retOrders = list.filter((o) => {
-    const st = window.getNormReturnStatus(o);
-    return st && st !== "none";
+  const baseList =
+    Array.isArray(orders) && orders.length
+      ? orders
+      : Array.isArray(window.myOrders) && window.myOrders.length
+        ? window.myOrders
+        : Array.isArray(allOrders)
+          ? (typeof isOrderForCurrentSeller === "function" ? allOrders.filter(isOrderForCurrentSeller) : allOrders)
+          : [];
+
+  const retOrders = baseList.filter((o) => {
+    const st = typeof window.getNormReturnStatus === "function"
+      ? window.getNormReturnStatus(o)
+      : String(o?.return_status || "").trim().toLowerCase();
+    return st && st !== "none" && st !== "";
   });
 
-  window.updateSellerReturnsBadge(list);
+  if (typeof window.updateSellerReturnsBadge === "function") {
+    window.updateSellerReturnsBadge(baseList);
+  }
 
   if (!retOrders.length) {
     box.innerHTML = '<div class="msg">कोई Return request नहीं है।</div>';
