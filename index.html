@@ -2457,7 +2457,7 @@ window.updateSellerReturnsBadge = (orders = []) => {
   }
 };
 
-window.renderSellerReturns = (orders = window.myOrders || myOrders || []) => {
+window.renderSellerReturns = (orders = window.myOrders || allOrders || []) => {
   const box = document.getElementById("seller-returns-orders");
   if (!box) return;
 
@@ -2496,7 +2496,7 @@ window.renderSellerReturns = (orders = window.myOrders || myOrders || []) => {
   }).join("");
 };
 
-if (typeof updateSellerReturnsBadge === "function") updateSellerReturnsBadge(myOrders);
+if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerReturnsBadge(typeof allOrders !== "undefined" ? allOrders : []);
 
     window.saveOrderSerialOnly = async (orderId, idx) => {
       const o = allOrders.find((x) => x.id === orderId); if (!o) return;
