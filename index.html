@@ -375,134 +375,143 @@
   .dist-slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
   .dist-switch input:checked + .dist-slider { background: var(--ok); }
   .dist-switch input:checked + .dist-slider::before { transform: translateX(20px); }
-/* Amazon-Style Header: Icon-Only Search on Mobile + Compact Pincode with Apply */
+/* Clean Amazon-Style Header: Icon-Only Search + Compact Pincode (No White Bar) */
+.site-header,
+.header-top {
+  background: #131921 !important;
+  overflow: visible !important;
+}
+
+#buyer-pincode-bar {
+  background: linear-gradient(90deg, #1b2531 0%, #232f3e 100%) !important;
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+  gap: 6px !important;
+}
+
+.pin-pill {
+  height: 24px !important;
+  padding: 0 3px 0 7px !important;
+  gap: 4px !important;
+  background: #111820 !important;
+  border: 1px solid #3c4a5c !important;
+  border-radius: 999px !important;
+}
+
+.pin-pill input {
+  width: 58px !important;
+  min-width: 54px !important;
+  height: 18px !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.2px !important;
+}
+
+.pin-pill-btn {
+  height: 18px !important;
+  padding: 0 8px !important;
+  font-size: 10px !important;
+  background: #ffd814 !important;
+  color: #0f1111 !important;
+  border-radius: 999px !important;
+}
+
+.pin-pill-clear {
+  height: 18px !important;
+  padding: 0 4px !important;
+  font-size: 11px !important;
+}
+
+/* Mobile: Hide white search bar completely, show ONLY clean search icon */
 @media (max-width: 768px) {
   .header-top {
-    display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    gap: 6px;
-    background: #131921;
-    padding: 6px 8px;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
   }
 
-  #buyer-pincode-bar {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 3px 5px;
-    gap: 4px;
-    background: #232f3e;
-    border-radius: 6px;
+  #search-wrap.header-search:not(.search-open) {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
   }
 
-  .pin-pill {
-    width: 100%;
-    max-width: 100%;
-    height: 26px !important;
-    padding: 0 3px 0 6px !important;
-    gap: 3px !important;
-    background: #0f1722;
-    border: 1px solid #3b4a5e;
+  #search-wrap.header-search:not(.search-open) input,
+  #search-wrap.header-search:not(.search-open) #search-input,
+  #search-wrap.header-search:not(.search-open) .search-clear,
+  #search-wrap.header-search:not(.search-open) .search-suggestions {
+    display: none !important;
+    width: 0 !important;
   }
 
-  .pin-pill-label {
-    font-size: 9.5px !important;
-    color: #febd69 !important;
-  }
-
-  .pin-pill input {
-    flex: 1 1 48px;
-    width: 52px !important;
-    min-width: 46px !important;
-    height: 20px !important;
-    padding: 0 2px !important;
-    font-size: 10.5px !important;
-    letter-spacing: 0.1px !important;
-  }
-
-  .pin-pill-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    height: 20px !important;
-    padding: 0 7px !important;
-    font-size: 9.5px !important;
+  #search-wrap.header-search:not(.search-open) .search-go,
+  #search-wrap.header-search:not(.search-open) button {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
     background: #febd69 !important;
-    color: #0f1111 !important;
-  }
-
-  .pin-pill-clear {
+    color: #111111 !important;
     display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    height: 20px !important;
-    padding: 0 3px !important;
-    font-size: 11px !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
-  /* Amazon-style circular/rounded search icon button by default */
-  #search-wrap.header-search {
-    position: relative;
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
-  }
-
-  #search-wrap.header-search #search-input {
-    display: none;
-  }
-
-  #search-wrap.header-search .search-go {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: #febd69;
-    color: #111111;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  }
-
-  /* Tap search icon -> Amazon-style expanded search bar */
+  /* Expanded ONLY after tap */
   #search-wrap.header-search.search-open {
-    position: fixed;
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    z-index: 9999;
-    width: auto;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    background: #ffffff;
-    border: 2px solid #febd69;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    position: fixed !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    z-index: 99999 !important;
+    height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    border: 2px solid #febd69 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4) !important;
+    overflow: hidden !important;
   }
 
   #search-wrap.header-search.search-open #search-input {
-    display: block;
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 36px;
-    padding: 0 10px;
-    border: none;
-    outline: none;
-    background: #ffffff;
-    color: #0f1111;
-    font-size: 13px;
+    display: block !important;
+    flex: 1 1 auto !important;
+    height: 34px !important;
+    padding: 0 10px !important;
+    border: none !important;
+    outline: none !important;
+    background: #ffffff !important;
+    color: #0f1111 !important;
+    font-size: 13px !important;
   }
 
   #search-wrap.header-search.search-open .search-go {
-    width: 44px;
-    height: 40px;
-    border-radius: 0;
-    background: #febd69;
-    flex-shrink: 0;
+    width: 42px !important;
+    height: 38px !important;
+    border-radius: 0 !important;
+    background: #febd69 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Keep pincode + Apply cleanly visible on mobile */
+  #buyer-pincode-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  #buyer-pincode-bar::-webkit-scrollbar {
+    display: none !important;
   }
 }
 
