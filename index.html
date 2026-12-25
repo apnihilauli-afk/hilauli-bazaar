@@ -375,7 +375,132 @@
   .dist-slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
   .dist-switch input:checked + .dist-slider { background: var(--ok); }
   .dist-switch input:checked + .dist-slider::before { transform: translateX(20px); }
-  </style>
+ /* Buyer Pincode Bar - Amazon-style Header Pill */
+#buyer-pincode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+.pin-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  background: #ffffff;
+  color: #0f1111;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 17, 17, 0.25);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pin-pill:focus-within {
+  border-color: #f08804;
+  box-shadow: 0 0 0 2px rgba(240, 136, 4, 0.35);
+}
+
+.pin-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 9px;
+  background: #f3f3f3;
+  color: #0f1111;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-right: 1px solid #d5d9d9;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.pin-pill input {
+  width: 76px;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: #ffffff;
+  color: #0f1111;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 0 8px;
+}
+
+.pin-pill input::placeholder {
+  color: #767676;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.pin-pill-btn {
+  height: 100%;
+  border: none;
+  border-left: 1px solid #d5d9d9;
+  background: #febd69;
+  color: #0f1111;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.pin-pill-btn:hover {
+  background: #f3a847;
+}
+
+.pin-pill-clear {
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #565959;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pin-pill-clear:hover {
+  background: #f7fafa;
+  color: #0f1111;
+}
+
+.pin-status-strip {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #e3e6e6;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  #buyer-pincode-bar {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 6px;
+  }
+  .pin-pill {
+    width: 100%;
+    height: 34px;
+  }
+  .pin-pill input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .pin-status-strip {
+    display: none;
+  }
+}
+ </style>
 </head>
 <body>
   <header class="site-header">
@@ -388,6 +513,23 @@
         <input id="search-input" type="search" placeholder="प्रोडक्ट, मॉडल या साइज खोजें..." />
         <button class="search-go" type="button" onclick="renderProducts()">🔍</button>
       </div>
+      <div id="buyer-pincode-bar" style="display:flex;align-items:center;gap:8px;">
+  <div class="pin-pill">
+    <span class="pin-pill-label">📍 PIN</span>
+    <input
+      id="buyer-pincode-input"
+      type="text"
+      inputmode="numeric"
+      maxlength="6"
+      placeholder="209825"
+      aria-label="Buyer Pincode"
+    />
+    <button id="apply-pincode-btn" type="button" class="pin-pill-btn">Apply</button>
+    <button id="clear-pincode-btn" type="button" class="pin-pill-clear" title="Clear pincode">✕</button>
+  </div>
+  <span id="buyer-pincode-status" class="pin-status-strip"></span>
+</div>
+
       <div class="header-actions">
         <div class="desktop-nav">
           <div class="lang-toggle" style="display:inline-flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.35);">
@@ -2291,7 +2433,85 @@ async function submitReturnDecision() {
     }
     $("submit-reg-btn").onclick = async () => {
       const shopType = $("k-shop-type").value || "electronics";
-      const payload = { user_id: currentUser.id, shop_type: shopType, owner_name: $("k-owner").value.trim(), shop_name: $("k-shop").value.trim(), address: $("k-address").value.trim(), phone: $("k-phone").value.trim(), email: $("k-email").value.trim() || currentUser.email, gst_number: $("k-gst").value.trim(), account_holder: $("k-holder").value.trim(), account_number: $("k-acc").value.trim(), ifsc_code: $("k-ifsc").value.trim().toUpperCase(), status: "pending", verified: false, disabled: false, congrats_seen: false };
+      const pincode = $("k-pincode").value.trim();
+if (!/^[0-9]{6}$/.test(pincode)) {
+  alert("कृपया सही 6 अंकों का एरिया पिनकोड डालें।");
+  return;
+}
+
+const sellerPhotoFile = $("k-seller-photo").files[0];
+const shopPhotoFile = $("k-shop-photo").files[0];
+const aadhaarFrontFile = $("k-aadhaar-front").files[0];
+const aadhaarBackFile = $("k-aadhaar-back").files[0];
+const panPhotoFile = $("k-pan-photo").files[0];
+
+if (!sellerPhotoFile || !shopPhotoFile || !aadhaarFrontFile || !aadhaarBackFile || !panPhotoFile) {
+  alert("कृपया सेलर, दुकान, आधार (आगे-पीछे) और पैन कार्ड की सभी 5 फ़ोटो चुनें।");
+  return;
+}
+
+async function uploadSellerKycDoc(file, docKey) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const filePath = `${currentUser.id}/${Date.now()}_${docKey}.${ext || "jpg"}`;
+
+  const { error } = await sb.storage
+    .from("seller-docs")
+    .upload(filePath, file, { upsert: true });
+
+  if (error) throw error;
+  return filePath;
+}
+
+let sellerPhotoUrl = "";
+let shopPhotoUrl = "";
+let aadhaarFrontUrl = "";
+let aadhaarBackUrl = "";
+let panPhotoUrl = "";
+
+try {
+  [
+    sellerPhotoUrl,
+    shopPhotoUrl,
+    aadhaarFrontUrl,
+    aadhaarBackUrl,
+    panPhotoUrl
+  ] = await Promise.all([
+    uploadSellerKycDoc(sellerPhotoFile, "seller_photo"),
+    uploadSellerKycDoc(shopPhotoFile, "shop_photo"),
+    uploadSellerKycDoc(aadhaarFrontFile, "aadhaar_front"),
+    uploadSellerKycDoc(aadhaarBackFile, "aadhaar_back"),
+    uploadSellerKycDoc(panPhotoFile, "pan_photo")
+  ]);
+} catch (err) {
+  console.error(err);
+  alert("KYC फ़ोटो अपलोड करने में समस्या आई। कृपया दोबारा कोशिश करें।");
+  return;
+}
+
+const payload = {
+  user_id: currentUser.id,
+  shop_type: shopType,
+  owner_name: $("k-owner").value.trim(),
+  shop_name: $("k-shop").value.trim(),
+  address: $("k-address").value.trim(),
+  pincode: pincode,
+  phone: $("k-phone").value.trim(),
+  email: $("k-email").value.trim() || currentUser.email,
+  gst_number: $("k-gst").value.trim(),
+  account_holder: $("k-holder").value.trim(),
+  account_number: $("k-acc").value.trim(),
+  ifsc_code: $("k-ifsc").value.trim().toUpperCase(),
+  seller_photo_url: sellerPhotoUrl,
+  shop_photo_url: shopPhotoUrl,
+  aadhaar_front_url: aadhaarFrontUrl,
+  aadhaar_back_url: aadhaarBackUrl,
+  pan_photo_url: panPhotoUrl,
+  status: "pending",
+  verified: false,
+  disabled: false,
+  congrats_seen: false
+};
+
       const res = await runDbAction(sb.from("seller_profiles").upsert(payload), "रजिस्ट्रेशन सबमिट हो गया!", "reg-msg");
       if (res.ok) { sellerProfile = payload; renderSellerRegView(); }
     };
@@ -2603,7 +2823,7 @@ if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerRe
       $("pay-commission").value = gross > 0 ? String(comm) : ""; if (gross > 0) $("pay-amount").value = String(net);
     };
     function renderAdminApprovals() { const pendingList = allSellers.filter((s) => (s.status || "pending") === "pending" && (adminSellerTypeFilter === "ALL" || (s.shop_type || "electronics").toLowerCase() === adminSellerTypeFilter)), area = $("admin-approvals-area"); if (!area) return; if (!pendingList.length) { area.innerHTML = ""; return; } area.innerHTML = `<table><thead><tr><th>Shop / Owner</th><th>Shop Type</th><th>Email / Phone</th><th>GST</th><th>Actions</th></tr></thead><tbody>` + pendingList.map((s) => { const stype = (s.shop_type || "electronics").toLowerCase(); return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td>${escapeHtml(s.gst_number || "-")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-ok btn-sm" type="button" onclick="setSellerStatus('${escapeAttr(s.user_id)}','approved',false)">Approve</button><button class="btn-danger btn-sm" type="button" onclick="setSellerStatus('${escapeAttr(s.user_id)}','rejected',true)">Reject</button></td></tr>`; }).join("") + `</tbody></table>`; }
-    function renderAdminApprovedSellers() { const approvedList = allSellers.filter((s) => s.status === "approved"), area = $("admin-stock-matrix-area"); if (!area) return; if (!approvedList.length) { area.innerHTML = `<div class="warn-bar">अभी कोई अप्रूव्ड सेलर नहीं है।</div>`; return; } area.innerHTML = `<table><thead><tr><th>Seller / Shop</th><th>Shop Type</th><th>Email / Phone</th><th>State</th><th>Action</th></tr></thead><tbody>` + approvedList.map((s) => { const isDisabled = Boolean(s.disabled), stype = (s.shop_type || "electronics").toLowerCase(); return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td><span class="badge" style="background:${isDisabled ? "#fee2e2" : "#dcfce7"};color:#0f1111;">${isDisabled ? "DISABLED" : "ENABLED"}</span></td><td><button class="${isDisabled ? "btn-ok" : "btn-danger"} btn-sm" type="button" onclick="toggleSellerDisabled('${escapeAttr(s.user_id)}',${!isDisabled})">${isDisabled ? "Enable" : "Disable"}</button></td></tr>`; }).join("") + `</tbody></table>`; }
+    function renderAdminApprovedSellers() { const approvedList = allSellers.filter((s) => s.status === "approved"), area = $("admin-stock-matrix-area"); if (!area) return; if (!approvedList.length) { area.innerHTML = `<div class="warn-bar">अभी कोई अप्रूव्ड सेलर नहीं है।</div>`; return; } area.innerHTML = `<table><thead><tr><th>Seller / Shop</th><th>Shop Type</th><th>Email / Phone</th><th>State</th><th>Action</th></tr></thead><tbody>` + approvedList.map((s) => { const isDisabled = Boolean(s.disabled), stype = (s.shop_type || "electronics").toLowerCase(); return `<tr><td><strong>${escapeHtml(s.shop_name || "-")}</strong><br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.owner_name || "-")}</span></td><td><span class="badge">${escapeHtml(SHOP_TYPE_LABELS[stype] || stype)}</span></td><td>${escapeHtml(s.email || "-")}<br/><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(s.phone || "-")}</span></td><td><span class="badge" style="background:${isDisabled ? "#fee2e2" : "#dcfce7"};color:#0f1111;">${isDisabled ? "DISABLED" : "ENABLED"}</span></td><td><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="${isDisabled ? "btn-ok" : "btn-danger"} btn-sm" type="button" onclick="toggleSellerDisabled('${escapeAttr(s.user_id)}',${!isDisabled})">${isDisabled ? "Enable" : "Disable"}</button><button type="button" class="btn-danger btn-sm delete-seller-btn" data-seller-id="${escapeAttr(s.id)}" data-shop-name="${escapeAttr(s.shop_name || "")}">Delete</button></div></td></tr>`; }).join("") + `</tbody></table>`; }
     window.setSellerStatus = async (userId, status, rejectRoleDowngrade) => { const res = await runDbAction(sb.from("seller_profiles").update({ status, verified: status === "approved", disabled: false }).eq("user_id", userId), `सेलर स्टेटस ${status} अपडेट हो गया।`); if (!res.ok) return; try { await sb.from("profiles").update({ role: rejectRoleDowngrade ? "customer" : "seller" }).eq("id", userId); } catch {} await loadAdmin(); };
     window.toggleSellerDisabled = async (userId, disabled) => { const res = await runDbAction(sb.from("seller_profiles").update({ disabled, verified: !disabled }).eq("user_id", userId), disabled ? "सेलर Disabled हो गया।" : "सेलर Enabled हो गया।"); if (!res.ok) return; try { await sb.from("profiles").update({ role: disabled ? "customer" : "seller" }).eq("id", userId); } catch {} await loadProducts(); await loadAdmin(); };
     function renderAdminDeliveryBoys() { $("admin-delivery-boys-area").innerHTML = !deliveryBoys.length ? `<div class="warn-bar">अभी कोई डिलीवरी बॉय नहीं जोड़ा गया है।</div>` : `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Zone</th><th>State</th><th>Actions</th></tr></thead><tbody>` + deliveryBoys.map((d) => { const active = d.active !== false; return `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.email)}</td><td>${escapeHtml(d.phone || "-")}</td><td>${escapeHtml(d.zone || "-")}</td><td><span class="badge" style="background:${active ? "#dcfce7" : "#fee2e2"};color:#0f1111;">${active ? "ENABLED" : "DISABLED"}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn-muted btn-sm" type="button" onclick="toggleDeliveryBoy('${escapeAttr(d.id)}',${!active})">${active ? "Disable" : "Enable"}</button><button class="btn-danger btn-sm" type="button" onclick="deleteDeliveryBoy('${escapeAttr(d.id)}')">Delete</button></td></tr>`; }).join("") + `</tbody></table>`; }
