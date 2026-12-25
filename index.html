@@ -2427,7 +2427,11 @@ const retActions = retStatus === "requested"
       }).join("") + `</tbody></table>`;
       if (typeof window.renderSellerReturns === "function") { window.renderSellerReturns(myOrders); }
     }
-window.getNormReturnStatus = (o) => String(o?.return_status || "").trim().toLowerCase();
+window.getNormReturnStatus = (o) => {
+  const info = typeof getReturnInfo === "function" ? getReturnInfo(o) : null;
+  const raw = (info && info.status) || o?.return_status || o?.returnStatus || "";
+  return String(raw).trim().toLowerCase();
+};
 
 window.getReturnBadgeHtml = (o) => {
   const st = window.getNormReturnStatus(o);
