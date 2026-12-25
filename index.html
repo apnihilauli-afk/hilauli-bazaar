@@ -2425,6 +2425,7 @@ const retActions = retStatus === "requested"
         const actionBtn = mode !== "admin_delivery" ? `<button class="btn-ok btn-sm ${delivered ? "btn-locked" : ""}" type="button" ${delivered ? "disabled" : ""} onclick="markSelfOrderDelivered('${escapeAttr(o.id)}')">${delivered ? "Delivered" : "डिलीवर्ड"}</button>` : `<span style="font-size:11.5px;color:var(--muted);">${delivered ? "Completed" : "Delivery Boy OTP"}</span>`;
    return `<tr><td>${escapeHtml(fmtDate(o.created_at))}</td><td><strong>${escapeHtml(o.invoice_number || o.id.slice(0,8))}</strong></td><td>${escapeHtml(getOrderModelSummary(o))}</td><td><span class="utr-pill">${escapeHtml(o.tracking_id || "-")}</span></td><td><strong>₹${fmtMoney(o.total)}</strong></td><td>${escapeHtml(modeText)}</td><td>${liveBadge}${retBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;">${actionBtn}${retActions}<button class="btn-white btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','seller-tracking-invoice-box', true)">Bill</button></td></tr>`;
       }).join("") + `</tbody></table>`;
+      if (typeof window.renderSellerReturns === "function") { window.renderSellerReturns(myOrders); }
     }
 window.getNormReturnStatus = (o) => String(o?.return_status || "").trim().toLowerCase();
 
