@@ -2472,26 +2472,29 @@ window.renderCustomerReplacementTracker = function(o) {
 
 function renderReturnDetailsBox(o, role) {
   const r = getReturnInfo(o);
-  if (r.status === "none") return "";
+  const st = String(r.status || "").trim().toLowerCase();
+  if (!st || st === "none") return "";
+
+  if (st === "rejected") {
+    return `
+      <div style="margin-top:8px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#991b1b;">
+        <strong>Rejected</strong>
+        <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.decisionReason || r.reason || "रिजेक्ट किया गया")}</div>
+      </div>
+    `;
+  }
+
   const photosHtml = (r.photos || []).map(src =>
     `<a href="${escapeAttr(src)}" target="_blank"><img src="${escapeAttr(src)}" alt="return" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" /></a>`
   ).join("");
-  const actionsHtml = (role === "seller" || role === "admin") && r.status === "requested"
+
+  const actionsHtml = (role === "seller" || role === "admin") && st === "requested"
     ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
          <button type="button" class="btn-sm" style="background:#16a34a;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','approved','${role}')">Accept Return</button>
          <button type="button" class="btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','rejected','${role}')">Reject Return</button>
-         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','seller_self')">Self Pickup (0%)</button>
-    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','admin_boy')">Admin Boy (4%)</button>
-    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','custom')">Custom</button>
-  </div>
-  <div style="display:flex;gap:6px;margin-top:6px;">
-    <input id="repl-tracking-${o.id}" type="text" placeholder="Replacement Tracking ID" value="${escapeAttr(o.replacement_tracking_id || "")}" style="flex:1;min-width:140px;padding:4px 8px;font-size:12px;">
-    <button type="button" class="btn-sm" onclick="window.handlePlaceRedeliveryAction('${o.id}')">Place Re-delivery</button>
-  </div>
-
-</div>`
+       </div>`
     : "";
+
   return `<div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
       <strong>रिटर्न विवरण</strong> ${renderReturnStatusBadge(o)}
@@ -2499,12 +2502,8 @@ function renderReturnDetailsBox(o, role) {
     <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}</div>
     ${r.comment ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
     ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
-    ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${r.status === "approved" ? "#dcfce7" : "#fee2e2"};color:${r.status === "approved" ? "#14532d" : "#7f1d1d"};"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
+    ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#dcfce7;color:#14532d;"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
     ${actionsHtml}
-    ${(role !== "seller" && role !== "admin" && typeof window.renderCustomerReplacementTracker === "function")
-  ? window.renderCustomerReplacementTracker(o)
-  : ""}
-
   </div>`;
 }
 
