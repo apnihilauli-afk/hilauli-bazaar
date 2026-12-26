@@ -1957,6 +1957,13 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
       $("lang-en-btn").style.background = currentLang === "en" ? "#fff" : "rgba(255,255,255,0.14)";
       $("lang-en-btn").style.color = currentLang === "en" ? "#0f1111" : "#fff";
       document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+      // Keep the return decision field label in the selected language.
+      if ($("ret-dec-reason-label")) {
+        $("ret-dec-reason-label").textContent = currentLang === "en" ? "Reason *" : "कारण *";
+      }
+      if ($("ret-dec-reason")) {
+        $("ret-dec-reason").placeholder = currentLang === "en" ? "Enter the reason for accepting or rejecting the return..." : "रिटर्न स्वीकार या रिजेक्ट करने का कारण लिखें...";
+      }
       const phMap = {
         "search-input": "search", "c-name": "ph_name", "c-phone": "ph_phone", "c-alt-phone": "ph_alt_phone",
         "c-district": "ph_district", "c-pincode": "ph_pincode", "c-address": "ph_address",
@@ -1984,10 +1991,11 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
 
     // Privacy-safe RPC helper for seller orders (falls back to orders table if RPC not created)
     async function fetchSellerOrdersSafe() {
+      let baseOrders = [];
       try {
         const { data, error } = await sb.rpc("get_seller_orders_safe");
         if (!error && Array.isArray(data)) {
-          return data.map((o) => {
+          baseOrders = data.map((o) => {
             const copy = { ...o };
             delete copy.customer_phone;
             delete copy.customer_alt_phone;
@@ -1996,7 +2004,32 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
             return copy;
           });
         }
-      } catch {}
+      } catch (err) { console.warn("Seller orders RPC error:", err); }
+
+      // The privacy RPC may omit return columns. Fetch only this seller's own
+      // return fields and merge them into the safe order list.
+      try {
+        if (currentUser?.id) {
+          const { data: returnRows, error: returnError } = await sb
+            .from("orders")
+            .select("id,order_code,seller_id,return_status,return_reason,return_comment,return_photos,return_requested_at,return_decision_by,return_decision_reason,return_decided_at,replacement_status,replacement_tracking_id")
+            .eq("seller_id", currentUser.id);
+          if (returnError) console.warn("Seller return fields fetch error:", returnError);
+          else if (Array.isArray(returnRows) && returnRows.length) {
+            const byId = new Map(returnRows.map((r) => [String(r.id), r]));
+            const byCode = new Map(returnRows.filter((r) => r.order_code).map((r) => [String(r.order_code), r]));
+            baseOrders = baseOrders.map((o) => {
+              const extra = byId.get(String(o.id)) || byCode.get(String(o.order_code)) || null;
+              return extra ? { ...o, ...extra } : o;
+            });
+            // Include any seller return row omitted by the RPC response.
+            const seen = new Set(baseOrders.map((o) => String(o.id)));
+            for (const r of returnRows) if (!seen.has(String(r.id))) baseOrders.push(r);
+          }
+        }
+      } catch (err) { console.warn("Seller return fields merge skipped:", err); }
+
+      if (baseOrders.length) return baseOrders;
       return await safeSelect("orders", (q) => q.order("created_at", { ascending: false }));
     }
 
@@ -2486,10 +2519,13 @@ function canCustomerRequestReturn(o) {
 }
 
 function renderReturnStatusBadge(o) {
-  const r = getReturnInfo(o);
-  if (r.status === "requested") return `<span class="badge" style="background:#fef3c7;color:#92400e;">Return Requested</span>`;
-  if (r.status === "approved") return `<span class="badge" style="background:#dcfce7;color:#166534;">Return Accepted</span>`;
-  if (r.status === "rejected") return `<span class="badge" style="background:#fee2e2;color:#991b1b;">Return Rejected</span>`;
+  const raw = String(getReturnInfo(o).status || "").trim().toLowerCase();
+  const status = ["return_requested", "pending", "requested"].includes(raw) ? "requested"
+    : ["accepted", "return_accepted", "approved"].includes(raw) ? "approved"
+    : ["return_rejected", "declined", "rejected"].includes(raw) ? "rejected" : raw;
+  if (status === "requested") return `<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Return Requested</span>`;
+  if (status === "approved") return `<span class="badge" style="background:#dcfce7;color:#166534;border:1px solid #22c55e;">Return Accepted</span>`;
+  if (status === "rejected") return `<span class="badge" style="display:inline-block;background:#fee2e2!important;color:#991b1b!important;border:1px solid #ef4444!important;font-weight:800;">Return Rejected</span>`;
   return "";
 }
 window.renderCustomerReplacementTracker = function(o) {
@@ -2553,7 +2589,7 @@ const isRejected = ["rejected", "return_rejected", "declined"].includes(st);
       <strong>रिटर्न विवरण</strong> ${renderReturnStatusBadge(o)}
     </div>
     <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}</div>
-    ${r.comment ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
+    ${r.comment && String(r.comment).trim() !== String(r.decisionReason || "").trim() ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
     ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
     ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${isRejected ? "#fef2f2" : "#dcfce7"};border:1px solid ${isRejected ? "#fecaca" : "#bbf7d0"};color:${isRejected ? "#dc2626" : "#14532d"};"><strong>${isRejected ? "Rejected कारण" : escapeHtml(r.decisionBy || "Seller/Admin") + " टिप्पणी"}:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
     ${actionsHtml}
@@ -2664,8 +2700,13 @@ function openReturnDecisionModal(orderId, action, role) {
   $("ret-dec-action").value = action;
   $("ret-dec-role").value = role;
   $("ret-dec-reason").value = "";
-  $("ret-dec-title").textContent = action === "approved" ? "रिटर्न एक्सेप्ट करें" : "रिटर्न रिजेक्ट करें";
-  $("ret-dec-reason-label").textContent = action === "approved" ? "एक्सेप्ट करने की टिप्पणी (जैसे: पिकअप समय) *" : "रिजेक्ट करने का कारण *";
+  $("ret-dec-title").textContent = currentLang === "en"
+    ? (action === "approved" ? "Accept Return" : "Reject Return")
+    : (action === "approved" ? "रिटर्न एक्सेप्ट करें" : "रिटर्न रिजेक्ट करें");
+  $("ret-dec-reason-label").textContent = currentLang === "en" ? "Reason *" : "कारण *";
+  $("ret-dec-reason").placeholder = currentLang === "en"
+    ? "Enter the reason for accepting or rejecting the return..."
+    : "रिटर्न स्वीकार या रिजेक्ट करने का कारण लिखें...";
   $("ret-dec-submit-btn").textContent = action === "approved" ? "Accept Return" : "Reject Return";
   $("ret-dec-submit-btn").style.background = action === "approved" ? "#16a34a" : "#dc2626";
   $("ret-dec-submit-btn").style.color = "#fff";
@@ -2723,9 +2764,11 @@ try {
         const meta = extractOrderMeta(o), isPendingPay = o.status === "pending_payment", confirmed = isOrderConfirmed(o), delivered = isOrderDelivered(o);
         const otpReady = Boolean(o.delivery_accepted_by_boy && o.delivery_otp && !delivered), stage = getOrderStageLabel(o);
         const isPaid = Boolean(o.razorpay_payment_id || o.customer_utr || ["paid", "razorpay_paid", "captured", "settled"].includes(String(o.payment_status || "").toLowerCase()));
+        const returnInfo = getReturnInfo(o);
+        const isReturnRejected = ["rejected", "return_rejected", "declined"].includes(String(returnInfo.status || "").trim().toLowerCase());
         const stageBg = isPendingPay ? "#fef3c7" : delivered ? "#dcfce7" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#dbeafe" : "#e2e8f0";
         const stageColor = isPendingPay ? "#78350f" : delivered ? "#14532d" : (stage === "Out for Delivery" || stage === "Placed" || stage === "Confirmed") ? "#1e3a8a" : "#0f1111";
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isPaid ? "#dcfce7" : "#fef3c7"};color:${isPaid ? "#14532d" : "#78350f"};">${isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${canCustomerRequestReturn(o) ? `<button class="btn-sm" type="button" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openReturnRequestModal('${escapeAttr(o.id)}')">Return (${getReturnDaysLeft(o)}d left)</button>` : renderReturnStatusBadge(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${renderReturnDetailsBox(o, "customer")}</div>`;
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${stageBg};color:${stageColor};">${escapeHtml(stage)}</span> • <span class="badge" style="background:${isReturnRejected ? "#fee2e2" : isPaid ? "#dcfce7" : "#fef3c7"};color:${isReturnRejected ? "#991b1b" : isPaid ? "#14532d" : "#78350f"};border:${isReturnRejected ? "1px solid #ef4444" : "none"};">${isReturnRejected ? "Rejected" : isPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${isPendingPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${canCustomerRequestReturn(o) ? `<button class="btn-sm" type="button" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openReturnRequestModal('${escapeAttr(o.id)}')">Return (${getReturnDaysLeft(o)}d left)</button>` : renderReturnStatusBadge(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}</div></div>${isPendingPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${isPendingPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!isPendingPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !isPendingPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${renderReturnDetailsBox(o, "customer")}</div>`;
       }).join("");
     }
 
@@ -2922,6 +2965,7 @@ const payload = {
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([fetchSellerOrdersSafe(), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
       allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
       const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id));
+      window.myOrders = myOrders;
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
       const todayGross = myOrders.filter((o) => (o.created_at || "").slice(0, 10) === todayStr).reduce((s, o) => s + Number(o.total || 0), 0), paid = payoutRows.reduce((s, r) => s + Number(r.payout_amount || 0), 0);
       $("kpi-total-sales").textContent = "₹" + fmtMoney(gross); $("kpi-today-sales").textContent = "₹" + fmtMoney(todayGross);
@@ -3021,7 +3065,11 @@ const retActions = retStatus === "requested"
 window.getNormReturnStatus = (o) => {
   const info = typeof getReturnInfo === "function" ? getReturnInfo(o) : null;
   const raw = (info && info.status) || o?.return_status || o?.returnStatus || "";
-  return String(raw).trim().toLowerCase();
+  const st = String(raw).trim().toLowerCase();
+  if (["return_requested", "pending"].includes(st)) return "requested";
+  if (["accepted", "return_accepted"].includes(st)) return "approved";
+  if (["return_rejected", "declined"].includes(st)) return "rejected";
+  return st;
 };
 
 window.getReturnBadgeHtml = (o) => {
