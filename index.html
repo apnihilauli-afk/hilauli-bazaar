@@ -375,6 +375,20 @@
   .dist-slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
   .dist-switch input:checked + .dist-slider { background: var(--ok); }
   .dist-switch input:checked + .dist-slider::before { transform: translateX(20px); }
+  /* Hide Product specifications & seller stock count from customers */
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) .product-specifications,
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) #product-specifications,
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) [class*="spec-table"],
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) [class*="product-specs"] {
+  display: none !important;
+}
+
+/* Fallback: hide any row showing Availability / in stock for customers */
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) tr:has(td:first-child:is(:contains("Availability"))),
+body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role="admin"]) .spec-row[data-key="availability"] {
+  display: none !important;
+}
+
 /* Clean Amazon-Style Header: Icon-Only Search + Expandable Pincode (Mobile) */
 .site-header,
 .header-top {
@@ -1695,6 +1709,91 @@ document.addEventListener("click", (e) => {
 });
 
 
+window.assignReturnPickup = async function(order, cfg) {
+  const mode = cfg.mode || "seller_self";
+  const baseAmt = Number(order.total_amount || order.subtotal || 0);
+  const rate = mode === "admin_boy" ? 4 : 0;
+  const fee = Number(((baseAmt * rate) / 100).toFixed(2));
+
+  const payload = {
+    return_status: "approved",
+    replacement_status: order.replacement_status && order.replacement_status !== "none"
+      ? order.replacement_status
+      : "pending",
+    pickup_mode: mode,
+    pickup_boy_id: mode === "admin_boy" ? (cfg.boyId || null) : null,
+    pickup_person_name: mode === "seller_self" ? "Self Pickup" : String(cfg.name || "").trim(),
+    pickup_person_phone: mode === "seller_self" ? "" : String(cfg.phone || "").trim(),
+    pickup_note: String(cfg.note || "").trim(),
+    pickup_commission_rate: rate,
+    pickup_commission_amount: fee,
+    pickup_status: "assigned",
+    buyer_pickup_snapshot: mode === "admin_boy" ? {
+      buyer_name: order.buyer_name || order.customer_name || "",
+      buyer_phone: order.buyer_phone || order.phone || "",
+      pickup_address: order.shipping_address || order.address || "",
+      pincode: order.pincode || "",
+      order_number: order.order_number || order.id
+    } : null
+  };
+
+  if (typeof window.updateOrderRecord === "function") {
+    await window.updateOrderRecord(order.id, payload);
+  }
+  return payload;
+};
+
+window.placeRedeliveryOrder = async function(orderId, trackingId) {
+  const cleanId = String(trackingId || "").trim();
+  if (!cleanId) {
+    alert("री-डिलीवरी ऑर्डर प्लेस करने से पहले Replacement Tracking ID डालें।");
+    return false;
+  }
+  const payload = {
+    return_status: "approved",
+    replacement_status: "shipped",
+    replacement_tracking_id: cleanId,
+    replacement_placed_at: new Date().toISOString()
+  };
+  if (typeof window.updateOrderRecord === "function") {
+    await window.updateOrderRecord(orderId, payload);
+  }
+  return true;
+};
+
+window.handleReturnPickupAction = async function(orderId, mode) {
+  const ordersList = Array.isArray(window.allOrders) ? window.allOrders : [];
+  const order = ordersList.find(x => String(x.id) === String(orderId)) || { id: orderId };
+  let cfg = { mode };
+
+  if (mode === "admin_boy") {
+    const boyId = prompt("Admin Delivery Boy ID (या खाली छोड़ें):") || null;
+    const name = prompt("Delivery Boy का नाम:") || "Admin Delivery Boy";
+    const phone = prompt("Delivery Boy का फ़ोन:") || "";
+    cfg = { mode, boyId, name, phone, note: "Admin pickup (4% fee)" };
+  } else if (mode === "custom") {
+    const name = prompt("Custom Pickup Person का नाम:") || "";
+    const phone = prompt("Custom Pickup Person का फ़ोन:") || "";
+    const note = prompt("Pickup Note (वैकल्पिक):") || "";
+    cfg = { mode, name, phone, note };
+  }
+
+  if (typeof window.assignReturnPickup === "function") {
+    await window.assignReturnPickup(order, cfg);
+    if (typeof renderSellerReturns === "function") renderSellerReturns();
+  }
+};
+
+window.handlePlaceRedeliveryAction = async function(orderId) {
+  const input = document.getElementById(`repl-tracking-${orderId}`);
+  const tid = input ? input.value : prompt("Replacement Tracking ID डालें:");
+  if (typeof window.placeRedeliveryOrder === "function") {
+    const ok = await window.placeRedeliveryOrder(orderId, tid);
+    if (ok && typeof renderSellerReturns === "function") renderSellerReturns();
+  }
+};
+
+
     function setAdminDeliveryModePage(open) { $("admin-dm-backdrop")?.classList.toggle("hidden", !open); $("admin-delivery-mode-page")?.classList.toggle("hidden", !open); }
     window.openAdminDeliveryModePage = async () => {
       setPolicyDrawer(false); setAdminCategoriesPage(false);
@@ -1749,8 +1848,30 @@ document.addEventListener("click", (e) => {
 
     function computeCartTotal() { return cart.reduce((s, x) => s + Math.max(0, Number(x.price || 0)) * Math.max(1, Number(x.qty || 1)), 0); }
     function loadPayoutMetaMap() { try { return JSON.parse(localStorage.getItem(PAYOUT_META_STORAGE_KEY) || "{}") || {}; } catch { return {}; } }
-    function savePayoutMeta(key, meta) { const map = loadPayoutMetaMap(); map[key] = meta; try { localStorage.setItem(PAYOUT_META_STORAGE_KEY, JSON.stringify(map)); } catch {} }
+  function savePayoutMeta(key, meta) { const map = loadPayoutMetaMap(); const __payoutCalc = (typeof computeSellerNetPayout === "function" && meta && meta.order) ? computeSellerNetPayout(meta.order, meta.base_commission ?? meta.commission ?? 0) : null; const finalMeta = __payoutCalc ? { ...meta, pickup_commission_amount: __payoutCalc.pickupCommissionAmount, net_payout: __payoutCalc.netPayout } : meta; map[key] = finalMeta; try { localStorage.setItem(PAYOUT_META_STORAGE_KEY, JSON.stringify(map)); } catch {} }
     function getPayoutPeriodAndUtr(r) { const map = loadPayoutMetaMap(), key = r.id ? String(r.id) : `${r.seller_id || ""}_${r.paid_at || ""}_${r.utr_number || ""}`, localMeta = map[key] || {}; return { periodFrom: r.period_from || localMeta.periodFrom || "", periodTo: r.period_to || localMeta.periodTo || "", utr: r.utr_number || localMeta.utr || "-" }; }
+function getOrderPickupCommissionAmount(order) {
+  if (!order || typeof order !== "object") return 0;
+  const saved = Number(order.pickup_commission_amount);
+  if (Number.isFinite(saved) && saved > 0) return Number(saved.toFixed(2));
+  const mode = String(order.pickup_mode || "").toLowerCase();
+  if (mode !== "admin_boy") return 0;
+  const gross = Number(order.total_amount ?? order.total ?? order.amount ?? 0) || 0;
+  return Number((gross * 0.04).toFixed(2));
+}
+
+function computeSellerNetPayout(order, baseCommissionAmount = 0) {
+  const gross = Number(order?.total_amount ?? order?.total ?? order?.amount ?? 0) || 0;
+  const baseComm = Number(baseCommissionAmount) || 0;
+  const pickupComm = getOrderPickupCommissionAmount(order);
+  const netPayout = Math.max(0, Number((gross - baseComm - pickupComm).toFixed(2)));
+  return {
+    grossAmount: gross,
+    baseCommissionAmount: baseComm,
+    pickupCommissionAmount: pickupComm,
+    netPayout
+  };
+}
 
     function filterOrdersByMode(orders, mode, fromStr, toStr) {
       if (mode === "ALL") return orders;
@@ -2292,6 +2413,9 @@ function getReturnInfo(o) {
     decisionReason: o.return_decision_reason || wf.return_decision_reason || "",
     decidedAt: o.return_decided_at || wf.return_decided_at || "",
     deliveredAt: o.delivered_at || wf.delivered_at || o.updated_at || o.created_at || ""
+    replacementStatus: o.replacement_status || wf.replacement_status || "none",
+    replacementTrackingId: o.replacement_tracking_id || wf.replacement_tracking_id || ""
+
   };
 }
 
@@ -2316,6 +2440,35 @@ function renderReturnStatusBadge(o) {
   if (r.status === "rejected") return `<span class="badge" style="background:#fee2e2;color:#991b1b;">Return Rejected</span>`;
   return "";
 }
+window.renderCustomerReplacementTracker = function(o) {
+  const info = typeof getReturnInfo === "function" ? getReturnInfo(o) : {};
+  const st = String(info.status || o?.return_status || "").toLowerCase();
+  const rep = String(o?.replacement_status || info.replacementStatus || "").toLowerCase();
+  if (!st || st === "none") return "";
+
+  if (st === "rejected") {
+    return `<div style="margin-top:8px;padding:8px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12px;">रिटर्न अस्वीकृत</div>`;
+  }
+
+  const tid = String(o?.replacement_tracking_id || info.replacementTrackingId || "").trim();
+  const steps = [
+    { label: "Return Requested", done: true },
+    { label: "Replacement Approved", done: ["approved", "accepted", "redelivered"].includes(st) || (!!rep && rep !== "none") },
+    { label: "Pickup Done", done: ["pickup_done", "shipped", "delivered"].includes(rep) || st === "redelivered" },
+    { label: "Re-delivery Shipped", done: ["shipped", "delivered"].includes(rep) || st === "redelivered" },
+    { label: "Re-delivered", done: rep === "delivered" || st === "redelivered" }
+  ];
+
+  return `
+    <div style="margin-top:8px;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+      <div style="font-size:12px;font-weight:600;color:#0f172a;margin-bottom:4px;">Replacement / Re-delivery Tracking</div>
+      ${tid ? `<div style="font-size:11px;color:#334155;margin-bottom:6px;">Tracking ID: <strong>${tid}</strong></div>` : ""}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${steps.map(s => `<span style="font-size:11px;padding:3px 8px;border-radius:999px;background:${s.done ? "#dcfce7" : "#e5e7eb"};color:${s.done ? "#166534" : "#374151"};">${s.done ? "✓ " : ""}${s.label}</span>`).join("")}
+      </div>
+    </div>
+  `;
+};
 
 function renderReturnDetailsBox(o, role) {
   const r = getReturnInfo(o);
@@ -2327,7 +2480,17 @@ function renderReturnDetailsBox(o, role) {
     ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
          <button type="button" class="btn-sm" style="background:#16a34a;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','approved','${role}')">Accept Return</button>
          <button type="button" class="btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="openReturnDecisionModal('${escapeAttr(o.id)}','rejected','${role}')">Reject Return</button>
-       </div>`
+         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','seller_self')">Self Pickup (0%)</button>
+    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','admin_boy')">Admin Boy (4%)</button>
+    <button type="button" class="btn-sm" onclick="window.handleReturnPickupAction('${o.id}','custom')">Custom</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:6px;">
+    <input id="repl-tracking-${o.id}" type="text" placeholder="Replacement Tracking ID" value="${escapeAttr(o.replacement_tracking_id || "")}" style="flex:1;min-width:140px;padding:4px 8px;font-size:12px;">
+    <button type="button" class="btn-sm" onclick="window.handlePlaceRedeliveryAction('${o.id}')">Place Re-delivery</button>
+  </div>
+
+</div>`
     : "";
   return `<div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -2338,6 +2501,10 @@ function renderReturnDetailsBox(o, role) {
     ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
     ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${r.status === "approved" ? "#dcfce7" : "#fee2e2"};color:${r.status === "approved" ? "#14532d" : "#7f1d1d"};"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
     ${actionsHtml}
+    ${(role !== "seller" && role !== "admin" && typeof window.renderCustomerReplacementTracker === "function")
+  ? window.renderCustomerReplacementTracker(o)
+  : ""}
+
   </div>`;
 }
 
@@ -3818,6 +3985,128 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (pClear) pClear.addEventListener('click', closePinModal);
+})();
+</script>
+<script>
+(function () {
+  function hideCustomerSpecs() {
+    const role = (document.body.dataset.role || '').toLowerCase();
+    const isStaff =
+      document.body.classList.contains('seller-view') ||
+      document.body.classList.contains('admin-view') ||
+      role === 'seller' ||
+      role === 'admin';
+
+    if (isStaff) return;
+
+    // 1) Hide "Product specifications" section by heading text
+    document.querySelectorAll('h1, h2, h3, h4, div, button').forEach((el) => {
+      const t = (el.textContent || '').trim().toLowerCase();
+      if (t === 'product specifications' || t === 'product specification') {
+        const box = el.closest('section, .card, .specs-card, .product-specs, [class*="spec"]') || el.parentElement;
+        if (box && box !== document.body) {
+          box.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+
+    // 2) Hide any table row / spec item containing "in stock" or "availability"
+    document.querySelectorAll('tr, .spec-row, .detail-row, li, div').forEach((row) => {
+      if (row.children && row.children.length > 4) return;
+      const txt = (row.textContent || '').toLowerCase();
+      if ((txt.includes('in stock') || txt.includes('availability')) && txt.length < 120) {
+        if (row.closest('table, dl, .specs, [class*="spec"], [class*="detail"]')) {
+          row.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  hideCustomerSpecs();
+  const obs = new MutationObserver(hideCustomerSpecs);
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<script>
+(function () {
+  const DEDUCTED_KEY = 'hb_stock_deducted_orders_v1';
+
+  function getDeductedSet() {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(DEDUCTED_KEY) || '[]'));
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveDeductedSet(set) {
+    try {
+      sessionStorage.setItem(DEDUCTED_KEY, JSON.stringify([...set]));
+    } catch (_) {}
+  }
+
+  function applyStockDeduction(items, orderId) {
+    if (!Array.isArray(items) || !items.length) return;
+    const key = orderId ? String(orderId) : '';
+    const deducted = getDeductedSet();
+    if (key && deducted.has(key)) return;
+
+    const products =
+      window.products || window.PRODUCTS || window.CATALOG || window.allProducts;
+
+    items.forEach((item) => {
+      const qty = Math.max(1, Number(item.qty || item.quantity || 1));
+      const pid = item.productId || item.id || item.product_id;
+
+      // 1) In-memory product array update
+      if (Array.isArray(products)) {
+        const prod = products.find((p) => String(p.id) === String(pid));
+        if (prod) {
+          const cur = Number(prod.stock ?? prod.qty ?? prod.available ?? 0);
+          prod.stock = Math.max(0, cur - qty);
+        }
+      }
+
+      // 2) localStorage catalog sync (if used)
+      ['hilauli_products', 'hb_products', 'products'].forEach((lsKey) => {
+        try {
+          const raw = localStorage.getItem(lsKey);
+          if (!raw) return;
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return;
+          let changed = false;
+          arr.forEach((p) => {
+            if (String(p.id) === String(pid)) {
+              const cur = Number(p.stock ?? p.qty ?? 0);
+              p.stock = Math.max(0, cur - qty);
+              changed = true;
+            }
+          });
+          if (changed) localStorage.setItem(lsKey, JSON.stringify(arr));
+        } catch (_) {}
+      });
+    });
+
+    if (key) {
+      deducted.add(key);
+      saveDeductedSet(deducted);
+    }
+
+    // Re-render store / seller views if available
+    if (typeof window.renderProducts === 'function') window.renderProducts();
+    if (typeof window.renderSellerInventory === 'function') window.renderSellerInventory();
+    if (typeof window.renderSellerProducts === 'function') window.renderSellerProducts();
+    document.dispatchEvent(new CustomEvent('hilauli:inventory-updated', { detail: { orderId, items } }));
+  }
+
+  // Listen for custom order-placed events from your checkout/Razorpay flow
+  document.addEventListener('hilauli:order-placed', function (e) {
+    const detail = e.detail || {};
+    applyStockDeduction(detail.items || detail.cart || [], detail.orderId || detail.id);
+  });
+
+  // Expose helper so checkout/payment callback can call it directly
+  window.deductSellerInventoryOnOrder = applyStockDeduction;
 })();
 </script>
 
