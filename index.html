@@ -638,6 +638,58 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
   }
 }
 
+/* Desktop Only (769px+): Keep Header, Search & Pincode Inside Viewport */
+@media (min-width: 769px) {
+  .site-header,
+  .header-top,
+  #buyer-pincode-bar {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .header-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    padding: 6px 12px !important;
+    overflow: hidden !important;
+  }
+
+  #search-wrap.header-search,
+  #search-wrap.header-search:not(.search-open) {
+    position: static !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 560px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    overflow: hidden !important;
+  }
+
+  #search-wrap.header-search #search-input,
+  #search-wrap.header-search input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  #buyer-pincode-bar,
+  #buyer-pincode-bar:not(.pin-open),
+  #buyer-pincode-bar.pin-open {
+    position: static !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+}
+
+
 /* Hide Category Pills & Category Cards for Buyers */
 .category-strip,
 .cat-strip,
@@ -2476,7 +2528,6 @@ function renderReturnDetailsBox(o, role) {
   if (!st || st === "none") return "";
 const isApproved = ["approved", "accepted", "return_accepted"].includes(st);
 const isRejected = ["rejected", "return_rejected", "declined"].includes(st);
-
   if (["rejected", "return_rejected", "declined"].includes(st)) {
     return `
       <div style="margin-top:8px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#dc2626;">
@@ -2503,8 +2554,8 @@ const isRejected = ["rejected", "return_rejected", "declined"].includes(st);
     </div>
     <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}</div>
     ${r.comment ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
+    ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
     ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${isRejected ? "#fef2f2" : "#dcfce7"};border:1px solid ${isRejected ? "#fecaca" : "#bbf7d0"};color:${isRejected ? "#dc2626" : "#14532d"};"><strong>${isRejected ? "Rejected कारण" : escapeHtml(r.decisionBy || "Seller/Admin") + " टिप्पणी"}:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
-    ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#dcfce7;color:#14532d;"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
     ${actionsHtml}
     ${(isApproved && role !== "seller" && role !== "admin" && typeof window.renderCustomerReplacementTracker === "function") ? window.renderCustomerReplacementTracker(o) : ""}
   </div>`;
