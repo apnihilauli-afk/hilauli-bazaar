@@ -2412,7 +2412,7 @@ function getReturnInfo(o) {
     decisionBy: o.return_decision_by || wf.return_decision_by || "",
     decisionReason: o.return_decision_reason || wf.return_decision_reason || "",
     decidedAt: o.return_decided_at || wf.return_decided_at || "",
-    deliveredAt: o.delivered_at || wf.delivered_at || o.updated_at || o.created_at || "",
+    deliveredAt: o.delivered_at || wf.delivered_at || o.updated_at || o.created_at || "", 
     replacementStatus: o.replacement_status || wf.replacement_status || "none",
     replacementTrackingId: o.replacement_tracking_id || wf.replacement_tracking_id || ""
 
@@ -2638,11 +2638,23 @@ async function submitReturnDecision() {
     return_decided_at: new Date().toISOString()
   };
   saveWorkflowMeta(orderId, patch);
-  try {
-    if (typeof supabase !== "undefined") {
-      await supabase.from("orders").update(patch).eq("id", orderId);
+allOrders = allOrders.map((o) => (String(o.id) === String(orderId) ? { ...o, ...patch } : o));
+
+try {
+  const client = (typeof sb !== "undefined" && sb) ? sb : null;
+  if (client) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(orderId || ""));
+    let q = client.from("orders").update(patch);
+    q = isUuid ? q.eq("id", orderId) : q.eq("order_code", orderId);
+    const { error } = await q;
+    if (error) {
+      console.warn("Supabase return update error:", error);
     }
-  } catch (err) { console.warn("Supabase return decision skipped:", err); }
+  }
+} catch (err) {
+  console.warn("Supabase return update skipped:", err);
+}
+
 
   closeReturnDecisionModal();
   alert(action === "approved" ? "रिटर्न रिक्वेस्ट एक्सेप्ट कर ली गई है।" : "रिटर्न रिक्वेस्ट रिजेक्ट कर दी गई है।");
@@ -4112,3 +4124,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </body>
 </html>
+
