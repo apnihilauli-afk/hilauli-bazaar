@@ -2474,10 +2474,11 @@ function renderReturnDetailsBox(o, role) {
   const r = getReturnInfo(o);
   const st = String(r.status || "").trim().toLowerCase();
   if (!st || st === "none") return "";
+const isApproved = ["approved", "accepted", "return_accepted"].includes(st);
 
-  if (st === "rejected") {
+  if (["rejected", "return_rejected", "declined"].includes(st)) {
     return `
-      <div style="margin-top:8px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#991b1b;">
+      <div style="margin-top:8px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#dc2626;">
         <strong>Rejected</strong>
         <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.decisionReason || r.reason || "रिजेक्ट किया गया")}</div>
       </div>
@@ -2504,6 +2505,7 @@ function renderReturnDetailsBox(o, role) {
     ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
     ${r.decisionReason ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#dcfce7;color:#14532d;"><strong>${escapeHtml(r.decisionBy || "Seller/Admin")} टिप्पणी:</strong> ${escapeHtml(r.decisionReason)}</div>` : ""}
     ${actionsHtml}
+    ${(isApproved && role !== "seller" && role !== "admin" && typeof window.renderCustomerReplacementTracker === "function") ? window.renderCustomerReplacementTracker(o) : ""}
   </div>`;
 }
 
