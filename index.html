@@ -924,14 +924,21 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
           </div>
           <div><label class="field-label">दुकानदार का नाम *</label><input id="k-owner" class="field" placeholder="दुकानदार का नाम *" /></div>
           <div><label class="field-label">दुकान का नाम *</label><input id="k-shop" class="field" placeholder="दुकान का नाम *" /></div>
-          <div><label class="field-label">पूरा पता *</label><input id="k-address" class="field" placeholder="पूरा पता *" /></div>
-          <div><label class="field-label">मोबाइल नंबर *</label><input id="k-phone" class="field" placeholder="मोबाइल नंबर *" /></div>
+          <div><label class="field-label">दुकान का पूरा पता *</label><input id="k-address" class="field" placeholder="दुकान का पूरा पता *" required /></div>
+          <div><label class="field-label">दुकान के एरिया का 6 अंकों वाला PIN Code *</label><input id="k-pincode" class="field" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="उदा. 208825" required oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" /><small style="color:var(--muted);">यह दुकान का एरिया PIN Code है, निजी घर का नहीं।</small></div>
+          <div><label class="field-label">मोबाइल नंबर *</label><input id="k-phone" class="field" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर *" required /></div>
           <div><label class="field-label">ईमेल आईडी *</label><input id="k-email" class="field" placeholder="ईमेल आईडी *" /></div>
           <div><label class="field-label">GST नंबर *</label><input id="k-gst" class="field" placeholder="GST नंबर *" /></div>
           <div><label class="field-label">बैंक अकाउंट नेम *</label><input id="k-holder" class="field" placeholder="बैंक अकाउंट नेम *" /></div>
           <div><label class="field-label">बैंक खाता नंबर *</label><input id="k-acc" class="field" placeholder="बैंक खाता नंबर *" /></div>
           <div><label class="field-label">IFSC कोड *</label><input id="k-ifsc" class="field" placeholder="IFSC कोड *" /></div>
+          <div><label class="field-label">दुकानदार की अपनी फोटो *</label><input id="k-seller-photo" class="field" type="file" accept="image/*" required /></div>
+          <div><label class="field-label">दुकान की फोटो *</label><input id="k-shop-photo" class="field" type="file" accept="image/*" required /></div>
+          <div><label class="field-label">आधार कार्ड Front Side फोटो *</label><input id="k-aadhaar-front" class="field" type="file" accept="image/*" required /></div>
+          <div><label class="field-label">आधार कार्ड Back Side फोटो *</label><input id="k-aadhaar-back" class="field" type="file" accept="image/*" required /></div>
+          <div><label class="field-label">PAN Card फोटो *</label><input id="k-pan-photo" class="field" type="file" accept="image/*" required /></div>
         </div>
+        <div class="warn-bar" style="margin-top:10px;">KYC दस्तावेज़ केवल सत्यापन के लिए हैं। Supabase Storage में seller-docs bucket की Private access/RLS नीति Admin-only रखनी आवश्यक है।</div>
         <button id="submit-reg-btn" class="btn-ok" style="margin-top:12px;" type="button" data-i18n="submit_reg">रजिस्ट्रेशन सबमिट करें</button>
         <div id="reg-msg" class="msg hidden"></div>
       </div>
@@ -1011,7 +1018,14 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
     <h3 style="margin:0;font-size:16px;">Return Requests</h3>
     <span id="seller-returns-summary-badge" style="background:#eef2ff;color:#3730a3;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;">Pending: 0 • Total: 0</span>
   </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+    <div style="flex:1;min-width:130px;"><label for="seller-returns-from" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">तारीख से</label><input id="seller-returns-from" type="date" class="field" style="width:100%;"></div>
+    <div style="flex:1;min-width:130px;"><label for="seller-returns-to" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">तारीख तक</label><input id="seller-returns-to" type="date" class="field" style="width:100%;"></div>
+    <button type="button" class="btn-muted btn-sm" onclick="window.resetSellerReturnsFilter()">रीसेट</button>
+    <span id="seller-returns-range-count" style="font-size:12px;font-weight:700;color:#334155;width:100%;">कुल Return: 0</span>
+  </div>
   <div id="seller-returns-orders"></div>
+  <div id="seller-returns-pagination" style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0;"></div>
 </div>
 
       <div id="stab-products" class="hidden"></div>
@@ -1567,6 +1581,9 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
 
     let currentUser = null, currentRole = "customer", sellerProfile = null, deliveryProfile = null;
     let allProducts = [], allOrders = [], allSellers = [], deliveryBoys = [], ledgerRows = [], activeCat = "ALL";
+    const BUYER_PIN_KEY = "hb_buyer_area_pincode_v1";
+    let buyerAreaPincode = "";
+    try { buyerAreaPincode = (localStorage.getItem(BUYER_PIN_KEY) || "").replace(/[^0-9]/g, "").slice(0, 6); } catch {}
     let sellerPayoutRows = [], allPayoutsAdmin = [], categoriesCache = [];
     let disabledSellerIds = new Set(), adminSellerTypeFilter = "ALL";
     let openFolderId = null, selectedPhotoFile = null, cart = JSON.parse(localStorage.getItem("hb_cart") || "[]");
@@ -2251,8 +2268,25 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
           .flatMap((s) => [s.user_id, s.id, s.seller_id])
           .filter(Boolean)
       );
-      syncProductDatalist(); renderProducts();
+      syncProductDatalist();
+      const pinInput = $("buyer-pincode-input"), pinStatus = $("buyer-pincode-status");
+      if (pinInput && buyerAreaPincode) pinInput.value = buyerAreaPincode;
+      if (pinStatus) pinStatus.textContent = buyerAreaPincode ? `PIN ${buyerAreaPincode} के क्षेत्र के प्रोडक्ट` : "सभी क्षेत्रों के प्रोडक्ट";
+      renderProducts();
     }
+    function applyBuyerAreaPincode() {
+      const input = $("buyer-pincode-input"), status = $("buyer-pincode-status");
+      const value = String(input?.value || "").replace(/[^0-9]/g, "").slice(0, 6);
+      if (input) input.value = value;
+      if (value && !/^[0-9]{6}$/.test(value)) { if (status) status.textContent = "कृपया 6 अंकों का PIN Code डालें।"; return; }
+      buyerAreaPincode = value;
+      try { if (value) localStorage.setItem(BUYER_PIN_KEY, value); else localStorage.removeItem(BUYER_PIN_KEY); } catch {}
+      if (status) status.textContent = value ? `PIN ${value} के क्षेत्र के प्रोडक्ट` : "सभी क्षेत्रों के प्रोडक्ट";
+      renderProducts();
+    }
+    $("apply-pincode-btn")?.addEventListener("click", applyBuyerAreaPincode);
+    $("clear-pincode-btn")?.addEventListener("click", () => { if ($("buyer-pincode-input")) $("buyer-pincode-input").value = ""; applyBuyerAreaPincode(); });
+    $("buyer-pincode-input")?.addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^0-9]/g, "").slice(0, 6); });
 
     function renderProducts() {
       if (isStaffUser()) return;
@@ -2260,6 +2294,10 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
       const disabledCats = new Set(getCategories().filter((c) => c.enabled === false || c.status === "rejected").map((c) => (c.name || "").toLowerCase()));
       const rows = allProducts.filter((p) => {
         if (p.seller_id && (disabledSellerIds.has(p.seller_id) || [...disabledSellerIds].some((id) => normalizeIdKey(id) === normalizeIdKey(p.seller_id)))) return false;
+        if (buyerAreaPincode) {
+          const seller = allSellers.find((sp) => [sp.user_id, sp.id, sp.seller_id].filter(Boolean).some((sid) => normalizeIdKey(sid) === normalizeIdKey(p.seller_id)));
+          if (!seller || String(seller.pincode || "").replace(/[^0-9]/g, "") !== buyerAreaPincode || seller.status !== "approved" || seller.disabled) return false;
+        }
         const catLower = (p.category || "").toLowerCase();
         if (disabledCats.has(catLower)) return false;
         const titleLower = (p.title || "").toLowerCase();
@@ -2534,8 +2572,9 @@ window.renderCustomerReplacementTracker = function(o) {
   const rep = String(o?.replacement_status || info.replacementStatus || "").toLowerCase();
   if (!st || st === "none") return "";
 
-  if (st === "rejected") {
-    return `<div style="margin-top:8px;padding:8px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12px;">रिटर्न अस्वीकृत</div>`;
+  if (st === "rejected" || st === "return_rejected" || st === "declined") {
+    const rejectionReason = info.decisionReason || o?.return_decision_reason || "रिटर्न अनुरोध स्वीकार नहीं किया गया।";
+    return `<div style="margin-top:8px;padding:10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;"><strong>Return Rejected / रिटर्न अस्वीकृत</strong><div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(rejectionReason)}</div></div>`;
   }
 
   const tid = String(o?.replacement_tracking_id || info.replacementTrackingId || "").trim();
@@ -2842,6 +2881,7 @@ try {
       $("reg-form-box").classList.toggle("hidden", status === "pending");
       $("k-email").value = currentUser.email || "";
       if (sellerProfile?.shop_type) $("k-shop-type").value = sellerProfile.shop_type;
+      if (sellerProfile?.pincode && $("k-pincode")) $("k-pincode").value = String(sellerProfile.pincode).replace(/[^0-9]/g, "").slice(0, 6);
     }
     $("submit-reg-btn").onclick = async () => {
       const shopType = $("k-shop-type").value || "electronics";
@@ -3101,52 +3141,59 @@ window.updateSellerReturnsBadge = (orders = []) => {
   }
 };
 
+window.sellerReturnsPage = 1;
+window.resetSellerReturnsFilter = () => {
+  const f = document.getElementById("seller-returns-from");
+  const t = document.getElementById("seller-returns-to");
+  if (f) f.value = "";
+  if (t) t.value = "";
+  window.sellerReturnsPage = 1;
+  window.renderSellerReturns();
+};
 window.renderSellerReturns = (orders) => {
   const box = document.getElementById("seller-returns-orders");
   if (!box) return;
-
-  const baseList =
-    Array.isArray(orders) && orders.length
-      ? orders
-      : Array.isArray(window.myOrders) && window.myOrders.length
-        ? window.myOrders
-        : Array.isArray(allOrders)
-          ? (typeof isOrderForCurrentSeller === "function" ? allOrders.filter(isOrderForCurrentSeller) : allOrders)
-          : [];
-
+  const baseList = Array.isArray(orders) && orders.length ? orders :
+    Array.isArray(window.myOrders) && window.myOrders.length ? window.myOrders :
+    Array.isArray(allOrders) ? (typeof isOrderForCurrentSeller === "function" ? allOrders.filter(isOrderForCurrentSeller) : allOrders) : [];
   const retOrders = baseList.filter((o) => {
-    const st = typeof window.getNormReturnStatus === "function"
-      ? window.getNormReturnStatus(o)
-      : String(o?.return_status || "").trim().toLowerCase();
+    const st = typeof window.getNormReturnStatus === "function" ? window.getNormReturnStatus(o) : String(o?.return_status || "").trim().toLowerCase();
     return st && st !== "none" && st !== "";
   });
-
-  if (typeof window.updateSellerReturnsBadge === "function") {
-    window.updateSellerReturnsBadge(baseList);
-  }
-
-  if (!retOrders.length) {
-    box.innerHTML = '<div class="msg">कोई Return request नहीं है।</div>';
+  if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerReturnsBadge(baseList);
+  const from = document.getElementById("seller-returns-from")?.value || "";
+  const to = document.getElementById("seller-returns-to")?.value || "";
+  const dated = retOrders.filter(o => {
+    const raw = o.return_requested_at || o.created_at || o.updated_at || "";
+    if (!raw) return !from && !to;
+    const day = new Date(raw).toISOString().slice(0,10);
+    return (!from || day >= from) && (!to || day <= to);
+  }).sort((a,b) => new Date(b.return_requested_at || b.created_at || 0) - new Date(a.return_requested_at || a.created_at || 0));
+  const count = document.getElementById("seller-returns-range-count");
+  if (count) count.textContent = `चुनी गई तारीख में Return Requests: ${dated.length} • कुल: ${retOrders.length}`;
+  if (!dated.length) {
+    box.innerHTML = '<div class="msg">चुनी गई तारीख में कोई Return request नहीं है।</div>';
+    const pg = document.getElementById("seller-returns-pagination"); if (pg) pg.innerHTML = "";
     return;
   }
-
-  box.innerHTML = retOrders.map((o) => {
-    const st = window.getNormReturnStatus(o);
-    const idAttr = escapeAttr(o.id);
+  const pageSize = 10, pages = Math.max(1, Math.ceil(dated.length / pageSize));
+  window.sellerReturnsPage = Math.min(Math.max(1, Number(window.sellerReturnsPage || 1)), pages);
+  const page = window.sellerReturnsPage, visible = dated.slice((page-1)*pageSize, page*pageSize);
+  box.innerHTML = visible.map((o) => {
     const retBox = typeof renderReturnDetailsBox === "function" ? renderReturnDetailsBox(o, "seller") : "";
-    
-
+    const requested = o.return_requested_at ? new Date(o.return_requested_at).toLocaleString("en-IN") : "-";
     return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <strong>Order #${escapeHtml(o.order_no || o.id || "-")}</strong>
-        ${window.getReturnBadgeHtml(o)}
-      </div>
-      ${retBox}
-   
-    </div>`;
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Order #${escapeHtml(o.order_no || o.order_code || o.id || "-")}</strong>${window.getReturnBadgeHtml(o)}</div>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">Return Request: ${escapeHtml(requested)}</div>${retBox}</div>`;
   }).join("");
+  const pg = document.getElementById("seller-returns-pagination");
+  if (pg) {
+    const btn = (n,label=n,active=false,disabled=false) => `<button type="button" class="btn-sm" ${disabled?'disabled':''} onclick="window.goSellerReturnsPage(${n})" style="min-width:34px;${active?'background:#1d4ed8;color:#fff;border-color:#1d4ed8;':''}">${label}</button>`;
+    pg.innerHTML = btn(Math.max(1,page-1),"‹",false,page===1) + Array.from({length:pages},(_,i)=>btn(i+1,String(i+1),page===i+1)).join("") + btn(Math.min(pages,page+1),"›",false,page===pages);
+  }
 };
-
+window.goSellerReturnsPage = (page) => { window.sellerReturnsPage = Number(page)||1; window.renderSellerReturns(); };
+["seller-returns-from","seller-returns-to"].forEach(id => document.getElementById(id)?.addEventListener("change", () => { window.sellerReturnsPage=1; window.renderSellerReturns(); }));
 if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerReturnsBadge(typeof allOrders !== "undefined" ? allOrders : []);
 
     window.saveOrderSerialOnly = async (orderId, idx) => {
@@ -4225,4 +4272,3 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </body>
 </html>
-
