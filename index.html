@@ -3318,7 +3318,16 @@ return `<div class="card"><div style="display:flex;justify-content:space-between
     };
 
     window.acceptOutForDelivery = async (orderId) => {
-      const otp = genDeliveryOtp(), o = allOrders.find((x) => x.id === orderId);
+      const o = allOrders.find((x) => x.id === orderId);
+      if (!o) return alert("ऑर्डर नहीं मिला।");
+      const myEmail = (currentUser?.email || "").trim().toLowerCase();
+      const myBoyId = deliveryProfile?.id ? String(deliveryProfile.id) : "";
+      const assignedEmail = String(o.assigned_delivery_email || "").trim().toLowerCase();
+      const assignedById = Boolean(myBoyId) && String(o.delivery_boy_id || "") === myBoyId;
+      if (!(assignedEmail && assignedEmail === myEmail) && !assignedById) return alert("यह ऑर्डर आपके नाम असाइन नहीं है।");
+      if (String(o.delivery_mode || "").toLowerCase() !== "admin_delivery" && String(o.pickup_mode || "").toLowerCase() !== "admin_boy") return alert("यह ऑर्डर Admin Delivery Boy के लिए नहीं है।");
+      if (isOrderDelivered(o)) return alert("यह ऑर्डर पहले ही Delivered हो चुका है।");
+      const otp = genDeliveryOtp();
       const res = await runDbAction(sb.from("orders").update({ delivery_accepted_by_boy: true, delivery_otp: otp, status: "out_for_delivery" }).eq("id", orderId), "Out for Delivery accepted! OTP कस्टमर को भेज दिया गया है।", "delivery-msg");
       if (!res.ok) return;
       // Clear the original order's delivered flag for this new delivery cycle.
@@ -3352,32 +3361,66 @@ async function uploadDeliveryProofPhotos(orderId, isRedelivery) {
   window.verifyDeliveryOtp = async (orderId) => {
   const entered = ($("del-otp-" + orderId)?.value || "").trim();
   const msg = $("delivery-msg");
-  msg.classList.remove("hidden");
-  const delOrder = allOrders.find((x) => x.id === orderId);
-  if (!delOrder || entered !== String(delOrder.delivery_otp || "")) {
-    msg.textContent = "गलत OTP है।";
+  if (msg) { msg.classList.remove("hidden"); msg.className = "msg err"; msg.textContent = "OTP और फ़ोटो की जाँच हो रही है…"; }
+  if (!/^[0-9]{6}$/.test(entered)) {
+    if (msg) msg.textContent = "कृपया ग्राहक का 6 अंकों का OTP डालें।";
     return;
   }
+
+  // Never trust the cached allOrders copy for OTP verification. Read the latest
+  // OTP and assignment directly from Supabase immediately before verification.
+  const { data: freshOrder, error: fetchError } = await sb.from("orders")
+    .select("*").eq("id", orderId).maybeSingle();
+  if (fetchError || !freshOrder) {
+    if (msg) msg.textContent = fetchError?.message || "ऑर्डर की ताज़ा जानकारी नहीं मिल सकी। दोबारा कोशिश करें।";
+    return;
+  }
+  const myEmail = (currentUser?.email || "").trim().toLowerCase();
+  const myBoyId = deliveryProfile?.id ? String(deliveryProfile.id) : "";
+  const assignedEmail = String(freshOrder.assigned_delivery_email || "").trim().toLowerCase();
+  const assignedById = Boolean(myBoyId) && String(freshOrder.delivery_boy_id || "") === myBoyId;
+  if (!(assignedEmail && assignedEmail === myEmail) && !assignedById) {
+    if (msg) msg.textContent = "यह ऑर्डर आपके नाम असाइन नहीं है।";
+    return;
+  }
+  if (!freshOrder.delivery_accepted_by_boy || String(freshOrder.status || "").toLowerCase() !== "out_for_delivery") {
+    if (msg) msg.textContent = "पहले ऑर्डर को Accept Out for Delivery करना ज़रूरी है।";
+    return;
+  }
+  if (String(freshOrder.delivery_otp || "") !== entered) {
+    if (msg) msg.textContent = "गलत या पुराना OTP है। ग्राहक से ताज़ा OTP लेकर डालें।";
+    return;
+  }
+
+  const isRedelivery = ["approved", "accepted", "return_accepted"].includes(String(freshOrder.return_status || "").toLowerCase());
   let proofUrls = [];
   try {
-    const isRedelivery = ["approved", "accepted", "return_accepted"].includes(String(delOrder.return_status || "").toLowerCase());
     proofUrls = await uploadDeliveryProofPhotos(orderId, isRedelivery);
   } catch (err) {
-    msg.textContent = err.message || "5 से 6 फ़ोटो अपलोड करना ज़रूरी है।";
+    if (msg) { msg.className = "msg err"; msg.textContent = err.message || "5 से 6 फ़ोटो अपलोड करना ज़रूरी है।"; }
     alert(err.message || "5 से 6 फ़ोटो अपलोड करना ज़रूरी है।");
     return;
   }
-  const isReturnRedelivery = ["approved", "accepted", "return_accepted"].includes(String(delOrder.return_status || "").toLowerCase()) && String(delOrder.pickup_mode || "").toLowerCase() === "admin_boy";
+
+  const isReturnRedelivery = isRedelivery && String(freshOrder.pickup_mode || "").toLowerCase() === "admin_boy";
   const proofPatch = isReturnRedelivery
     ? { redelivery_proof_photos: proofUrls, replacement_status: "delivered", return_status: "redelivered", redelivered_at: new Date().toISOString(), pickup_status: "completed" }
     : { delivery_proof_photos: proofUrls };
-  const res = await runDbAction(
-    sb.from("orders").update({ status: "delivered", delivered_at: new Date().toISOString(), ...proofPatch }).eq("id", orderId)
-  );
-  if (res.ok) {
-    saveWorkflowMeta(orderId, { delivered: true });
-    await renderDeliveryDashboard();
+  // OTP is part of the UPDATE filter too, preventing a stale/changed OTP from
+  // being accepted between the read and the final write.
+  const { data: updatedRows, error: updateError } = await sb.from("orders")
+    .update({ status: "delivered", delivered_at: new Date().toISOString(), ...proofPatch })
+    .eq("id", orderId).eq("delivery_otp", entered).eq("delivery_accepted_by_boy", true)
+    .neq("status", "delivered").select("id");
+  if (updateError || !updatedRows || !updatedRows.length) {
+    if (msg) { msg.className = "msg err"; msg.textContent = updateError?.message || "वेरिफिकेशन पूरा नहीं हुआ। OTP/ऑर्डर स्टेटस बदल चुका हो सकता है; ताज़ा डेटा लेकर फिर कोशिश करें।"; }
+    return;
   }
+  const localOrder = allOrders.find((x) => x.id === orderId);
+  if (localOrder) Object.assign(localOrder, { status: "delivered", delivered_at: new Date().toISOString(), ...proofPatch });
+  saveWorkflowMeta(orderId, { delivered: true });
+  if (msg) { msg.className = "msg ok"; msg.textContent = "OTP और फ़ोटो सफलतापूर्वक वेरिफाई हो गए। ऑर्डर Delivered हो गया।"; }
+  await renderDeliveryDashboard();
 };
 
 
@@ -3582,6 +3625,10 @@ const payload = {
       const dbOptions = `<option value="">-- डिलीवरी बॉय चुनें --</option>` + deliveryBoys.map((d) => `<option value="${escapeAttr(d.email)}">${escapeHtml(d.name)}</option>`).join("");
       $("seller-serial-orders").innerHTML = !newOrders.length ? `<div class="warn-bar">अभी कोई नया ऑर्डर नहीं है। प्लेस किए गए ऑर्डर्स <strong>ट्रैकिंग</strong> टैब में देखें।</div>` : newOrders.map((o) => {
         const confirmed = Boolean(o.seller_confirmed), hasTracking = Boolean(o.tracking_id), modeVal = getOrderDeliveryMode(o), modelsText = getOrderModelSummary(o);
+        const adminAssigned = modeVal === "admin_delivery" && Boolean(String(o.assigned_delivery_email || "").trim());
+        const adminAssignmentLabel = adminAssigned
+          ? `🔒 Admin ने ${escapeHtml(o.assigned_delivery_name || "Delivery Boy")} को असाइन कर दिया है। Delivery Option लॉक है।`
+          : "";
         const meta = extractOrderMeta(o);
         const itemsStrip = (o.items || []).map((it) => {
           const photoUrl = getItemPhotoForOrder(it);
@@ -3605,19 +3652,19 @@ const payload = {
           </div>
           <div class="serial-row-box">${serialRows}</div>
           <div class="confirm-controls-box">
-            <input id="trk-${escapeAttr(o.id)}" class="field" style="width:auto;min-width:190px;" placeholder="ट्रैकिंग ID लिखें *" value="${escapeAttr(o.tracking_id || "")}" ${confirmed ? "disabled" : ""} />
-            <select id="dmode-${escapeAttr(o.id)}" class="field" style="width:auto;" ${confirmed ? "disabled" : ""} onchange="onSellerOrderModeChange('${escapeAttr(o.id)}')">
+            <input id="trk-${escapeAttr(o.id)}" class="field" style="width:auto;min-width:190px;" placeholder="ट्रैकिंग ID लिखें *" value="${escapeAttr(o.tracking_id || "")}" ${(confirmed || (adminAssigned && !hasTracking)) ? "disabled" : ""} />
+            ${adminAssigned ? `<span class="badge" style="background:#dcfce7;color:#166534;padding:7px 10px;">${adminAssignmentLabel}</span>` : `<select id="dmode-${escapeAttr(o.id)}" class="field" style="width:auto;" ${confirmed ? "disabled" : ""} onchange="onSellerOrderModeChange('${escapeAttr(o.id)}')">
               <option value="self_delivery" ${modeVal === "self_delivery" ? "selected" : ""}>Self Delivery (0%)</option>
               <option value="admin_delivery" ${modeVal === "admin_delivery" ? "selected" : ""}>Admin Delivery Boy (6%)</option>
               <option value="custom_delivery" ${modeVal === "custom_delivery" ? "selected" : ""}>Custom Delivery (नाम लिखें)</option>
-            </select>
-            <span id="sdb-${escapeAttr(o.id)}" class="${modeVal === "admin_delivery" ? "" : "hidden"}" style="font-size:12px;color:#1e3a8a;background:#dbeafe;padding:6px 10px;border-radius:7px;font-weight:700;">एडमिन डिलीवरी बॉय असाइन करेगा (पिकअप के लिए)</span>
-            <span id="scustom-wrap-${escapeAttr(o.id)}" class="${modeVal === "custom_delivery" ? "" : "hidden"}" style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+            </select>`}
+            ${!adminAssigned ? `<span id="sdb-${escapeAttr(o.id)}" class="${modeVal === "admin_delivery" ? "" : "hidden"}" style="font-size:12px;color:#1e3a8a;background:#dbeafe;padding:6px 10px;border-radius:7px;font-weight:700;">एडमिन डिलीवरी बॉय असाइन करेगा (पिकअप के लिए)</span>` : ""}
+            ${!adminAssigned ? `<span id="scustom-wrap-${escapeAttr(o.id)}" class="${modeVal === "custom_delivery" ? "" : "hidden"}" style="display:inline-flex;gap:6px;flex-wrap:wrap;">
               <input id="scustom-name-${escapeAttr(o.id)}" class="field" style="width:auto;min-width:180px;" placeholder="डिलीवरी बॉय / कूरियर का नाम *" value="${escapeAttr(customNameVal)}" ${confirmed ? "disabled" : ""} />
               <input id="scustom-phone-${escapeAttr(o.id)}" class="field" style="width:auto;min-width:135px;" placeholder="मोबाइल (वैकल्पिक)" value="${escapeAttr(customPhoneVal)}" ${confirmed ? "disabled" : ""} />
-            </span>
-            <button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed ? "btn-locked" : ""}" type="button" ${confirmed ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>
-            ${confirmed && hasTracking ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}
+            </span>` : ""}
+            <button id="confirm-btn-${escapeAttr(o.id)}" class="btn-ok btn-sm ${confirmed || adminAssigned ? "btn-locked" : ""}" type="button" ${(confirmed || adminAssigned) ? "disabled" : ""} onclick="confirmSellerOrder('${escapeAttr(o.id)}')">${adminAssigned ? "🔒 Delivery Boy असाइन — विकल्प लॉक" : confirmed ? "ऑर्डर कंफर्म हो चुका है" : "ऑर्डर कंफर्म"}</button>
+            ${confirmed && hasTracking && !adminAssigned ? `<button class="btn-amz-orange btn-sm" type="button" onclick="placeSellerOrder('${escapeAttr(o.id)}')">ऑर्डर प्लेस</button>` : ""}
           </div>
           ${renderReturnDetailsBox(o, "seller")}
         </div>`;
@@ -3825,6 +3872,12 @@ if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerRe
 
     window.confirmSellerOrder = async (orderId) => {
       const o = allOrders.find((x) => x.id === orderId); if (!o || o.seller_confirmed) return;
+      // Never allow the seller to change delivery mode after Admin assignment, including after refresh.
+      if (String(o.delivery_mode || "").toLowerCase() === "admin_delivery" && String(o.assigned_delivery_email || "").trim()) {
+        alert("Admin ने Delivery Boy असाइन कर दिया है। Delivery Option अब लॉक है।");
+        await renderSellerDashboard();
+        return;
+      }
       const modeSel = $(`dmode-${orderId}`)?.value || "self_delivery";
       const trackingId = ($(`trk-${orderId}`)?.value || "").trim();
 
