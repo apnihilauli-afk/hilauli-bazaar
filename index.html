@@ -1873,23 +1873,14 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
     window.openSellerPayoutsFromDrawer = () => { setPolicyDrawer(false); showView("seller"); document.querySelector('.tab-btn[data-stab="payouts"]')?.click(); };
     window.openSellerReturnsTab = () => {
   if (typeof showView === "function") showView("seller");
-  document.querySelectorAll('[id^="stab-"]').forEach((el) => el.classList.add("hidden"));
-  document.getElementById("stab-returns")?.classList.remove("hidden");
-  const rt = document.getElementById("stab-returns");
-if (rt) { rt.classList.remove("hidden"); rt.style.display = "block"; }
-  document.querySelectorAll(".tab-btn[data-stab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-stab") === "returns");
-  });
-  if (typeof renderSellerReturns === "function") renderSellerReturns();
+  if (typeof activateSellerTab === "function") activateSellerTab("returns", true);
+  else {
+    document.querySelectorAll('[id^="stab-"]').forEach((el) => el.classList.add("hidden"));
+    document.getElementById("stab-returns")?.classList.remove("hidden");
+    document.querySelectorAll(".tab-btn[data-stab]").forEach((btn) => btn.classList.toggle("active", btn.dataset.stab === "returns"));
+    if (typeof renderSellerReturns === "function") renderSellerReturns();
+  }
 };
-
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest?.('[data-stab="returns"], [data-tab="returns"], #seller-tab-returns');
-  if (!btn) return;
-  e.preventDefault();
-  window.openSellerReturnsTab();
-});
-
 
 window.assignReturnPickup = async function(order, cfg) {
   const mode = cfg.mode || "seller_self";
@@ -1953,45 +1944,76 @@ window.placeRedeliveryOrder = async function(orderId, trackingId) {
 };
 
 window.handleReturnPickupAction = async function(orderId, mode) {
-  const ordersList = Array.isArray(window.allOrders) ? window.allOrders : (Array.isArray(allOrders) ? allOrders : []);
-  const order = ordersList.find(x => String(x.id) === String(orderId)) || { id: orderId };
-  if (String(order.replacement_tracking_id || "").trim() || ["shipped", "delivered"].includes(String(order.replacement_status || "").toLowerCase())) {
-    alert("Re-delivery ऑर्डर प्लेस होने के बाद Delivery Option बदला नहीं जा सकता।"); return;
-  }
-  let cfg;
-  if (mode === "admin_boy") cfg = { mode, boyId: null, name: "Admin Pickup — Awaiting Admin Assignment", phone: "", note: "Admin delivery boy selected (6% pickup + 6% re-delivery fee)" };
-  else if (mode === "custom") {
-    const name = prompt("Custom Delivery Person / Courier का नाम (वैकल्पिक):") || "Custom Delivery";
-    const phone = prompt("Custom Delivery Person का फ़ोन (वैकल्पिक):") || "";
-    cfg = { mode, name, phone, note: "Custom delivery (0% fee)" };
-  } else cfg = { mode: "seller_self", name: "Self Delivery", phone: "", note: "Self delivery (0% fee)" };
-
-  const patch = await window.assignReturnPickup(order, cfg);
   const client = (typeof sb !== "undefined" && sb) ? sb : null;
   if (!client) { alert("डेटाबेस कनेक्शन उपलब्ध नहीं है। Pickup असाइन नहीं हुआ।"); return; }
+  if (!["seller_self", "admin_boy", "custom"].includes(String(mode || ""))) {
+    alert("कृपया सही Delivery Option चुनें।"); return;
+  }
   try {
-    const { data, error } = await client.from("orders").update(patch).eq("id", orderId).select("id,return_status,pickup_mode,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_status");
+    // हमेशा डेटाबेस से ताज़ा रिकॉर्ड पढ़ें; पुराने myOrders/allOrders पर भरोसा न करें।
+    const { data: fresh, error: readError } = await client.from("orders")
+      .select("id,return_status,pickup_mode,pickup_status,pickup_boy_id,pickup_person_name,pickup_person_phone,replacement_tracking_id,replacement_status,buyer_name,customer_name,buyer_phone,phone,shipping_address,address,pincode,order_number,invoice_number,order_code,total,total_amount")
+      .eq("id", orderId).maybeSingle();
+    if (readError) throw readError;
+    if (!fresh) throw new Error("ऑर्डर नहीं मिला या इसे पढ़ने की अनुमति नहीं है।");
+
+    const savedMode = String(fresh.pickup_mode || "").toLowerCase();
+    if (["seller_self", "admin_boy", "custom"].includes(savedMode)) {
+      const mergeFresh = (list) => Array.isArray(list) ? list.map(o => String(o.id) === String(orderId) ? { ...o, ...fresh } : o) : list;
+      allOrders = mergeFresh(allOrders) || [];
+      window.allOrders = allOrders;
+      if (Array.isArray(window.myOrders)) window.myOrders = mergeFresh(window.myOrders);
+      if (typeof renderSellerReturns === "function") renderSellerReturns(window.myOrders || allOrders);
+      alert("Delivery Option पहले ही सेव हो चुका है। इसे बदला नहीं जा सकता।");
+      return;
+    }
+    if (String(fresh.replacement_tracking_id || "").trim() || ["shipped", "delivered"].includes(String(fresh.replacement_status || "").toLowerCase())) {
+      alert("Re-delivery ऑर्डर प्लेस होने के बाद Delivery Option बदला नहीं जा सकता।"); return;
+    }
+
+    let cfg;
+    if (mode === "admin_boy") cfg = { mode, boyId: null, name: "Admin Pickup — Awaiting Admin Assignment", phone: "", note: "Admin delivery boy selected (6% pickup + 6% re-delivery fee)" };
+    else if (mode === "custom") {
+      const name = prompt("Custom Delivery Person / Courier का नाम (वैकल्पिक):") || "Custom Delivery";
+      const phone = prompt("Custom Delivery Person का फ़ोन (वैकल्पिक):") || "";
+      cfg = { mode, name, phone, note: "Custom delivery (0% fee)" };
+    } else cfg = { mode: "seller_self", name: "Self Delivery", phone: "", note: "Self delivery (0% fee)" };
+
+    const patch = await window.assignReturnPickup(fresh, cfg);
+    const { data, error } = await client.from("orders").update(patch)
+      .eq("id", orderId).or("pickup_mode.is.null,pickup_mode.eq.")
+      .select("id,return_status,pickup_mode,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_status");
     if (error) throw error;
-    if (!Array.isArray(data) || !data.length) throw new Error("डेटाबेस में ऑर्डर अपडेट नहीं हुआ। Seller orders UPDATE RLS policy जाँचें।");
+    if (!Array.isArray(data) || !data.length) {
+      // किसी दूसरे अनुरोध ने पहले सेव कर दिया हो तो उसे लॉक मानें, RLS error न बताएं।
+      const { data: after } = await client.from("orders").select("id,pickup_mode,pickup_status,pickup_boy_id").eq("id", orderId).maybeSingle();
+      if (after && ["seller_self", "admin_boy", "custom"].includes(String(after.pickup_mode || "").toLowerCase())) {
+        alert("Delivery Option पहले ही सेव हो चुका है। इसे बदला नहीं जा सकता।");
+      } else {
+        throw new Error("डेटाबेस ने ऑर्डर अपडेट नहीं किया। कृपया Seller की orders UPDATE अनुमति (RLS) और ऑर्डर की स्थिति जाँचें।");
+      }
+      return;
+    }
     const saved = data[0];
-    const merge = (list) => Array.isArray(list) ? list.map(o => String(o.id) === String(orderId) ? { ...o, ...patch } : o) : list;
+    const persisted = { ...patch, ...saved };
+    const merge = (list) => Array.isArray(list) ? list.map(o => String(o.id) === String(orderId) ? { ...o, ...persisted } : o) : list;
     allOrders = merge(allOrders) || [];
+    window.allOrders = allOrders;
     if (Array.isArray(window.myOrders)) window.myOrders = merge(window.myOrders);
-    saveWorkflowMeta(orderId, patch);
+    if (typeof saveWorkflowMeta === "function") saveWorkflowMeta(orderId, persisted);
     if (typeof renderSellerReturns === "function") renderSellerReturns(window.myOrders || allOrders);
     if (mode === "admin_boy") {
       if (typeof triggerEmailNotification === "function") {
-        try { await triggerEmailNotification({ type: "return_pickup_admin", invoice: order.invoice_number || order.order_code || orderId, admin_email: typeof ADMIN_NOTIFY_EMAIL !== "undefined" ? ADMIN_NOTIFY_EMAIL : "", total: order.total || order.total_amount || 0 }); }
+        try { await triggerEmailNotification({ type: "return_pickup_admin", invoice: fresh.invoice_number || fresh.order_code || orderId, admin_email: typeof ADMIN_NOTIFY_EMAIL !== "undefined" ? ADMIN_NOTIFY_EMAIL : "", total: fresh.total || fresh.total_amount || 0 }); }
         catch (notifyErr) { console.warn("Admin pickup email notification failed; dashboard queue remains available:", notifyErr); }
       }
-      alert("Admin Delivery Boy की Pickup request सेव हो गई है। अभी कोई Delivery Boy assign नहीं हुआ है; Admin के असाइन करने के बाद ही Pickup Assigned दिखेगा।");
-    } else alert("पिकअप डेटाबेस में सेव होकर असाइन हो गया (0% कमीशन)।");
+      alert("Admin Delivery Boy की Pickup request सेव हो गई है। अब Admin Delivery Boy assign कर सकता है।");
+    } else alert("Pickup Delivery Option डेटाबेस में सेव हो गया है।");
   } catch (err) {
     console.error("Return pickup persistence failed:", err);
     alert("Pickup request सेव नहीं हुई।\n" + (err?.message || String(err)));
   }
 };
-
 
 window.handleSaveReturnDeliveryOption = async function(orderId) {
   const sel = document.getElementById(`return-delivery-option-${orderId}`);
@@ -2218,10 +2240,29 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
       // return fields and merge them into the safe order list.
       try {
         if (currentUser?.id) {
-          const { data: returnRows, error: returnError } = await sb
-            .from("orders")
-            .select("id,order_code,seller_id,return_status,return_reason,return_comment,return_photos,return_requested_at,return_decision_by,return_decision_reason,return_decided_at,return_rejection_reason,return_rejected_by,return_resolved_at,replacement_status,replacement_tracking_id,redelivery_proof_photos,redelivered_at,pickup_mode,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_note,pickup_commission_rate,pickup_commission_amount,pickup_status,buyer_pickup_snapshot")
-            .eq("seller_id", currentUser.id);
+          const returnFields = "id,order_code,seller_id,return_status,return_reason,return_comment,return_photos,return_requested_at,return_decision_by,return_decision_reason,return_decided_at,return_rejection_reason,return_rejected_by,return_resolved_at,replacement_status,replacement_tracking_id,redelivery_proof_photos,redelivered_at,pickup_mode,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_note,pickup_commission_rate,pickup_commission_amount,pickup_status,buyer_pickup_snapshot";
+          // Prefer the exact order IDs returned by the privacy-safe seller RPC.
+          // Some deployments store seller_id as a seller-profile/vendor ID rather
+          // than auth.uid(); filtering only by currentUser.id then drops saved
+          // pickup_mode after refresh and the UI incorrectly shows an unlocked option.
+          const knownOrderIds = [...new Set(baseOrders.map((o) => String(o.id || "")).filter(Boolean))];
+          let returnRows = [], returnError = null;
+          if (knownOrderIds.length) {
+            const byIds = await sb.from("orders").select(returnFields).in("id", knownOrderIds);
+            returnRows = byIds.data || [];
+            returnError = byIds.error || null;
+          }
+          // Fallback also finds return rows omitted by the RPC, where seller_id
+          // happens to equal the authenticated user ID.
+          if (!returnError) {
+            const bySeller = await sb.from("orders").select(returnFields).eq("seller_id", currentUser.id);
+            if (bySeller.error) returnError = bySeller.error;
+            else {
+              const mergedRows = new Map((returnRows || []).map((r) => [String(r.id), r]));
+              for (const r of (bySeller.data || [])) mergedRows.set(String(r.id), { ...(mergedRows.get(String(r.id)) || {}), ...r });
+              returnRows = [...mergedRows.values()];
+            }
+          }
           if (returnError) console.warn("Seller return fields fetch error:", returnError);
           else if (Array.isArray(returnRows) && returnRows.length) {
             const byId = new Map(returnRows.map((r) => [String(r.id), r]));
@@ -2394,11 +2435,23 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
     function syncProductDatalist() { $("product-name-list").innerHTML = [...new Set(allProducts.map((p) => (p.title || "").trim()).filter(Boolean))].map((n) => `<option value="${escapeAttr(n)}"></option>`).join(""); }
     function syncSellerDatalist() { $("seller-name-list").innerHTML = ledgerRows.map((r) => `<option value="${escapeAttr(r.shop_name)}"></option>`).join(""); }
 
-    function showView(name) {
+    let amcartHistoryReady = false;
+    let amcartCurrentView = "store";
+    function showView(name, fromPopState = false) {
       if (isAdminUser() && ["store", "cart", "payment", "orders", "seller-reg", "delivery"].includes(name)) name = "admin";
       if (sellerProfile?.disabled && name === "seller") { currentRole = "customer"; name = "store"; }
       if (isSellerUser() && ["store", "cart", "payment", "orders", "admin", "delivery"].includes(name)) name = "seller";
       if (isDeliveryUser() && ["store", "cart", "payment", "orders", "admin", "seller", "seller-reg"].includes(name)) name = "delivery";
+      if (!amcartHistoryReady) {
+        amcartHistoryReady = true;
+        amcartCurrentView = name;
+        try { history.replaceState({ ...(history.state || {}), amcartView: name, amcartTab: null }, "", location.href); } catch {}
+      } else if (!fromPopState && name !== amcartCurrentView) {
+        try { history.pushState({ amcartView: name, amcartTab: null }, "", location.href); } catch {}
+        amcartCurrentView = name;
+      } else if (fromPopState) {
+        amcartCurrentView = name;
+      }
       ["store", "cart", "payment", "orders", "seller-reg", "seller", "delivery", "admin"].forEach((v) => $("view-" + v).classList.toggle("hidden", v !== name));
       if ($("bnav-home")) $("bnav-home").classList.toggle("active", name === "store");
       if ($("bnav-cart")) $("bnav-cart").classList.toggle("active", name === "cart" || name === "payment");
@@ -2412,6 +2465,14 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
       if (name === "delivery" && isDeliveryUser()) renderDeliveryDashboard();
       if (name === "admin" && isAdminUser()) loadAdmin();
     }
+    window.addEventListener("popstate", (event) => {
+      const state = event.state || {};
+      const targetView = state.amcartView || (isSellerUser() ? "seller" : isDeliveryUser() ? "delivery" : isAdminUser() ? "admin" : "store");
+      showView(targetView, true);
+      if (targetView === "seller" && state.amcartTab && typeof activateSellerTab === "function") {
+        activateSellerTab(state.amcartTab, false);
+      }
+    });
     window.goBottomNav = (v) => { if (v === "orders" && !currentUser) { pendingAuthAction = () => showView("orders"); $("login-modal").classList.remove("hidden"); return; } showView(v); };
     window.openDrawerFromBottom = () => setPolicyDrawer(true);
 
@@ -3455,7 +3516,7 @@ const payload = {
     async function renderSellerDashboard() {
       await syncCategoriesFromDb();
       const [orders, payoutRows, sellers, dBoys] = await Promise.all([fetchSellerOrdersSafe(), safeSelect("payouts", (q) => q.eq("seller_id", currentUser.id).order("paid_at", { ascending: false })), safeSelect("seller_profiles"), safeSelect("delivery_boys", (q) => q.eq("active", true))]);
-      allOrders = orders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
+      allOrders = orders; window.allOrders = allOrders; sellerPayoutRows = payoutRows; allSellers = sellers; deliveryBoys = dBoys;
       const myOrders = allOrders.filter(isOrderForCurrentSeller), mineProds = allProducts.filter((p) => normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id));
       window.myOrders = myOrders;
       const gross = myOrders.reduce((s, o) => s + Number(o.total || 0), 0), todayStr = new Date().toISOString().slice(0, 10);
@@ -3658,7 +3719,9 @@ window.renderSellerReturns = (orders) => {
     const isAccepted = ["approved", "accepted", "return_accepted"].includes(stNorm);
     const storedPickupMode = String(o.pickup_mode || "").toLowerCase();
     const curPickupMode = storedPickupMode || "seller_self";
-    const curPickupStatus = o.pickup_status || "pending";
+    const rawPickupStatus = String(o.pickup_status || "").toLowerCase();
+    const curPickupStatus = curPickupMode === "admin_boy" && !o.pickup_boy_id && rawPickupStatus === "assigned"
+      ? "awaiting_admin_assignment" : (o.pickup_status || "pending");
     const pickupStatusLabel = String(curPickupStatus).toLowerCase() === "awaiting_admin_assignment"
       ? "Admin Assignment Pending"
       : String(curPickupStatus).toLowerCase() === "assigned"
@@ -3679,16 +3742,17 @@ window.renderSellerReturns = (orders) => {
           ${(() => {
             const isPlaced = Boolean(String(curReplTrk || "").trim()) || ["shipped", "delivered"].includes(String(curReplStatus).toLowerCase());
             const isLockedAdmin = curPickupMode === "admin_boy" && Boolean(o.pickup_boy_id);
+            const isOptionSaved = ["seller_self", "admin_boy", "custom"].includes(storedPickupMode);
             const isPickupDone = ["pickup_done", "completed"].includes(String(curPickupStatus).toLowerCase()) || ["pickup_done", "shipped", "delivered"].includes(String(curReplStatus).toLowerCase());
             const modeValue = ["admin_boy", "custom", "seller_self"].includes(storedPickupMode) ? storedPickupMode : "seller_self";
             return `
               <label for="return-delivery-option-${escapeAttr(o.id)}" style="font-size:12px;font-weight:700;">Delivery Option:</label>
-              <select id="return-delivery-option-${escapeAttr(o.id)}" class="field" style="max-width:250px;" ${isPlaced || isLockedAdmin ? "disabled" : ""}>
+              <select id="return-delivery-option-${escapeAttr(o.id)}" class="field" style="max-width:250px;" ${isPlaced || isLockedAdmin || isOptionSaved ? "disabled" : ""}>
                 <option value="seller_self" ${modeValue === "seller_self" ? "selected" : ""}>Self Delivery (0%)</option>
                 <option value="admin_boy" ${modeValue === "admin_boy" ? "selected" : ""}>Admin Delivery Boy (6% + 6%)</option>
                 <option value="custom" ${modeValue === "custom" ? "selected" : ""}>Custom Delivery (0%)</option>
               </select>
-              ${!isPlaced && !isLockedAdmin ? `<button type="button" class="btn-ok btn-sm" onclick="window.handleSaveReturnDeliveryOption('${escapeAttr(o.id)}')">Save Delivery Option</button>` : `<span class="badge" style="background:#e2e8f0;color:#334155;">Delivery Option Locked</span>`}
+              ${!isPlaced && !isLockedAdmin && !isOptionSaved ? `<button type="button" class="btn-ok btn-sm" onclick="window.handleSaveReturnDeliveryOption('${escapeAttr(o.id)}')">Save Delivery Option</button>` : `<span class="badge" style="background:#e2e8f0;color:#334155;">Delivery Option Locked</span>`}
               ${o.pickup_person_name ? `<span style="font-size:12px;color:#0f172a;"><strong>Assigned:</strong> ${escapeHtml(o.pickup_person_name)} ${o.pickup_person_phone ? `(${escapeHtml(o.pickup_person_phone)})` : ""} • Fee: ₹${escapeHtml(pickupFee)}</span>` : ""}
               ${isPickupDone ? `<span class="badge" style="background:#dcfce7;color:#166534;border:1px solid #22c55e;">✓ Pickup Done</span>` : ""}
             `;
@@ -3979,7 +4043,22 @@ if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerRe
     $("drawer-seller-reg-btn").onclick = () => { setPolicyDrawer(false); showView("seller-reg"); };
     $("drawer-logout-btn").onclick = async () => { setPolicyDrawer(false); await sb.auth.signOut(); };
     $("search-input").onkeydown = (e) => { if (e.key === "Enter") renderProducts(); };
-    document.querySelectorAll(".tab-btn").forEach((b) => { b.onclick = () => { document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active")); b.classList.add("active"); ["dashboard", "inventory", "payouts", "orders", "tracking", "products", "add"].forEach((k) => $("stab-" + k).classList.toggle("hidden", k !== b.dataset.stab)); }; });
+    function activateSellerTab(tabName, pushHistory = true) {
+      const validTabs = ["dashboard", "inventory", "payouts", "orders", "tracking", "products", "add", "returns"];
+      if (!validTabs.includes(tabName)) return;
+      document.querySelectorAll(".tab-btn[data-stab]").forEach((x) => x.classList.toggle("active", x.dataset.stab === tabName));
+      validTabs.forEach((k) => $("stab-" + k)?.classList.toggle("hidden", k !== tabName));
+      const target = $("stab-" + tabName);
+      if (target) { target.classList.remove("hidden"); target.style.display = "block"; }
+      if (tabName === "returns" && typeof renderSellerReturns === "function") renderSellerReturns(window.myOrders || allOrders);
+      if (pushHistory && amcartHistoryReady) {
+        try { history.pushState({ amcartView: "seller", amcartTab: tabName }, "", location.href); } catch {}
+        amcartCurrentView = "seller";
+      }
+    }
+    document.querySelectorAll(".tab-btn[data-stab]").forEach((b) => {
+      b.onclick = (event) => { event?.preventDefault?.(); activateSellerTab(b.dataset.stab, true); };
+    });
 
     function setPolicyDrawer(open) { $("policy-drawer").classList.toggle("hidden", !open); $("policy-backdrop").classList.toggle("hidden", !open); }
     $("open-policy-drawer").onclick = () => setPolicyDrawer(true); $("close-policy-drawer").onclick = () => setPolicyDrawer(false); $("policy-backdrop").onclick = () => setPolicyDrawer(false);
