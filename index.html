@@ -1581,7 +1581,26 @@ body:not(.seller-view):not(.admin-view):not([data-role="seller"]):not([data-role
     function loadWorkflowMap() { try { return JSON.parse(localStorage.getItem(ORDER_WORKFLOW_KEY) || "{}") || {}; } catch { return {}; } }
     function saveWorkflowMeta(orderId, patch) { const map = loadWorkflowMap(); map[orderId] = { ...(map[orderId] || {}), ...patch }; try { localStorage.setItem(ORDER_WORKFLOW_KEY, JSON.stringify(map)); } catch {} }
     function isOrderPlaced(o) { const wf = loadWorkflowMap()[o.id] || {}; return Boolean(o.order_placed || wf.order_placed || ["placed", "out_for_delivery", "delivered"].includes(o.status)); }
-    function isOrderDelivered(o) { const wf = loadWorkflowMap()[o.id] || {}; return Boolean(o.status === "delivered" || wf.delivered); }
+    function isOrderDelivered(o) {
+      const wf = loadWorkflowMap()[o.id] || {};
+      // A replacement shipment is a separate delivery cycle. The original
+      // order's delivered status/workflow flag must not mark the replacement
+      // as delivered before the replacement OTP is verified.
+      const hasActiveReturnRedelivery = Boolean(
+        String(o.replacement_tracking_id || "").trim() &&
+        ["shipped", "out_for_delivery", "pending", "pickup_done"].includes(String(o.replacement_status || "").toLowerCase()) &&
+        String(o.return_status || "").toLowerCase() !== "redelivered"
+      );
+      if (hasActiveReturnRedelivery) return false;
+      const replacementCompleted = Boolean(
+        String(o.replacement_tracking_id || "").trim() &&
+        (String(o.replacement_status || "").toLowerCase() === "delivered" ||
+         String(o.return_status || "").toLowerCase() === "redelivered" ||
+         o.redelivered_at)
+      );
+      if (replacementCompleted) return true;
+      return Boolean(o.status === "delivered" || wf.delivered);
+    }
     function getOrderDeliveryMode(o) { const wf = loadWorkflowMap()[o.id] || {}; return o.delivery_mode || wf.delivery_mode || (o.assigned_delivery_email ? "admin_delivery" : "self_delivery"); }
     function getOrderCommissionRate(order) {
       const m = getOrderDeliveryMode(order);
@@ -3302,7 +3321,8 @@ return `<div class="card"><div style="display:flex;justify-content:space-between
       const otp = genDeliveryOtp(), o = allOrders.find((x) => x.id === orderId);
       const res = await runDbAction(sb.from("orders").update({ delivery_accepted_by_boy: true, delivery_otp: otp, status: "out_for_delivery" }).eq("id", orderId), "Out for Delivery accepted! OTP कस्टमर को भेज दिया गया है।", "delivery-msg");
       if (!res.ok) return;
-      saveWorkflowMeta(orderId, { order_placed: true });
+      // Clear the original order's delivered flag for this new delivery cycle.
+      saveWorkflowMeta(orderId, { order_placed: true, delivered: false });
       await triggerEmailNotification({ type: "order_otp_customer", invoice: o?.invoice_number || orderId, delivery_otp: otp, customer_email: o?.customer_email || null, total: o?.total || 0 });
       await renderDeliveryDashboard();
     };
