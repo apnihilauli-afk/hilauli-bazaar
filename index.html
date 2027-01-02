@@ -1901,12 +1901,14 @@ window.assignReturnPickup = async function(order, cfg) {
     replacement_status: order.replacement_status && order.replacement_status !== "none" ? order.replacement_status : "pending",
     pickup_mode: mode,
     pickup_boy_id: mode === "admin_boy" ? (cfg.boyId || null) : null,
-    pickup_person_name: mode === "seller_self" ? "Self Pickup" : String(cfg.name || "").trim(),
-    pickup_person_phone: mode === "seller_self" ? "" : String(cfg.phone || "").trim(),
+    // Selecting Admin Delivery Boy is only a request; it is NOT assigned
+    // until an Admin chooses a specific active delivery boy.
+    pickup_person_name: mode === "admin_boy" ? null : (mode === "seller_self" ? "Self Pickup" : String(cfg.name || "").trim()),
+    pickup_person_phone: mode === "admin_boy" || mode === "seller_self" ? "" : String(cfg.phone || "").trim(),
     pickup_note: String(cfg.note || "").trim(),
     pickup_commission_rate: rate,
     pickup_commission_amount: fee,
-    pickup_status: "assigned",
+    pickup_status: mode === "admin_boy" ? "awaiting_admin_assignment" : "pending",
     buyer_pickup_snapshot: mode === "admin_boy" ? {
       buyer_name: order.buyer_name || order.customer_name || "",
       buyer_phone: order.buyer_phone || order.phone || "",
@@ -1982,7 +1984,7 @@ window.handleReturnPickupAction = async function(orderId, mode) {
         try { await triggerEmailNotification({ type: "return_pickup_admin", invoice: order.invoice_number || order.order_code || orderId, admin_email: typeof ADMIN_NOTIFY_EMAIL !== "undefined" ? ADMIN_NOTIFY_EMAIL : "", total: order.total || order.total_amount || 0 }); }
         catch (notifyErr) { console.warn("Admin pickup email notification failed; dashboard queue remains available:", notifyErr); }
       }
-      alert("Pickup request डेटाबेस में सेव हो गई है। Admin Dashboard में Delivery Boy Assign करने की स्थायी सूचना दिखाई देगी।");
+      alert("Admin Delivery Boy की Pickup request सेव हो गई है। अभी कोई Delivery Boy assign नहीं हुआ है; Admin के असाइन करने के बाद ही Pickup Assigned दिखेगा।");
     } else alert("पिकअप डेटाबेस में सेव होकर असाइन हो गया (0% कमीशन)।");
   } catch (err) {
     console.error("Return pickup persistence failed:", err);
@@ -3654,23 +3656,31 @@ window.renderSellerReturns = (orders) => {
     const requested = o.return_requested_at ? new Date(o.return_requested_at).toLocaleString("en-IN") : "-";
     const stNorm = typeof window.getNormReturnStatus === "function" ? window.getNormReturnStatus(o) : String(o.return_status || "").toLowerCase();
     const isAccepted = ["approved", "accepted", "return_accepted"].includes(stNorm);
-    const curPickupMode = o.pickup_mode || "seller_self";
+    const storedPickupMode = String(o.pickup_mode || "").toLowerCase();
+    const curPickupMode = storedPickupMode || "seller_self";
     const curPickupStatus = o.pickup_status || "pending";
+    const pickupStatusLabel = String(curPickupStatus).toLowerCase() === "awaiting_admin_assignment"
+      ? "Admin Assignment Pending"
+      : String(curPickupStatus).toLowerCase() === "assigned"
+        ? "Pickup Assigned"
+        : String(curPickupStatus).toLowerCase() === "pickup_done"
+          ? "Pickup Done"
+          : curPickupStatus;
     const curReplStatus = o.replacement_status || "pending";
     const curReplTrk = o.replacement_tracking_id || "";
-    const pickupFee = Number(o.pickup_commission_amount || (curPickupMode === "admin_boy" ? (Number(o.total || o.total_amount || 0) * 0.04) : 0)).toFixed(2);
+    const pickupFee = Number(o.pickup_commission_amount || (curPickupMode === "admin_boy" ? (Number(o.total || o.total_amount || 0) * 0.06) : 0)).toFixed(2);
     const acceptedWorkflowHtml = isAccepted ? `
       <div style="margin-top:10px;padding:12px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
           <strong style="color:#14532d;font-size:13px;">Return Pickup &amp; Re-delivery Workflow</strong>
-          <span class="badge" style="background:#dcfce7;color:#166534;">Pickup: ${escapeHtml(curPickupStatus)} • Re-delivery: ${escapeHtml(curReplStatus)}</span>
+          <span class="badge" style="background:#dcfce7;color:#166534;">Pickup: ${escapeHtml(pickupStatusLabel)} • Re-delivery: ${escapeHtml(curReplStatus)}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
           ${(() => {
             const isPlaced = Boolean(String(curReplTrk || "").trim()) || ["shipped", "delivered"].includes(String(curReplStatus).toLowerCase());
             const isLockedAdmin = curPickupMode === "admin_boy" && Boolean(o.pickup_boy_id);
             const isPickupDone = ["pickup_done", "completed"].includes(String(curPickupStatus).toLowerCase()) || ["pickup_done", "shipped", "delivered"].includes(String(curReplStatus).toLowerCase());
-            const modeValue = ["admin_boy", "custom", "seller_self"].includes(curPickupMode) ? curPickupMode : "seller_self";
+            const modeValue = ["admin_boy", "custom", "seller_self"].includes(storedPickupMode) ? storedPickupMode : "seller_self";
             return `
               <label for="return-delivery-option-${escapeAttr(o.id)}" style="font-size:12px;font-weight:700;">Delivery Option:</label>
               <select id="return-delivery-option-${escapeAttr(o.id)}" class="field" style="max-width:250px;" ${isPlaced || isLockedAdmin ? "disabled" : ""}>
@@ -3688,7 +3698,7 @@ window.renderSellerReturns = (orders) => {
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input id="repl-tracking-${escapeAttr(o.id)}" class="field" style="max-width:240px;padding:6px 10px;" placeholder="Replacement / Re-delivery Tracking ID *" value="${escapeAttr(curReplTrk)}" ${curReplTrk ? "disabled" : ""} />
           ${curReplTrk ? `<span class="badge" style="background:#dcfce7;color:#166534;">Tracking ID Saved: ${escapeHtml(curReplTrk)}</span>` : `<button type="button" class="btn-amz btn-sm" onclick="window.handlePlaceRedeliveryAction('${escapeAttr(o.id)}')">Place Re-delivery Order</button>`}
-          ${curPickupMode !== "admin_boy" && Boolean(curReplTrk) && !["delivered", "redelivered"].includes(String(curReplStatus).toLowerCase()) ? `<button type="button" class="btn-ok btn-sm" onclick="window.markReturnRedelivered('${escapeAttr(o.id)}')">Mark Re-delivered</button>` : curPickupMode === "admin_boy" ? `<span style="font-size:12px;color:#166534;">Admin Delivery Boy OTP और 5–6 फ़ोटो से डिलीवरी पूरी करेगा।</span>` : ""}
+          ${["seller_self", "custom"].includes(storedPickupMode) && Boolean(curReplTrk) && !["delivered", "redelivered"].includes(String(curReplStatus).toLowerCase()) ? `<button type="button" class="btn-ok btn-sm" onclick="window.markReturnRedelivered('${escapeAttr(o.id)}')">Mark Re-delivered</button>` : storedPickupMode === "admin_boy" ? `<span style="font-size:12px;color:#166534;">Admin Delivery Boy OTP और 5–6 फ़ोटो से डिलीवरी पूरी करेगा।</span>` : ""}
         </div>` : `<div style="font-size:12px;color:#92400e;background:#fef3c7;padding:6px 10px;border-radius:6px;">🔒 Admin Delivery Boy को पिकअप असाइन है। पिकअप पूरा होने के बाद Tracking ID डालकर Re-delivery ऑर्डर प्लेस करें।</div>`}
       </div>` : "";
     return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;">
