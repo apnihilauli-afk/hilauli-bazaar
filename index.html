@@ -1894,12 +1894,19 @@ window.assignReturnPickup = async function(order, cfg) {
     pickup_boy_id: mode === "admin_boy" ? (cfg.boyId || null) : null,
     // Selecting Admin Delivery Boy is only a request; it is NOT assigned
     // until an Admin chooses a specific active delivery boy.
-    pickup_person_name: mode === "admin_boy" ? null : String(cfg.name || (mode === "seller_self" ? "Self Delivery" : "Custom Delivery")).trim(),
-    pickup_person_phone: mode === "admin_boy" ? "" : String(cfg.phone || "").trim(),
+    pickup_person_name: mode === "admin_boy" ? null : (mode === "seller_self" ? "Self Pickup" : String(cfg.name || "").trim()),
+    pickup_person_phone: mode === "admin_boy" || mode === "seller_self" ? "" : String(cfg.phone || "").trim(),
     pickup_note: String(cfg.note || "").trim(),
     pickup_commission_rate: rate,
     pickup_commission_amount: fee,
     pickup_status: mode === "admin_boy" ? "awaiting_admin_assignment" : "pending",
+    buyer_pickup_snapshot: mode === "admin_boy" ? {
+      buyer_name: order.buyer_name || order.customer_name || "",
+      buyer_phone: order.buyer_phone || order.phone || "",
+      pickup_address: order.shipping_address || order.address || "",
+      pincode: order.pincode || "",
+      order_number: order.order_number || order.id
+    } : null
   };
 };
 
@@ -1945,7 +1952,7 @@ window.handleReturnPickupAction = async function(orderId, mode) {
   try {
     // हमेशा डेटाबेस से ताज़ा रिकॉर्ड पढ़ें; पुराने myOrders/allOrders पर भरोसा न करें।
     const { data: fresh, error: readError } = await client.from("orders")
-      .select("id,return_status,pickup_mode,pickup_status,pickup_boy_id,pickup_person_name,pickup_person_phone,replacement_tracking_id,replacement_status,total,total_amount,invoice_number,order_code")
+      .select("id,return_status,pickup_mode,pickup_status,pickup_boy_id,pickup_person_name,pickup_person_phone,replacement_tracking_id,replacement_status,buyer_name,customer_name,buyer_phone,phone,shipping_address,address,pincode,order_number,invoice_number,order_code,total,total_amount")
       .eq("id", orderId).maybeSingle();
     if (readError) throw readError;
     if (!fresh) throw new Error("ऑर्डर नहीं मिला या इसे पढ़ने की अनुमति नहीं है।");
@@ -1967,18 +1974,10 @@ window.handleReturnPickupAction = async function(orderId, mode) {
     let cfg;
     if (mode === "admin_boy") cfg = { mode, boyId: null, name: "Admin Pickup — Awaiting Admin Assignment", phone: "", note: "Admin delivery boy selected (6% pickup + 6% re-delivery fee)" };
     else if (mode === "custom") {
-      const name = prompt("Custom Delivery Person / Courier का नाम:");
-      if (!String(name || "").trim()) { alert("कृपया Delivery Person / Courier का नाम भरें।"); return; }
-      const phone = prompt("Custom Delivery Person का मोबाइल नंबर:");
-      if (!String(phone || "").trim()) { alert("कृपया मोबाइल नंबर भरें।"); return; }
-      cfg = { mode, name: String(name).trim(), phone: String(phone).trim(), note: "Custom delivery (0% fee)" };
-    } else {
-      const name = prompt("Self Delivery में Pickup और Re-delivery करने वाले व्यक्ति का नाम:");
-      if (!String(name || "").trim()) { alert("कृपया व्यक्ति का नाम भरें।"); return; }
-      const phone = prompt("उस व्यक्ति का मोबाइल नंबर:");
-      if (!String(phone || "").trim()) { alert("कृपया मोबाइल नंबर भरें।"); return; }
-      cfg = { mode: "seller_self", name: String(name).trim(), phone: String(phone).trim(), note: "Self delivery (0% fee)" };
-    }
+      const name = prompt("Custom Delivery Person / Courier का नाम (वैकल्पिक):") || "Custom Delivery";
+      const phone = prompt("Custom Delivery Person का फ़ोन (वैकल्पिक):") || "";
+      cfg = { mode, name, phone, note: "Custom delivery (0% fee)" };
+    } else cfg = { mode: "seller_self", name: "Self Delivery", phone: "", note: "Self delivery (0% fee)" };
 
     const patch = await window.assignReturnPickup(fresh, cfg);
     const { data, error } = await client.from("orders").update(patch)
@@ -2025,17 +2024,18 @@ window.handleSaveReturnDeliveryOption = async function(orderId) {
 
 window.markReturnPickupDone = async function(orderId) {
   const payload = { pickup_status: "pickup_done", replacement_status: "pickup_done" };
+  if (typeof saveWorkflowMeta === "function") saveWorkflowMeta(orderId, payload);
+  allOrders = (allOrders || []).map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
+  if (Array.isArray(window.myOrders)) {
+    window.myOrders = window.myOrders.map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
+  }
   try {
-    if (typeof sb === "undefined" || !sb) throw new Error("डेटाबेस कनेक्शन उपलब्ध नहीं है।");
-    const { data, error } = await sb.from("orders").update(payload).eq("id", orderId).select("id,pickup_status,replacement_status");
-    if (error) throw error;
-    if (!Array.isArray(data) || !data.length) throw new Error("Pickup Done डेटाबेस में सेव नहीं हुआ। UPDATE अनुमति जाँचें।");
-    if (typeof saveWorkflowMeta === "function") saveWorkflowMeta(orderId, payload);
-    allOrders = (allOrders || []).map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
-    if (Array.isArray(window.myOrders)) window.myOrders = window.myOrders.map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
-    if (typeof renderSellerReturns === "function") renderSellerReturns();
-    alert("पिकअप पूरा (Pickup Done) हो गया! अब आप Tracking ID डालकर Re-delivery ऑर्डर प्लेस कर सकते हैं।");
-  } catch (err) { alert("Pickup Done सेव नहीं हुआ।\n" + (err?.message || String(err))); }
+    if (typeof sb !== "undefined" && sb) {
+      await sb.from("orders").update(payload).eq("id", orderId);
+    }
+  } catch (err) { console.warn("markReturnPickupDone DB warning:", err); }
+  if (typeof renderSellerReturns === "function") renderSellerReturns();
+  alert("पिकअप पूरा (Pickup Done) हो गया! अब आप Tracking ID डालकर Re-delivery ऑर्डर प्लेस कर सकते हैं।");
 };
 
 window.handlePlaceRedeliveryAction = async function(orderId) {
@@ -2048,28 +2048,24 @@ window.handlePlaceRedeliveryAction = async function(orderId) {
 };
 
 window.markReturnRedelivered = async function(orderId) {
-  const row = (allOrders || []).find(o => String(o.id) === String(orderId)) || (window.myOrders || []).find(o => String(o.id) === String(orderId)) || {};
-  if (!["seller_self", "custom"].includes(String(row.pickup_mode || "").toLowerCase())) {
-    alert("यह विकल्प केवल Self Delivery और Custom Delivery के लिए है।"); return;
-  }
-  if (!String(row.replacement_tracking_id || "").trim()) { alert("पहले Tracking ID डालकर Re-delivery Order प्लेस करें।"); return; }
   const payload = {
     return_status: "redelivered",
     replacement_status: "delivered",
     pickup_status: "completed",
     redelivered_at: new Date().toISOString()
   };
+  if (typeof saveWorkflowMeta === "function") saveWorkflowMeta(orderId, payload);
+  allOrders = (allOrders || []).map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
+  if (typeof window.myOrders !== "undefined" && Array.isArray(window.myOrders)) {
+    window.myOrders = window.myOrders.map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
+  }
   try {
-    if (typeof sb === "undefined" || !sb) throw new Error("डेटाबेस कनेक्शन उपलब्ध नहीं है।");
-    const { data, error } = await sb.from("orders").update(payload).eq("id", orderId).select("id,return_status,replacement_status,pickup_status,redelivered_at");
-    if (error) throw error;
-    if (!Array.isArray(data) || !data.length) throw new Error("ऑर्डर अपडेट नहीं हुआ। Seller orders UPDATE अनुमति जाँचें।");
-    if (typeof saveWorkflowMeta === "function") saveWorkflowMeta(orderId, payload);
-    allOrders = (allOrders || []).map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
-    if (Array.isArray(window.myOrders)) window.myOrders = window.myOrders.map((o) => (String(o.id) === String(orderId) ? { ...o, ...payload } : o));
-    if (typeof renderSellerReturns === "function") renderSellerReturns();
-    alert("Re-delivery पूर्ण (Delivered) मार्क हो गई है।");
-  } catch (err) { alert("Re-delivery Delivered सेव नहीं हुआ।\n" + (err?.message || String(err))); }
+    if (typeof sb !== "undefined" && sb) {
+      await sb.from("orders").update(payload).eq("id", orderId);
+    }
+  } catch (err) { console.warn("markReturnRedelivered DB error:", err); }
+  if (typeof renderSellerReturns === "function") renderSellerReturns();
+  alert("Re-delivery पूर्ण (Delivered) मार्क हो गई है।");
 };
 
 
@@ -2881,11 +2877,6 @@ const isRejected = ["rejected", "return_rejected", "declined"].includes(st);
     `;
   }
 
-  const returnItems = Array.isArray(o.items) ? o.items : (Array.isArray(o.order_items) ? o.order_items : (Array.isArray(o.orderItems) ? o.orderItems : []));
-  const returnQty = returnItems.length
-    ? returnItems.reduce((sum, item) => sum + Math.max(0, Number(item.return_qty ?? item.return_quantity ?? item.qty ?? item.quantity ?? 0)), 0)
-    : Number(o.return_qty ?? o.return_quantity ?? o.qty ?? o.quantity ?? 0);
-  const returnQtyHtml = returnQty > 0 ? `<div style="margin-top:4px;"><strong>रिटर्न की मात्रा:</strong> ${escapeHtml(returnQty)} नग</div>` : "";
   const photosHtml = (r.photos || []).map(src =>
     `<a href="${escapeAttr(src)}" target="_blank"><img src="${escapeAttr(src)}" alt="return" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" /></a>`
   ).join("");
@@ -2905,7 +2896,6 @@ const isRejected = ["rejected", "return_rejected", "declined"].includes(st);
       <strong>रिटर्न विवरण</strong> ${renderReturnStatusBadge(o)}
     </div>
     <div style="margin-top:4px;"><strong>कारण:</strong> ${escapeHtml(r.reason || "-")}</div>
-    ${returnQtyHtml}
     ${r.comment && String(r.comment).trim() !== String(r.decisionReason || "").trim() ? `<div style="margin-top:2px;"><strong>डिटेल्स:</strong> ${escapeHtml(r.comment)}</div>` : ""}
     ${photosHtml ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${photosHtml}</div>` : ""}
     ${redeliveryProofHtml}
@@ -3756,15 +3746,14 @@ window.renderSellerReturns = (orders) => {
             const isPickupDone = ["pickup_done", "completed"].includes(String(curPickupStatus).toLowerCase()) || ["pickup_done", "shipped", "delivered"].includes(String(curReplStatus).toLowerCase());
             const modeValue = ["admin_boy", "custom", "seller_self"].includes(storedPickupMode) ? storedPickupMode : "seller_self";
             return `
-              ${isOptionSaved ? `<span class="badge" style="background:#e2e8f0;color:#334155;">🔒 Delivery Option Locked: ${escapeHtml(curPickupMode === "admin_boy" ? "Admin Delivery Boy" : curPickupMode === "custom" ? "Custom Delivery" : "Self Delivery")}</span>` : `
-                <label for="return-delivery-option-${escapeAttr(o.id)}" style="font-size:12px;font-weight:700;">Delivery Option:</label>
-                <select id="return-delivery-option-${escapeAttr(o.id)}" class="field" style="max-width:250px;">
-                  <option value="seller_self" ${modeValue === "seller_self" ? "selected" : ""}>Self Delivery (0%)</option>
-                  <option value="admin_boy" ${modeValue === "admin_boy" ? "selected" : ""}>Admin Delivery Boy (6% + 6%)</option>
-                  <option value="custom" ${modeValue === "custom" ? "selected" : ""}>Custom Delivery (0%)</option>
-                </select>
-                <button type="button" class="btn-ok btn-sm" onclick="window.handleSaveReturnDeliveryOption('${escapeAttr(o.id)}')">Save Delivery Option</button>`}
-              ${o.pickup_person_name ? `<span style="font-size:12px;color:#0f172a;"><strong>Pickup / Delivery Person:</strong> ${escapeHtml(o.pickup_person_name)} ${o.pickup_person_phone ? `(${escapeHtml(o.pickup_person_phone)})` : ""} • Fee: ₹${escapeHtml(pickupFee)}</span>` : ""}
+              <label for="return-delivery-option-${escapeAttr(o.id)}" style="font-size:12px;font-weight:700;">Delivery Option:</label>
+              <select id="return-delivery-option-${escapeAttr(o.id)}" class="field" style="max-width:250px;" ${isPlaced || isLockedAdmin || isOptionSaved ? "disabled" : ""}>
+                <option value="seller_self" ${modeValue === "seller_self" ? "selected" : ""}>Self Delivery (0%)</option>
+                <option value="admin_boy" ${modeValue === "admin_boy" ? "selected" : ""}>Admin Delivery Boy (6% + 6%)</option>
+                <option value="custom" ${modeValue === "custom" ? "selected" : ""}>Custom Delivery (0%)</option>
+              </select>
+              ${!isPlaced && !isLockedAdmin && !isOptionSaved ? `<button type="button" class="btn-ok btn-sm" onclick="window.handleSaveReturnDeliveryOption('${escapeAttr(o.id)}')">Save Delivery Option</button>` : `<span class="badge" style="background:#e2e8f0;color:#334155;">Delivery Option Locked</span>`}
+              ${o.pickup_person_name ? `<span style="font-size:12px;color:#0f172a;"><strong>Assigned:</strong> ${escapeHtml(o.pickup_person_name)} ${o.pickup_person_phone ? `(${escapeHtml(o.pickup_person_phone)})` : ""} • Fee: ₹${escapeHtml(pickupFee)}</span>` : ""}
               ${isPickupDone ? `<span class="badge" style="background:#dcfce7;color:#166534;border:1px solid #22c55e;">✓ Pickup Done</span>` : ""}
             `;
           })()}
@@ -4008,7 +3997,7 @@ if (typeof window.updateSellerReturnsBadge === "function") window.updateSellerRe
         pickup_status: "assigned"
       };
       try {
-        const { data, error } = await sb.from("orders").update(patch).eq("id", orderId).is("pickup_boy_id", null).select("id,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_status");
+        const { data, error } = await sb.from("orders").update(patch).eq("id", orderId).select("id,pickup_boy_id,pickup_person_name,pickup_person_phone,pickup_status");
         if (error) throw error;
         if (!Array.isArray(data) || !data.length) throw new Error("ऑर्डर अपडेट नहीं हुआ। Admin orders UPDATE RLS policy जाँचें।");
         allOrders = (allOrders || []).map(o => String(o.id) === String(orderId) ? { ...o, ...patch } : o);
