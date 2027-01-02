@@ -2255,7 +2255,8 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
           // Fallback also finds return rows omitted by the RPC, where seller_id
           // happens to equal the authenticated user ID.
           if (!returnError) {
-            const bySeller = await sb.from("orders").select(returnFields).eq("seller_id", currentUser.id);
+            const sellerIds = [...new Set([currentUser.id, sellerProfile?.id].filter(Boolean).map(String))];
+            const bySeller = await sb.from("orders").select(returnFields).in("seller_id", sellerIds);
             if (bySeller.error) returnError = bySeller.error;
             else {
               const mergedRows = new Map((returnRows || []).map((r) => [String(r.id), r]));
@@ -2486,8 +2487,22 @@ function computeSellerNetPayout(order, baseCommissionAmount = 0) {
       } else if (sellerProfile?.status === "approved" && !sellerProfile?.disabled) {
         currentRole = "seller";
       }
-      if (currentRole === "customer" && currentUser.email) {
-        try { const { data: db } = await sb.from("delivery_boys").select("*").ilike("email", currentUser.email.trim()).maybeSingle(); if (db && db.active !== false) { deliveryProfile = db; currentRole = "delivery"; } } catch {}
+      // Resolve delivery_boys profile even when profiles.role is already "delivery".
+      // The dashboard matches assigned orders using delivery_boys.id.
+      if ((currentRole === "delivery" || currentRole === "customer") && currentUser) {
+        let db = null;
+        try {
+          const byUser = await sb.from("delivery_boys").select("*").eq("user_id", currentUser.id).maybeSingle();
+          if (!byUser.error && byUser.data) db = byUser.data;
+        } catch {}
+        if (!db && currentUser.email) {
+          try {
+            const byEmail = await sb.from("delivery_boys").select("*").ilike("email", currentUser.email.trim()).maybeSingle();
+            if (!byEmail.error && byEmail.data) db = byEmail.data;
+          } catch {}
+        }
+        if (db && db.active !== false) { deliveryProfile = db; currentRole = "delivery"; }
+        else if (currentRole === "delivery") console.warn("No active delivery_boys profile matched this delivery user.");
       }
       renderAddressBookUI(false);
     }
@@ -3115,7 +3130,7 @@ const paySt = String(o.payment_status || o.razorpay_payment_status || "").toLowe
 const returnStageLabel = isReturnRejected ? "Rejected" : (effectivelyPaid && stage === "Payment Pending" ? "Ordered" : stage);
 const returnStageBg = isReturnRejected ? "#dc2626" : (effectivelyPaid ? "#dcfce7" : stageBg);
 const returnStageColor = isReturnRejected ? "#ffffff" : (effectivelyPaid ? "#166534" : stageColor);
-return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${returnStageBg};color:${returnStageColor};border:${isReturnRejected ? "1px solid #ef4444" : "none"};">${escapeHtml(returnStageLabel)}</span> • <span class="badge" style="background:${isReturnRejected ? "#fee2e2" : effectivelyPaid ? "#dcfce7" : "#fef3c7"};color:${isReturnRejected ? "#991b1b" : effectivelyPaid ? "#14532d" : "#78350f"};border:${isReturnRejected ? "1px solid #b91c1c" : "none"};">${isReturnRejected ? "Rejected" : effectivelyPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${showRetryPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${canCustomerRequestReturn(o) ? `<button class="btn-sm" type="button" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openReturnRequestModal('${escapeAttr(o.id)}')">Return (${getReturnDaysLeft(o)}d left)</button>` : renderReturnStatusBadge(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}${(!confirmed && !delivered && ["pending", "placed", "paid", "payment_pending"].includes(ordSt)) ? `<button class="btn-cancel-order" type="button" onclick="cancelBuyerOrder('${escapeAttr(o.id)}')">Cancel Order</button>` : ""}</div></div>${showRetryPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${showRetryPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!showRetryPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : !showRetryPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}</div>${renderReturnDetailsBox(o, "customer")}</div>`;
+return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(o.invoice_number || o.order_code || o.id.slice(0, 8))}</strong> • <span class="badge" style="background:${returnStageBg};color:${returnStageColor};border:${isReturnRejected ? "1px solid #ef4444" : "none"};">${escapeHtml(returnStageLabel)}</span> • <span class="badge" style="background:${isReturnRejected ? "#fee2e2" : effectivelyPaid ? "#dcfce7" : "#fef3c7"};color:${isReturnRejected ? "#991b1b" : effectivelyPaid ? "#14532d" : "#78350f"};border:${isReturnRejected ? "1px solid #b91c1c" : "none"};">${isReturnRejected ? "Rejected" : effectivelyPaid ? "Payment Paid" : "Payment Pending"}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>₹${fmtMoney(o.total)}</strong>${showRetryPay ? `<button class="btn-amz btn-sm" type="button" onclick="retryPendingOrderPayment('${escapeAttr(o.id)}')">Retry Payment</button>` : delivered ? `<button class="btn-sm" type="button" onclick="openInvoice('${escapeAttr(o.id)}','invoice-box', false)">${t("print_pdf")}</button>${canCustomerRequestReturn(o) ? `<button class="btn-sm" type="button" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;" onclick="openReturnRequestModal('${escapeAttr(o.id)}')">Return (${getReturnDaysLeft(o)}d left)</button>` : renderReturnStatusBadge(o)}` : `<span class="badge" style="background:#f8fafc;color:#64748b;">डिलीवरी के बाद PDF</span>`}${(!confirmed && !delivered && ["pending", "placed", "paid", "payment_pending"].includes(ordSt)) ? `<button class="btn-cancel-order" type="button" onclick="cancelBuyerOrder('${escapeAttr(o.id)}')">Cancel Order</button>` : ""}</div></div>${showRetryPay ? "" : renderOrderDotTracker(o)}<div style="margin-top:8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;"><span>${showRetryPay ? `Ref: <strong>${escapeHtml(o.order_code || o.id.slice(0, 8))}</strong>` : `Razorpay Paid: <strong>${escapeHtml(meta.utr)}</strong>`}</span>${!showRetryPay && confirmed && o.tracking_id ? `<span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span>${o.assigned_delivery_name ? `<span>Delivery: <strong>${escapeHtml(o.assigned_delivery_name)}</strong></span>` : ""}` : !showRetryPay ? `<span class="badge" style="background:#f1f5f9;color:#475569;">Tracking ID: सेलर कन्फ़र्म करने के बाद दिखेगी</span>` : `<span class="badge" style="background:#fef3c7;color:#78350f;">पेमेंट अटका हो तो Retry Payment दबाएं</span>`}${!showRetryPay ? `<span>Delivery OTP: ${otpReady ? `<span class="badge" style="background:#dcfce7;color:#14532d;">${escapeHtml(o.delivery_otp)}</span>` : `<span class="badge">${delivered ? "Delivered" : "Accept होने पर जनरेट होगा"}</span>`}</span>` : ""}</div>${renderReturnDetailsBox(o, "customer")}</div>`;
       }).join("");
     }
 
@@ -3490,8 +3505,8 @@ const payload = {
     const isOrderForCurrentSeller = (o) =>
       Boolean(currentUser) &&
       o.status !== "pending_payment" &&
-      ((o.seller_id && normalizeIdKey(o.seller_id) === normalizeIdKey(currentUser.id)) ||
-        (o.product_id && allProducts.some((p) => p.id === o.product_id && normalizeIdKey(p.seller_id) === normalizeIdKey(currentUser.id))) ||
+      ((o.seller_id && [currentUser.id, sellerProfile?.id].filter(Boolean).some((sid) => normalizeIdKey(o.seller_id) === normalizeIdKey(sid))) ||
+        (o.product_id && allProducts.some((p) => p.id === o.product_id && [currentUser.id, sellerProfile?.id].filter(Boolean).some((sid) => normalizeIdKey(p.seller_id) === normalizeIdKey(sid)))) ||
         (o.items || []).some(isItemForSeller));
 
     window.onSellerOrderModeChange = (orderId) => {
